@@ -1,11 +1,13 @@
 package net.waffelo.koboldpress.protocol
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -34,6 +36,13 @@ class ScriptedTransport(
     var activeCollectors = 0
         private set
     var connectFailure: Exception? = null
+
+    /** Makes [connect] suspend forever (until cancelled). */
+    var connectHangs = false
+
+    /** Counts [close] calls that ran to the end; [close] suspends once, so a cancelled caller never finishes it. */
+    var closeCompleted = 0
+        private set
     var writeFailure: Exception? = null
 
     private val handlers = mutableMapOf<Int, (Frame) -> List<Reply>>()
@@ -68,6 +77,7 @@ class ScriptedTransport(
     override suspend fun connect() {
         check(connectCount == 0 && closeCount == 0) { "single-use transport: connect() called again" }
         connectFailure?.let { throw it }
+        if (connectHangs) awaitCancellation()
         connectCount++
     }
 
@@ -101,6 +111,8 @@ class ScriptedTransport(
     override suspend fun close() {
         closeCount++
         link.close()
+        yield()
+        closeCompleted++
     }
 
     companion object {

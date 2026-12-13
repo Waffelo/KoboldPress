@@ -3,6 +3,7 @@ package net.waffelo.koboldpress.protocol
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -245,19 +246,6 @@ class PrinterClientTest {
         }
 
     @Test
-    fun cancelledRequestReleasesTheLink() =
-        runTest {
-            val transport = ScriptedTransport.zoemini(backgroundScope)
-            transport.on(Command.Status) { emptyList() }
-            val h = connected(transport)
-            val job = launch { h.client.status() }
-            testScheduler.advanceTimeBy(1_000)
-            job.cancel()
-            job.join()
-            assertEquals("PV223", h.client.deviceInfo().model)
-        }
-
-    @Test
     fun linkDropFailsPendingRequestImmediately() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
@@ -364,6 +352,33 @@ class PrinterClientTest {
             val status = second.client.status()
             val battery = status.power.batteryPercent
             assertEquals(100, battery)
+        }
+
+    @Test
+    fun cancellingConnectStillClosesTheTransport() =
+        runTest {
+            val transport = ScriptedTransport.zoemini(backgroundScope)
+            transport.connectHangs = true
+            val client = PrinterClient(transport, backgroundScope)
+            val job = launch(start = CoroutineStart.UNDISPATCHED) { client.connect() }
+            job.cancelAndJoin()
+            assertEquals(1, transport.closeCompleted)
+            assertFailsWith<PrinterConnectionException> { client.connect() }
+        }
+
+    @Test
+    fun cancellingARequestAfterTheWriteClosesTheLink() =
+        runTest {
+            val transport = ScriptedTransport.zoemini(backgroundScope)
+            transport.respond(Command.Status, ScriptedTransport.golden("status", "printing50"), after = 3.seconds)
+            val h = connected(transport)
+            val job = launch(start = CoroutineStart.UNDISPATCHED) { h.client.status() }
+            job.cancelAndJoin()
+            assertEquals(1, h.transport.writes.size)
+            assertFalse(h.client.isConnected.value)
+            assertEquals(1, h.transport.closeCompleted)
+            assertFailsWith<PrinterConnectionException> { h.client.status() }
+            assertEquals(1, h.transport.writes.size, "nothing written on the closed link")
         }
 
     @Test

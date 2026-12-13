@@ -66,7 +66,13 @@ internal class FrameExchange(
             openTransport()
             connected.value = true
             // UNDISPATCHED: subscribed to incoming() before the first command can be written.
-            readerJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { readLoop(FrameReader()) }
+            val reader = scope.launch(start = CoroutineStart.UNDISPATCHED) { readLoop(FrameReader()) }
+            readerJob = reader
+            if (reader.isCancelled && !closed) {
+                // The scope was already cancelled: readLoop never ran, so nothing else would release the link.
+                closeForGood()
+                throw PrinterConnectionException("scope cancelled")
+            }
         }
     }
 
@@ -91,14 +97,15 @@ internal class FrameExchange(
     }
 
     /** Marks the client closed, fails a pending request, closes the transport once and stops the reader. */
-    private suspend fun closeForGood() {
-        closed = true
-        connected.value = false
-        failPending(null)
-        // Close first: a blocking socket read only ends when the socket is closed.
-        closeTransport()
-        readerJob?.cancelAndJoin()
-    }
+    private suspend fun closeForGood() =
+        withContext(NonCancellable) {
+            closed = true
+            connected.value = false
+            failPending(null)
+            // Close first: a blocking socket read only ends when the socket is closed.
+            closeTransport()
+            readerJob?.cancelAndJoin()
+        }
 
     private suspend fun closeTransport() {
         if (!transportClosed.compareAndSet(false, true)) return
@@ -123,6 +130,10 @@ internal class FrameExchange(
                 if (!connected.value) throw PrinterConnectionException("not connected")
                 write(frame)
                 withTimeoutOrNull(responseTimeout) { waiter.response.await() } ?: onTimeout(waiter, frame)
+            } catch (e: CancellationException) {
+                // Like a timeout: a late reply must not answer the next request. close() is non-cancellable.
+                close()
+                throw e
             } finally {
                 pending.compareAndSet(waiter, null)
             }
