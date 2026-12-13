@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import net.waffelo.koboldpress.protocol.PrinterTransport
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -156,6 +157,9 @@ internal class StreamTransport(
             val s = connectedSocket()
             check(incomingClaimed.compareAndSet(false, true)) { "incoming() supports a single collection" }
             runWithCancelAction(::closeNow) {
+                // PrinterClient starts its reader UNDISPATCHED on the main thread. flowOn(io) and withContext(io)
+                // both skip the switch when the context already uses io; yield() always redispatches.
+                yield()
                 val buffer = ByteArray(READ_BUFFER_SIZE)
                 while (currentCoroutineContext().isActive) {
                     val n = readChunk(s, buffer)

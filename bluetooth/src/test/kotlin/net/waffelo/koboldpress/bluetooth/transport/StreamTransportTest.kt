@@ -51,6 +51,26 @@ class StreamTransportTest {
             assertEquals(2, chunks.size)
         }
 
+    // Regression: PrinterClient starts its reader UNDISPATCHED from the main thread in a scope that already uses
+    // the IO dispatcher; flowOn(io) then skipped the thread switch and the blocking read froze the UI (ANR).
+    @Test
+    fun `blocking read never runs on the collector's thread even when it starts undispatched`() =
+        test {
+            val s = FakeByteSocket()
+            val t = transport(opener(s))
+            t.connect()
+            val caller = Thread.currentThread()
+            val job =
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch(start = CoroutineStart.UNDISPATCHED) {
+                    t.incoming().collect { }
+                }
+            assertTrue(s.readStarted.await(2, TimeUnit.SECONDS))
+            assertNotNull(s.readThread)
+            assertTrue(s.readThread !== caller, "read ran on the caller's thread")
+            t.close()
+            job.join()
+        }
+
     @Test
     fun `incoming splits reads at the 1024 byte buffer`() =
         test {

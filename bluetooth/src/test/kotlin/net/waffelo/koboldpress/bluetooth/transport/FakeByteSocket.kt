@@ -76,6 +76,9 @@ internal class FakeByteSocket(
 
     private var pending: ByteArray? = null
 
+    /** The thread of the last blocking read, to check reads never run on the caller's thread. */
+    @Volatile var readThread: Thread? = null
+
     override val inputStream: InputStream =
         object : InputStream() {
             override fun read(): Int = throw UnsupportedOperationException()
@@ -85,6 +88,7 @@ internal class FakeByteSocket(
                 off: Int,
                 len: Int,
             ): Int {
+                readThread = Thread.currentThread()
                 readStarted.countDown()
                 val data =
                     pending ?: when (val item = queue.take()) {
