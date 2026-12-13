@@ -284,8 +284,9 @@ class StreamTransportTest {
             val s = FakeByteSocket()
             val t = transport(opener(s))
             t.connect()
+            // UNDISPATCHED: the body must be inside the try before the cancel, or the finally never runs.
             val job =
-                launch(Dispatchers.Default) {
+                launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
                     try {
                         awaitCancellation()
                     } finally {
