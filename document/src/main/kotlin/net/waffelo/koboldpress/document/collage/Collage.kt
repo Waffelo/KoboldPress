@@ -17,7 +17,6 @@ data class Collage<P>(
     val count: Int = MIN,
     val layoutIndex: Int = 0,
     val gap: Float = 1.5f,
-    val corner: Float = 0f,
     val cells: List<Cell<P>> = List(MAX) { Cell() },
 ) {
     val layout: Layout get() = layouts(count)[layoutIndex]

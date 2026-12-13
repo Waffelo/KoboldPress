@@ -139,7 +139,6 @@
     <string name="collage_photos">Fotos</string>
     <string name="collage_layout">Layout %1$d</string>
     <string name="collage_gap">Abstand</string>
-    <string name="collage_corners">Ecken</string>
     <string name="collage_preview">Vorschau der Collage</string>
     <string name="collage_photo">Foto %1$d</string>
     <string name="collage_empty_slot">Leeres Feld %1$d</string>
@@ -150,4 +149,8 @@
     <string name="collage_incomplete">Zum Drucken alle Felder füllen.</string>
     <string name="collage_load_failed">Einige Fotos konnten nicht geöffnet werden.</string>
     <string name="collage_add">Fotos hinzufügen</string>
+    <string name="collage_gap_none">Keiner</string>
+    <string name="collage_gap_thin">Schmal</string>
+    <string name="collage_gap_medium">Mittel</string>
+    <string name="collage_gap_wide">Breit</string>
 </resources>

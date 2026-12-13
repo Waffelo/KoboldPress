@@ -123,7 +123,7 @@ Layer = ImageLayer | TextLayer | VectorLayer (SVG) | CodeLayer (QR / Code 128: c
             , slotId? (when placed in a template slot)
  TextLayer: text, fontRef, sizePt, color, outline (width, color), shadow (dx, dy, blur, color),
             align, curve: None | Arc(radiusMm, startAngle, inside/outside)
-Template: id, name, slots: List<Slot(rect mm, cornerRadius)>, gutterMm
+Template: id, name, slots: List<Slot(rect mm)>, gutterMm
 ```
 
 - **The Document is immutable.** Edits are commands that produce a new Document, and undo/redo is a stack of past documents (limit about 100).
@@ -176,7 +176,7 @@ All four ways must work:
 
 ### 8.2 Collage
 - Start from a **template** or a **blank canvas**.
-- Templates: 2 stacked, 2 side by side, 3 (one large + two small), 3 stacked, 4 grid, 6 grid, plus 2 or 3 strip variants. Adjustable gutter and corner radius.
+- Templates: 2 stacked, 2 side by side, 3 (one large + two small), 3 stacked, 4 grid, 6 grid, plus 2 or 3 strip variants. Adjustable gutter.
 - **Template + freeform:** photos sit in slots (pan/zoom inside a slot, drag one photo onto another to swap). A "Detach" action turns a slot photo into a free layer that can be moved, resized and overlapped.
 - The user can add and remove photos at any time. Empty slots show a "+" that opens the picker.
 

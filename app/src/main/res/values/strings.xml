@@ -140,7 +140,6 @@
     <string name="collage_photos">Photos</string>
     <string name="collage_layout">Layout %1$d</string>
     <string name="collage_gap">Gap</string>
-    <string name="collage_corners">Corners</string>
     <string name="collage_preview">Preview of the collage</string>
     <string name="collage_photo">Photo %1$d</string>
     <string name="collage_empty_slot">Empty slot %1$d</string>
@@ -151,4 +150,8 @@
     <string name="collage_incomplete">Fill every slot to print.</string>
     <string name="collage_load_failed">Some photos couldn\'t be opened.</string>
     <string name="collage_add">Add photos</string>
+    <string name="collage_gap_none">None</string>
+    <string name="collage_gap_thin">Thin</string>
+    <string name="collage_gap_medium">Medium</string>
+    <string name="collage_gap_wide">Wide</string>
 </resources>

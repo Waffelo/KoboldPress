@@ -140,7 +140,6 @@
     <string name="collage_photos">Fotky</string>
     <string name="collage_layout">Rozložení %1$d</string>
     <string name="collage_gap">Mezera</string>
-    <string name="collage_corners">Rohy</string>
     <string name="collage_preview">Náhled koláže</string>
     <string name="collage_photo">Fotka %1$d</string>
     <string name="collage_empty_slot">Prázdné místo %1$d</string>
@@ -151,4 +150,8 @@
     <string name="collage_incomplete">Před tiskem vyplňte všechna místa.</string>
     <string name="collage_load_failed">Některé fotky se nepodařilo otevřít.</string>
     <string name="collage_add">Přidat fotky</string>
+    <string name="collage_gap_none">Žádná</string>
+    <string name="collage_gap_thin">Tenká</string>
+    <string name="collage_gap_medium">Střední</string>
+    <string name="collage_gap_wide">Široká</string>
 </resources>

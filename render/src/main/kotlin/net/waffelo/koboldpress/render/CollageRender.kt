@@ -28,13 +28,12 @@ fun <P> drawCollage(
     smooth: Boolean = false,
     bitmapOf: (P) -> Bitmap,
 ) {
-    val corner = collage.corner * scale
     collage.slots.zip(collage.shown).forEach { (slot, cell) ->
         val target =
             RectF(slot.x * scale, slot.y * scale, (slot.x + slot.width) * scale, (slot.y + slot.height) * scale)
         cell.photo?.let {
             val bitmap = if (smooth) shrink(bitmapOf(it), cell, target) else bitmapOf(it)
-            drawCell(canvas, bitmap, cell, target, corner)
+            drawCell(canvas, bitmap, cell, target)
         }
     }
 }
@@ -68,7 +67,6 @@ private fun drawCell(
     bitmap: Bitmap,
     cell: Cell<*>,
     target: RectF,
-    corner: Float,
 ) {
     val fit = fitPhoto(bitmap.width, bitmap.height, target.width(), target.height(), cell.quarterTurns, cell.zoom)
     val matrix = Matrix()
@@ -80,7 +78,7 @@ private fun drawCell(
     shader.setLocalMatrix(matrix)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     paint.shader = shader
-    canvas.drawRoundRect(target, corner, corner, paint)
+    canvas.drawRect(target, paint)
 }
 
 /** The collage on a white 1280x1920 page. */

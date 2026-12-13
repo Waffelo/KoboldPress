@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -64,11 +63,18 @@ import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
 
 private const val SHEET_RATIO = 2f / 3f
-private const val MAX_GAP = 4f
-private const val MAX_CORNER = 6f
 private const val THUMB_GAP = 3f
 private const val ADD_PHOTOS = -1
 private const val CLOSED = -2
+
+/** Gap choices in millimetres. */
+private val GAPS =
+    listOf(
+        0f to R.string.collage_gap_none,
+        0.75f to R.string.collage_gap_thin,
+        1.5f to R.string.collage_gap_medium,
+        3f to R.string.collage_gap_wide,
+    )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -123,7 +129,7 @@ fun CollageScreen(
             }
             Actions(state, viewModel) { choosing = it }
             Text(stringResource(R.string.collage_hint), style = MaterialTheme.typography.bodySmall)
-            Sliders(state, viewModel)
+            Options(state, viewModel)
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection)
             if (!state.complete) Text(stringResource(R.string.collage_incomplete))
@@ -256,29 +262,20 @@ private fun Actions(
 }
 
 @Composable
-private fun Sliders(
+private fun Options(
     state: CollageUiState,
     viewModel: CollageViewModel,
 ) {
-    val gap = stringResource(R.string.collage_gap)
-    val corners = stringResource(R.string.collage_corners)
-    Column(Modifier.fillMaxWidth()) {
-        Text(gap)
-        Slider(
-            value = state.collage.gap,
-            onValueChange = { value -> viewModel.edit { it.copy(gap = value) } },
-            valueRange = 0f..MAX_GAP,
-            enabled = !state.printing,
-            modifier = Modifier.semantics { contentDescription = gap },
-        )
-        Text(corners)
-        Slider(
-            value = state.collage.corner,
-            onValueChange = { value -> viewModel.edit { it.copy(corner = value) } },
-            valueRange = 0f..MAX_CORNER,
-            enabled = !state.printing,
-            modifier = Modifier.semantics { contentDescription = corners },
-        )
+    Text(stringResource(R.string.collage_gap), style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GAPS.forEach { (gap, label) ->
+            FilterChip(
+                selected = state.collage.gap == gap,
+                onClick = { viewModel.edit { it.copy(gap = gap) } },
+                label = { Text(stringResource(label)) },
+                enabled = !state.printing,
+            )
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.print_autocorrect))

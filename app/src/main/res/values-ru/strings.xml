@@ -140,7 +140,6 @@
     <string name="collage_photos">Фото</string>
     <string name="collage_layout">Макет %1$d</string>
     <string name="collage_gap">Зазор</string>
-    <string name="collage_corners">Углы</string>
     <string name="collage_preview">Предпросмотр коллажа</string>
     <string name="collage_photo">Фото %1$d</string>
     <string name="collage_empty_slot">Пустая ячейка %1$d</string>
@@ -151,4 +150,8 @@
     <string name="collage_incomplete">Заполните все ячейки, чтобы напечатать.</string>
     <string name="collage_load_failed">Некоторые фото не удалось открыть.</string>
     <string name="collage_add">Добавить фото</string>
+    <string name="collage_gap_none">Нет</string>
+    <string name="collage_gap_thin">Узкий</string>
+    <string name="collage_gap_medium">Средний</string>
+    <string name="collage_gap_wide">Широкий</string>
 </resources>
