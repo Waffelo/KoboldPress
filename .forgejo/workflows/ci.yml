@@ -1,3 +1,9 @@
+# NOTE: setup-java and setup-gradle are loaded from https://github.com (full URLs),
+# because they are not available on the code.forgejo.org mirror. If your Forgejo
+# instance disallows github.com actions, the job will fail at those steps. Fallback:
+# replace them with `apt-get install -y openjdk-17-jdk-headless` (or a Temurin 17
+# tarball) and set JAVA_HOME, and just run ./gradlew directly (the wrapper works
+# without setup-gradle; only the Gradle cache is lost).
 name: CI
 
 on:
@@ -31,6 +37,7 @@ jobs:
 
       - name: Install Android command-line tools and SDK packages
         run: |
+          set -eu
           apt-get update && apt-get install -y --no-install-recommends unzip curl ca-certificates
           curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
           echo "004febf4fc1c08a429c3a8bb9811ce5b48c69652  /tmp/cmdline-tools.zip" | sha1sum -c -
@@ -38,8 +45,10 @@ jobs:
           unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
           mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          test -x "$SDKMANAGER" || { echo "sdkmanager missing" >&2; exit 1; }
+          # No pipefail: `yes` gets SIGPIPE when sdkmanager exits.
+          yes | "$SDKMANAGER" --licenses > /dev/null
+          yes | "$SDKMANAGER" "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Build, test and check

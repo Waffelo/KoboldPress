@@ -25,13 +25,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK (pinned cmdline-tools, fresh SDK dir)
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
-          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          set -eu
+          SDK="$RUNNER_TEMP/android-sdk"
+          curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+          echo "004febf4fc1c08a429c3a8bb9811ce5b48c69652  $RUNNER_TEMP/cmdline-tools.zip" | sha1sum -c -
+          mkdir -p "$SDK/cmdline-tools"
+          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "sdkmanager missing" >&2; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          # No pipefail here: `yes` gets SIGPIPE when sdkmanager exits.
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null
+          yes | "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-37.2" "build-tools;37.0.0"
+          echo "sdk.dir=$SDK" > local.properties
 
       - name: Build, test and check
         run: ./gradlew assembleDebug test lint detekt ktlintCheck checkNoProprietaryDeps verifyNoAndroidImports
