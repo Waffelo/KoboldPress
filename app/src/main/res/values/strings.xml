@@ -52,7 +52,7 @@
     <string name="printer_pair_rejected">The pairing request was declined. Try again and accept it.</string>
     <string name="printer_pair_timeout">Pairing took too long. Try again.</string>
     <string name="printer_perm_title">Bluetooth permission needed</string>
-    <string name="printer_perm_rationale">KoboldPress needs the "Nearby devices" permission to talk to your printer. It is never used to scan for or locate you.</string>
+    <string name="printer_perm_rationale">KoboldPress needs the \"Nearby devices\" permission to talk to your printer. It is never used to scan for or locate you.</string>
     <string name="printer_perm_allow">Allow</string>
     <string name="printer_perm_denied">The permission was denied. You can allow it in the app settings.</string>
     <string name="printer_perm_settings">Open app settings</string>
