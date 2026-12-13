@@ -35,7 +35,7 @@ Full setup, including wireless adb, is in [docs/dev-setup.md](docs/dev-setup.md)
 
 ## Credits
 
-- [m4mmon/canon_zoemini2](https://github.com/m4mmon/canon_zoemini2) (MIT): protocol reference and printer emulator.
+- **[m4mmon/canon_zoemini2](https://github.com/m4mmon/canon_zoemini2)** (MIT). KoboldPress's printer support is built on m4mmon's reverse-engineered [Zoemini 2 / Ivy 2 protocol description](https://github.com/m4mmon/canon_zoemini2/blob/main/protocol.md), tested on a real Zoemini 2. The Kotlin protocol code is a port of their Python implementation, and their emulator is what we use to test printing without wasting paper. Thank you!
 - [dtgreene/ivy2](https://github.com/dtgreene/ivy2): the original reverse engineering of the protocol.
 
 See [NOTICE](NOTICE).
