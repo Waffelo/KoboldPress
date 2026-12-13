@@ -45,6 +45,11 @@ class SavedPrinterStore(
         epochMs: Long,
     ) = update { it.updateLastSeen(address, battery, firmware, epochMs) }
 
+    /** Wipes every saved printer; the way out when [update] refuses an unparseable stored list. */
+    suspend fun reset() {
+        dataStore.edit { it.clear() }
+    }
+
     private suspend fun update(transform: (PrinterBook) -> PrinterBook) {
         dataStore.edit { prefs ->
             val stored =

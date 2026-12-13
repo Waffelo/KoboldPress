@@ -147,7 +147,7 @@ Names marked (planned) are intended for M1 and may change.
 |---|---|---|
 | `protocol` (pure Kotlin, no `android.*`) | `PrinterTransport` interface | `connect`, `write`, `incoming`, `close` |
 | | `Frame` (planned) | 34-byte frame, header fields, payload accessors |
-| | `CommandFrames` (planned) | Builders for START_SESSION, STATUS, GET_INFO, SETTING. No builder for `0x0201`-`0x0203` or REBOOT |
+| | `CommandFrames` (planned) | Builders for START_SESSION, STATUS, GET_INFO, SETTING. No builder for `0x0201`-`0x0203`; REBOOT has a builder but the UI never exposes it |
 | | `FrameReader` (planned) | Accumulates the byte stream, resyncs on `43 F0` |
 | | Decoders (planned) | Status, power word, queue status, flags, error codes, info, settings |
 | | `PrinterClient` (planned) | Request/response over a `PrinterTransport`, with timeouts. Print state machine comes in M2 |
