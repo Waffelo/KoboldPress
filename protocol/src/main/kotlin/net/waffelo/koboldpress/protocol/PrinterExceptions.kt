@@ -17,7 +17,7 @@ class PrinterConnectionException(
     cause: Throwable? = null,
 ) : PrinterException(message, cause)
 
-/** The printer did not answer [command] within [timeout]. The link stays open. */
+/** The printer did not answer [command] within [timeout]. The link is closed; reconnect with a new client. */
 class PrinterTimeoutException(
     val command: Command,
     val timeout: Duration,
