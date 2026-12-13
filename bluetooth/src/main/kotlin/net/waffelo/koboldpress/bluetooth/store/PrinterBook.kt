@@ -1,0 +1,85 @@
+package net.waffelo.koboldpress.bluetooth.store
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Pure, immutable list-of-printers state with the store rules. No Android or DataStore here. */
+@Serializable
+data class PrinterBook(
+    val printers: List<SavedPrinter> = emptyList(),
+    val defaultAddress: String? = null,
+) {
+    val defaultPrinter: SavedPrinter?
+        get() = printers.firstOrNull { it.address == defaultAddress }
+
+    /** Insert or replace by address (keeps list position). The first printer becomes default. */
+    fun upsert(printer: SavedPrinter): PrinterBook {
+        val normalized = printer.copy(address = normalizeAddress(printer.address))
+        val index = printers.indexOfFirst { it.address == normalized.address }
+        val list =
+            if (index >= 0) {
+                printers.toMutableList().also { it[index] = normalized }
+            } else {
+                printers + normalized
+            }
+        val default = if (defaultPrinter == null) list.first().address else defaultAddress
+        return PrinterBook(list, default)
+    }
+
+    /** Remove by address; if it was the default, the first remaining printer becomes default. */
+    fun remove(address: String): PrinterBook {
+        val key = normalizeAddress(address)
+        val list = printers.filterNot { it.address == key }
+        val default = if (defaultAddress == key || defaultPrinter == null) list.firstOrNull()?.address else defaultAddress
+        return PrinterBook(list, default)
+    }
+
+    /** Set the default; ignored when the address is not saved. */
+    fun setDefault(address: String): PrinterBook {
+        val key = normalizeAddress(address)
+        return if (printers.any { it.address == key }) copy(defaultAddress = key) else this
+    }
+
+    /** Update the last-seen telemetry of a saved printer; null values keep the old ones. */
+    fun updateLastSeen(
+        address: String,
+        battery: Int?,
+        firmware: String?,
+        epochMs: Long,
+    ): PrinterBook {
+        val key = normalizeAddress(address)
+        return copy(
+            printers =
+                printers.map {
+                    if (it.address != key) {
+                        it
+                    } else {
+                        it.copy(
+                            lastBatteryPercent = battery ?: it.lastBatteryPercent,
+                            lastFirmware = firmware ?: it.lastFirmware,
+                            lastSeenEpochMs = epochMs,
+                        )
+                    }
+                },
+        )
+    }
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun normalizeAddress(address: String): String = address.trim().uppercase()
+
+        fun encodePrinters(printers: List<SavedPrinter>): String =
+            json.encodeToString(kotlinx.serialization.builtins.ListSerializer(SavedPrinter.serializer()), printers)
+
+        /** Tolerant decode: null/blank/corrupt input yields an empty list. */
+        fun decodePrinters(text: String?): List<SavedPrinter> {
+            if (text.isNullOrBlank()) return emptyList()
+            return try {
+                json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(SavedPrinter.serializer()), text)
+            } catch (_: kotlinx.serialization.SerializationException) {
+                emptyList()
+            }
+        }
+    }
+}
