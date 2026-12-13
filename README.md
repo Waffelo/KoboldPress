@@ -48,6 +48,6 @@ Canon, Zoemini and Ivy are trademarks of Canon Inc. ZINK is a trademark of ZINK 
 
 ## License
 
-To be decided (MIT or Apache-2.0).
+MIT. See [LICENSE](LICENSE).
 
 Author: Jakub Heger (Waffelo)
