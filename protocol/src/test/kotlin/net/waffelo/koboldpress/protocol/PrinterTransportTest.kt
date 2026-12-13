@@ -16,29 +16,39 @@ class PrinterTransportTest {
         var connected = false
         val inbound = MutableSharedFlow<ByteArray>(extraBufferCapacity = 8)
 
-        override suspend fun connect() { connected = true }
-        override suspend fun write(bytes: ByteArray) { writes += bytes }
+        override suspend fun connect() {
+            connected = true
+        }
+
+        override suspend fun write(bytes: ByteArray) {
+            writes += bytes
+        }
+
         override fun incoming(): Flow<ByteArray> = inbound
-        override suspend fun close() { connected = false }
+
+        override suspend fun close() {
+            connected = false
+        }
     }
 
     @Test
-    fun recordsWritesAndDeliversIncoming() = runTest {
-        val t = RecordingTransport()
-        t.connect()
-        assertTrue(t.connected)
-        t.write(byteArrayOf(0x43, 0x0F))
-        assertEquals(1, t.writes.size)
-        assertContentEquals(byteArrayOf(0x43, 0x0F), t.writes[0])
+    fun recordsWritesAndDeliversIncoming() =
+        runTest {
+            val t = RecordingTransport()
+            t.connect()
+            assertTrue(t.connected)
+            t.write(byteArrayOf(0x43, 0x0F))
+            assertEquals(1, t.writes.size)
+            assertContentEquals(byteArrayOf(0x43, 0x0F), t.writes[0])
 
-        var received: ByteArray? = null
-        val job = launch { received = t.incoming().first() }
-        testScheduler.runCurrent()
-        t.inbound.emit(byteArrayOf(0x43, 0xF0.toByte()))
-        job.join()
-        assertContentEquals(byteArrayOf(0x43, 0xF0.toByte()), received)
+            var received: ByteArray? = null
+            val job = launch { received = t.incoming().first() }
+            testScheduler.runCurrent()
+            t.inbound.emit(byteArrayOf(0x43, 0xF0.toByte()))
+            job.join()
+            assertContentEquals(byteArrayOf(0x43, 0xF0.toByte()), received)
 
-        t.close()
-        assertTrue(!t.connected)
-    }
+            t.close()
+            assertTrue(!t.connected)
+        }
 }

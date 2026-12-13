@@ -4,11 +4,16 @@ plugins {
 }
 
 android {
+    lint {
+        warningsAsErrors = true
+        abortOnError = true
+    }
     namespace = "net.waffelo.koboldpress"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
     defaultConfig {
         applicationId = "net.waffelo.koboldpress"
