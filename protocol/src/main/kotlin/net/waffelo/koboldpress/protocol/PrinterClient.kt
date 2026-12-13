@@ -28,14 +28,21 @@ data class PrinterSnapshot(
 /**
  * Speaks the Zoemini 2 / Ivy 2 protocol over a [PrinterTransport], strictly request / response.
  *
- * - [connect] opens the transport and starts collecting [PrinterTransport.incoming] in [scope]; [close] (or the
- *   link dropping) stops that collector. The owner of [scope] (e.g. a repository or service scope) bounds the
- *   client's lifetime: cancelling it also stops the collector.
+ * **One connection per instance**, like the Android RFCOMM transport it wraps: [connect] once; after [close],
+ * a dropped link, a failed connect or a response timeout the client is closed for good, and the caller creates
+ * a new transport and a new client for the next connection (the printer drops the link ~20 s after a print).
+ *
+ * - [connect] opens the transport and starts collecting [PrinterTransport.incoming] in [scope]. When the
+ *   incoming flow ends or fails, or on [close], the collector stops and the transport is closed (once). The
+ *   owner of [scope] (e.g. a repository or service scope) bounds the client's lifetime.
  * - Commands are serialised by a mutex. Each waits for the response frame with the same command code, for at
- *   most [responseTimeout] ([PrinterTimeoutException]). Frames that answer nothing pending (e.g. the printer's
- *   PRINT_RECEIVE_DATA_ACK, or a reply that came too late) go to [unsolicited].
- * - A response with a non-zero error byte throws [PrinterErrorException]; a lost or closed link fails the
- *   pending command at once with [PrinterConnectionException].
+ *   most [responseTimeout]. A timeout is fatal: the link is closed (a late reply could otherwise answer the next
+ *   request) and [PrinterTimeoutException] is thrown. Frames that answer nothing pending (e.g. the printer's
+ *   PRINT_RECEIVE_DATA_ACK) go to [unsolicited].
+ * - Queries ([startSession], [status], [deviceInfo], [settings]) always decode; the header error byte is
+ *   exposed as `headerError`. Only [setAutoOff] (a write) turns a non-zero error byte into
+ *   [PrinterErrorException], as in m4mmon's client. A lost or closed link fails the pending command at once
+ *   with [PrinterConnectionException].
  *
  * Firmware-update commands cannot be sent: they cannot be built (see [Frame]). Print commands are not exposed
  * yet. Logic ported from m4mmon/canon_zoemini2 (`zoemini/printer.py`, MIT).
@@ -51,31 +58,39 @@ class PrinterClient(
     /** Whether the link is open. Becomes `false` on [close] and when the printer drops the link. */
     val isConnected: StateFlow<Boolean> get() = exchange.isConnected
 
-    /** Received frames that did not answer the pending command. Not replayed; slow collectors lose the oldest. */
+    /**
+     * Received frames that did not answer the pending command. Not replayed; slow collectors lose the oldest.
+     *
+     * TODO(M2): do not await PRINT_RECEIVE_DATA_ACK through this flow (no replay: it can arrive before a collector
+     *  subscribes). Register a waiter for 0x0302 before writing the last image chunk.
+     */
     val unsolicited: SharedFlow<Frame> get() = exchange.unsolicited
 
     /**
-     * Opens the transport and starts reading. Does nothing if already connected. Can be called again after
-     * [close] or a dropped link.
+     * Opens the transport and starts reading. Does nothing if already connected.
      *
-     * @throws PrinterConnectionException if the transport cannot connect.
+     * @throws PrinterConnectionException if the transport cannot connect (the client is then closed), or if this
+     *   client was already closed: create a new transport and client instead.
      */
     suspend fun connect() = exchange.connect()
 
-    /** Closes the link, stops the reader and fails a pending command. Idempotent; safe to call when cancelled. */
+    /**
+     * Closes the link for good, stops the reader and fails a pending command. Idempotent; safe to call when
+     * cancelled.
+     */
     suspend fun close() = exchange.close()
 
     /** START_SESSION: battery and MTU. Send it first after [connect]. */
-    suspend fun startSession(): SessionInfo = SessionInfo.decode(request(CommandFrames.startSession()))
+    suspend fun startSession(): SessionInfo = SessionInfo.decode(exchange.request(CommandFrames.startSession()))
 
     /** STATUS: battery, queue state, flags and print progress. */
-    suspend fun status(): PrinterStatus = PrinterStatus.decode(request(CommandFrames.status()))
+    suspend fun status(): PrinterStatus = PrinterStatus.decode(exchange.request(CommandFrames.status()))
 
     /** GET_INFO: Bluetooth address, serial number, model, product code. */
-    suspend fun deviceInfo(): DeviceInfo = DeviceInfo.decode(request(CommandFrames.getInfo()))
+    suspend fun deviceInfo(): DeviceInfo = DeviceInfo.decode(exchange.request(CommandFrames.getInfo()))
 
     /** SETTING read: auto-off delay, firmware, photo counter. */
-    suspend fun settings(): PrinterSettings = PrinterSettings.decode(request(CommandFrames.readSettings()))
+    suspend fun settings(): PrinterSettings = PrinterSettings.decode(exchange.request(CommandFrames.readSettings()))
 
     /**
      * Sets the auto power-off delay, which the printer keeps across power cycles.
@@ -83,10 +98,11 @@ class PrinterClient(
      * @param minutes one of [CommandFrames.AUTO_OFF_CHOICES] (3, 5, 10), else [IllegalArgumentException]
      *   (nothing is sent).
      * @return the settings read back, with the new value applied.
+     * @throws PrinterErrorException if the printer refuses the write (non-zero error byte).
      * @throws PrinterProtocolException if the printer reports a different value afterwards.
      */
     suspend fun setAutoOff(minutes: Int): PrinterSettings {
-        val settings = PrinterSettings.decode(request(CommandFrames.writeAutoOff(minutes)))
+        val settings = PrinterSettings.decode(checkedRequest(CommandFrames.writeAutoOff(minutes)))
         if (settings.autoOffMinutes != minutes) {
             throw PrinterProtocolException("auto-off not applied: printer reports ${settings.autoOffMinutes} min")
         }
@@ -101,7 +117,8 @@ class PrinterClient(
         return PrinterSnapshot(session, status, info, settings())
     }
 
-    private suspend fun request(frame: Frame): Frame {
+    /** For writes: a non-zero header error byte means the command was refused. */
+    private suspend fun checkedRequest(frame: Frame): Frame {
         val response = exchange.request(frame)
         if (response.status != 0) {
             throw PrinterErrorException(ErrorCode.of(response.status), Command.of(frame.command), response)

@@ -141,6 +141,27 @@ class ResponsesTest {
         assertEquals(BodyColour.Unknown('Z'), BodyColour.ofSerial("XXZ"))
     }
 
+    private fun goldenBytes(kind: String): ByteArray {
+        val case = Golden.cases(kind).first()
+        return case.frame().toBytes()
+    }
+
+    @Test
+    fun headerErrorByteIsExposed() {
+        val ok = status("typicalReadyMains")
+        assertEquals(ErrorCode.NoError, ok.headerError)
+        val bytes = goldenBytes("status").also { it[7] = 0x11 }
+        val refused = PrinterStatus.decode(Frame.parse(bytes))
+        assertEquals(ErrorCode.Busy, refused.headerError)
+        assertEquals(QueueStatus.Ready, refused.queueStatus)
+        val info = goldenBytes("deviceInfo").also { it[7] = 0x99.toByte() }
+        assertEquals(ErrorCode.Unknown(0x99), DeviceInfo.decode(Frame.parse(info)).headerError)
+        val session = goldenBytes("session").also { it[7] = 0x14 }
+        assertEquals(ErrorCode.BatteryTooLow, SessionInfo.decode(Frame.parse(session)).headerError)
+        val settings = goldenBytes("settings").also { it[7] = 0x11 }
+        assertEquals(ErrorCode.Busy, PrinterSettings.decode(Frame.parse(settings)).headerError)
+    }
+
     @Test
     fun powerWordBits() {
         val power = PowerState.fromWord(0x81E4)
@@ -148,6 +169,7 @@ class ResponsesTest {
         assertTrue(power.charging)
         assertEquals(0x81, power.rawVoltage)
         assertEquals(PowerState(42, charging = false, rawVoltage = 0x7A), PowerState.fromWord(0x7A2A))
+        assertFalse(PowerState.fromWord(0x7A2A).charging)
     }
 
     @Test

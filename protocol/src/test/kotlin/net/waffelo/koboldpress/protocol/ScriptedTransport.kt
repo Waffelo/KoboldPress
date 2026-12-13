@@ -19,6 +19,9 @@ class Reply(
  * In-memory [PrinterTransport] for tests: maps each received command to scripted replies, which are sent on
  * [scope] (use `backgroundScope` with virtual time). Replies can be delayed, split, wrapped in garbage or
  * omitted (to provoke timeouts); the link can be dropped. Single-threaded: use only from `runTest`.
+ *
+ * Single-use like the Android RFCOMM transport: [connect] works once, [incoming] can be collected once, and a
+ * dropped link (peer IO error) does not close the transport by itself.
  */
 class ScriptedTransport(
     private val scope: CoroutineScope,
@@ -34,7 +37,8 @@ class ScriptedTransport(
     var writeFailure: Exception? = null
 
     private val handlers = mutableMapOf<Int, (Frame) -> List<Reply>>()
-    private var link = Channel<ByteArray>(Channel.UNLIMITED)
+    private val link = Channel<ByteArray>(Channel.UNLIMITED)
+    private var collected = false
 
     /** Answers [command] with whatever [handler] returns for the received frame. */
     fun on(
@@ -62,9 +66,9 @@ class ScriptedTransport(
     }
 
     override suspend fun connect() {
+        check(connectCount == 0 && closeCount == 0) { "single-use transport: connect() called again" }
         connectFailure?.let { throw it }
         connectCount++
-        link = Channel(Channel.UNLIMITED)
     }
 
     override suspend fun write(bytes: ByteArray) {
@@ -83,6 +87,8 @@ class ScriptedTransport(
 
     override fun incoming(): Flow<ByteArray> =
         flow {
+            check(!collected) { "single-use transport: incoming() collected twice" }
+            collected = true
             val channel = link
             activeCollectors++
             try {

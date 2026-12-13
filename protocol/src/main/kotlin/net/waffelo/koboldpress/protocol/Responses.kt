@@ -35,11 +35,13 @@ data class PowerState(
  *
  * @property mtu maximum image chunk size; the Zoemini 2 returns `0xFFFF` (presumably "no limit").
  * @property unknown0 `p[0]`, `0x01` on all units seen (maybe a protocol version).
+ * @property headerError frame byte 7. Not treated as a failure for queries (m4mmon does not check it either).
  */
 data class SessionInfo(
     val power: PowerState,
     val mtu: Int,
     val unknown0: Int,
+    val headerError: ErrorCode = ErrorCode.NoError,
 ) {
     companion object {
         private const val POWER = 1
@@ -50,6 +52,7 @@ data class SessionInfo(
                 power = PowerState.fromWord(frame.payloadUShort(POWER)),
                 mtu = frame.payloadUShort(MTU),
                 unknown0 = frame.payloadByte(0),
+                headerError = ErrorCode.of(frame.status),
             )
     }
 }
@@ -94,6 +97,7 @@ enum class PaperState {
  * @property queueStatus `p[3]`.
  * @property flags `p[4–5]`.
  * @property progress `p[6]`, signed, in %: 25, 50, 75, 100 during a print; stays 100 once back to READY.
+ * @property headerError frame byte 7. Not treated as a failure for queries (m4mmon does not check it either).
  */
 data class PrinterStatus(
     val power: PowerState,
@@ -101,6 +105,7 @@ data class PrinterStatus(
     val queueStatus: QueueStatus,
     val flags: QueueFlags,
     val progress: Int,
+    val headerError: ErrorCode = ErrorCode.NoError,
 ) {
     /**
      * The first condition preventing a print, or `null`. Same checks and order as m4mmon's `blocking_reason()`;
@@ -161,6 +166,7 @@ data class PrinterStatus(
                 queueStatus = QueueStatus.of(frame.payloadByte(QUEUE_STATUS)),
                 flags = QueueFlags(frame.payloadUShort(FLAGS)),
                 progress = frame.payloadByte(PROGRESS).toByte().toInt(),
+                headerError = ErrorCode.of(frame.status),
             )
     }
 }
@@ -206,12 +212,14 @@ sealed interface BodyColour {
  * @property productCode frame byte 4; the Zoemini 2 answers `0x21` (`0x20`–`0x22`: PV-223 family).
  * @property btAddress `AA:BB:CC:DD:EE:FF`, upper case.
  * @property model `PV223` on the units seen.
+ * @property headerError frame byte 7. Not treated as a failure for queries (m4mmon does not check it either).
  */
 data class DeviceInfo(
     val productCode: Int,
     val btAddress: String,
     val serial: String,
     val model: String,
+    val headerError: ErrorCode = ErrorCode.NoError,
 ) {
     val bodyColour: BodyColour get() = BodyColour.ofSerial(serial)
 
@@ -228,7 +236,7 @@ data class DeviceInfo(
             val modelLengthAt = SERIAL + n
             val m = if (modelLengthAt < Frame.PAYLOAD_LENGTH) frame.payloadByte(modelLengthAt) else 0
             val model = frame.payloadSlice(modelLengthAt + 1, modelLengthAt + 1 + m).decodeToString()
-            return DeviceInfo(frame.deviceCode, address, serial, model)
+            return DeviceInfo(frame.deviceCode, address, serial, model, ErrorCode.of(frame.status))
         }
     }
 }
@@ -243,6 +251,7 @@ data class DeviceInfo(
  * @property colourId `p[8]`, `0` on the units seen; see [DeviceInfo.bodyColour] instead.
  * @property unknown4 `p[4]`, meaning unknown (`0x05` seen).
  * @property unknown9to10 `p[9–10]`, meaning unknown (grows slowly with use).
+ * @property headerError frame byte 7. Not treated as a failure for queries (m4mmon does not check it either).
  */
 data class PrinterSettings(
     val autoOffMinutes: Int,
@@ -252,6 +261,7 @@ data class PrinterSettings(
     val colourId: Int,
     val unknown4: Int,
     val unknown9to10: Int,
+    val headerError: ErrorCode = ErrorCode.NoError,
 ) {
     companion object {
         private const val TMD = 5
@@ -269,6 +279,7 @@ data class PrinterSettings(
                 colourId = frame.payloadByte(COLOUR),
                 unknown4 = frame.payloadByte(UNKNOWN_4),
                 unknown9to10 = frame.payloadUShort(UNKNOWN_9),
+                headerError = ErrorCode.of(frame.status),
             )
     }
 }

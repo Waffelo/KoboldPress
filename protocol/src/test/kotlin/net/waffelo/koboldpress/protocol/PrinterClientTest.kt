@@ -125,7 +125,7 @@ class PrinterClientTest {
         }
 
     @Test
-    fun timesOutAfterFiveSecondsOfSilence() =
+    fun timeoutClosesTheLink() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
             transport.on(Command.Status) { emptyList() }
@@ -134,7 +134,9 @@ class PrinterClientTest {
             val error = assertFailsWith<PrinterTimeoutException> { h.client.status() }
             assertEquals(Command.Status, error.command)
             assertEquals(5_000, testScheduler.currentTime - start)
-            assertTrue(h.client.isConnected.value, "a timeout does not close the link")
+            assertFalse(h.client.isConnected.value, "a timeout is fatal for the connection")
+            assertEquals(1, h.transport.closeCount)
+            assertEquals(0, h.transport.activeCollectors)
         }
 
     @Test
@@ -150,19 +152,28 @@ class PrinterClientTest {
         }
 
     @Test
-    fun lateResponseGoesToUnsolicitedAndNextRequestStillWorks() =
+    fun afterATimeoutTheNextRequestFailsFastAndNeverGetsTheStaleReply() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
-            val late = ScriptedTransport.golden("status", "printing75")
-            transport.respond(Command.Status, late, after = 6.seconds)
+            transport.respond(Command.Status, ScriptedTransport.golden("status", "printing75"), after = 6.seconds)
             val h = connected(transport)
-            val unsolicited =
-                backgroundScope.async(
-                    start = CoroutineStart.UNDISPATCHED,
-                ) { h.client.unsolicited.first() }
             assertFailsWith<PrinterTimeoutException> { h.client.status() }
-            assertEquals(late, unsolicited.await())
-            assertEquals("1.4.13", h.client.settings().firmware)
+            val start = testScheduler.currentTime
+            assertFailsWith<PrinterConnectionException> { h.client.status() }
+            assertEquals(start, testScheduler.currentTime, "fails at once, no second timeout")
+            assertEquals(1, h.transport.writes.size, "nothing written on the closed link")
+        }
+
+    @Test
+    fun replyRacingTheTimeoutNeverHangs() =
+        runTest {
+            val transport = ScriptedTransport.zoemini(backgroundScope)
+            transport.respond(Command.Status, ScriptedTransport.golden("status", "printing50"), after = 5.seconds)
+            val h = connected(transport)
+            val result = runCatching { h.client.status() }
+            val ok = result.getOrNull()?.progress == 50
+            val timedOut = result.exceptionOrNull() is PrinterTimeoutException
+            assertTrue(ok || timedOut, "unexpected $result")
         }
 
     @Test
@@ -182,7 +193,7 @@ class PrinterClientTest {
         }
 
     @Test
-    fun nonZeroErrorByteThrowsTypedError() =
+    fun settingWriteWithNonZeroErrorByteThrowsTypedError() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
             val refused = ScriptedTransport.response(Command.Setting, error = 0x11)
@@ -195,13 +206,24 @@ class PrinterClientTest {
         }
 
     @Test
-    fun unknownErrorByteIsUnknownCode() =
+    fun queriesDecodeEvenWithANonZeroErrorByte() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
-            transport.respond(Command.GetInfo, ScriptedTransport.response(Command.GetInfo, error = 0x99))
+            val busyStatus = ScriptedTransport.golden("status", "printing50").toBytes().also { it[7] = 0x11 }
+            transport.respond(Command.Status, Frame.parse(busyStatus))
+            val info = ScriptedTransport.golden("deviceInfo", "navyWhite").toBytes().also { it[7] = 0x99.toByte() }
+            transport.respond(Command.GetInfo, Frame.parse(info))
+            val session = ScriptedTransport.golden("session", "typical").toBytes().also { it[7] = 0x14 }
+            transport.respond(Command.StartSession, Frame.parse(session))
+            val settings = ScriptedTransport.golden("settings", "typical").toBytes().also { it[7] = 0x11 }
+            transport.respond(Command.Setting, Frame.parse(settings))
             val h = connected(transport)
-            val error = assertFailsWith<PrinterErrorException> { h.client.deviceInfo() }
-            assertEquals(ErrorCode.Unknown(0x99), error.errorCode)
+            val status = h.client.status()
+            assertEquals(50, status.progress)
+            assertEquals(ErrorCode.Busy, status.headerError)
+            assertEquals(ErrorCode.Unknown(0x99), h.client.deviceInfo().headerError)
+            assertEquals(ErrorCode.BatteryTooLow, h.client.startSession().headerError)
+            assertEquals(ErrorCode.Busy, h.client.settings().headerError)
         }
 
     @Test
@@ -269,7 +291,7 @@ class PrinterClientTest {
         }
 
     @Test
-    fun connectFailureIsAConnectionError() =
+    fun connectFailureIsAConnectionErrorAndClosesTheClient() =
         runTest {
             val transport = ScriptedTransport.zoemini(backgroundScope)
             transport.connectFailure = IOException("host down")
@@ -278,6 +300,8 @@ class PrinterClientTest {
             assertIs<IOException>(error.cause)
             assertFalse(client.isConnected.value)
             assertEquals(0, transport.activeCollectors)
+            assertEquals(1, transport.closeCount, "a half-open transport is released")
+            assertFailsWith<PrinterConnectionException> { client.connect() }
         }
 
     @Test
@@ -292,6 +316,7 @@ class PrinterClientTest {
             assertFalse(h.client.isConnected.value)
             assertFailsWith<PrinterConnectionException> { h.client.status() }
             h.client.close() // idempotent
+            assertEquals(1, h.transport.closeCount, "transport closed once")
         }
 
     @Test
@@ -307,23 +332,38 @@ class PrinterClientTest {
         }
 
     @Test
-    fun reconnectsAfterTheLinkDrops() =
+    fun linkDropClosesTheTransportAndTheClientIsSingleUse() =
         runTest {
             val h = connected()
-            h.transport.dropLink()
+            h.transport.dropLink(IOException("connection reset"))
             testScheduler.runCurrent()
             assertFalse(h.client.isConnected.value)
             assertEquals(0, h.transport.activeCollectors)
-            h.client.connect()
-            assertTrue(h.client.isConnected.value)
-            assertEquals(1, h.transport.activeCollectors)
-            assertEquals(2, h.transport.connectCount)
-            assertEquals(
-                100,
-                h.client
-                    .status()
-                    .power.batteryPercent,
-            )
+            assertEquals(1, h.transport.closeCount, "client closes a transport that does not close itself")
+            val error = assertFailsWith<PrinterConnectionException> { h.client.connect() }
+            assertTrue(error.message.orEmpty().contains("create a new"), error.message)
+            assertEquals(1, h.transport.connectCount)
+        }
+
+    @Test
+    fun connectAfterCloseThrows() =
+        runTest {
+            val h = connected()
+            h.client.close()
+            assertFailsWith<PrinterConnectionException> { h.client.connect() }
+            assertEquals(1, h.transport.connectCount)
+        }
+
+    @Test
+    fun newClientOnANewTransportWorksAfterADrop() =
+        runTest {
+            val first = connected()
+            first.transport.dropLink()
+            testScheduler.runCurrent()
+            val second = connected()
+            val status = second.client.status()
+            val battery = status.power.batteryPercent
+            assertEquals(100, battery)
         }
 
     @Test
@@ -336,14 +376,14 @@ class PrinterClientTest {
         }
 
     @Test
-    fun partialFrameIsDroppedOnReconnect() =
+    fun throwingFrameLogDoesNotKillTheLink() =
         runTest {
-            val h = connected()
-            h.transport.push(ScriptedTransport.golden("status", "printing50").toBytes().copyOfRange(0, 20))
-            testScheduler.runCurrent()
-            h.client.close()
-            h.client.connect()
-            assertEquals(QueueStatus.Ready, h.client.status().queueStatus)
+            val transport = ScriptedTransport.zoemini(backgroundScope)
+            val failingLog = FrameLogListener { _, _ -> throw IllegalStateException("log full") }
+            val client = PrinterClient(transport, backgroundScope, frameLog = failingLog)
+            client.connect()
+            assertEquals("PV223", client.deviceInfo().model)
+            assertTrue(client.isConnected.value)
         }
 
     @Test

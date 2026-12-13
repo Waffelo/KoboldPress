@@ -92,12 +92,12 @@ object CommandFrames {
 
     /** PRINT_READY: announces a JPEG of [jpegSize] bytes, followed by the uncertain `01 01` bytes. */
     fun printReady(jpegSize: UInt): Frame {
-        val size = jpegSize.toInt()
+        val size = jpegSize.toLong() // unsigned 0..4294967295, widened so the shifts read naturally
         val payload =
             byteArrayOf(
-                (size ushr 24).toByte(),
-                (size ushr 16).toByte(),
-                (size ushr 8).toByte(),
+                (size shr 24).toByte(),
+                (size shr 16).toByte(),
+                (size shr 8).toByte(),
                 size.toByte(),
                 PRINT_READY_TRAILER,
                 PRINT_READY_TRAILER,
