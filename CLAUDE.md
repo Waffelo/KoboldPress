@@ -41,10 +41,9 @@ This file holds the working rules: **Part A** is how to work, **Part B** points 
 - If this file and the code disagree, or something in the spec turns out to be wrong on the real printer, tell me and propose an edit to this file rather than silently diverging.
 
 ## A4. Token budget
-- **Subagent models:** always pass `model` explicitly. `sonnet` for implementers and task reviews; `haiku` for single-file fixes, scoped re-reviews and mechanical work; `opus` only for the final whole-branch review of a milestone.
-- **Parallelism:** at most 2 implementer agents at once. Skip the per-task review for small, mechanical tasks; review each lane once when it is finished.
-- **Context:** at the end of each milestone (or when context gets long), write `handoff.md` and ask me to `/clear`; resume from `handoff.md` and the SDD ledger.
-- **Quiet output:** run Gradle with `-q` (or `--console=plain`) and pipe through `tail -n 40`; only show full logs when something fails. Hand diffs and logs to agents as files, never paste them.
+- **No subagents for building.** Do the work yourself in the main session. The only subagent is the one review at the end of a milestone (§C2), with `model: sonnet`.
+- **Context:** at the end of each milestone (or when context gets long), write `handoff.md` and ask me to `/clear`; resume from `handoff.md`.
+- **Quiet output:** run Gradle with `-q` (or `--console=plain`) and pipe through `tail -n 40`; only show full logs when something fails.
 - Terse chat (caveman/ponytail plugins) applies to chat only. Code, KDoc, commit messages, docs and `strings.xml` stay in normal, clear prose.
 
 ---
@@ -62,26 +61,20 @@ Done (see `docs/skills-setup.md` for the pinned commits and the do-not-install l
 
 ## C2. How to run each milestone
 
-1. **Plan:** use `writing-plans` to turn the milestone from §14 into a plan in `docs/plans/M<n>.md`: small tasks, exact files, acceptance checks. Show me the plan before you start.
-2. **Branch:** one git worktree and branch per milestone (`using-git-worktrees`), e.g. `m2-first-print`.
-3. **Build:** `subagent-driven-development`: one fresh subagent per task, each followed by a review. Run independent tasks in parallel only if they touch different files.
-4. **Test first** (`test-driven-development`) for everything in `protocol/` and `document/`, the JPEG encoder and the render pipeline. UI is tested with Compose UI tests and screenshots.
-5. **Debug** with `systematic-debugging`: reproduce, find the cause, then fix. No guess-and-retry loops.
-6. **QA gate** before the milestone is done (§C3).
-7. **Finish:** `verification-before-completion`, then `finishing-a-development-branch`. Merge only after I've tested on the phone.
+1. **Plan:** a short checklist in `docs/plans/M<n>.md`: tasks, files, acceptance checks. Show me the plan before you start.
+2. **Branch:** one git worktree and branch per milestone, e.g. `m2-first-print`.
+3. **Build:** yourself, task by task, without subagents or the subagent workflow skills.
+4. **Test first** for everything in `protocol/` and `document/`, the JPEG encoder and the render pipeline. UI is tested with Compose UI tests and screenshots.
+5. **Debug:** reproduce, find the cause, then fix. No guess-and-retry loops.
+6. **Gate** before the milestone is done (§C3).
+7. **Finish:** merge only after I've tested on the phone.
 
-## C3. QA gate (every milestone)
+## C3. Gate (every milestone)
 
-Create a subagent `.claude/agents/qa-reviewer.md` in M0. It's a read-only reviewer that doesn't write features. At the end of each milestone it:
-
-- runs `./gradlew test lint` and reports failures
-- checks the milestone's "Done when" column in §14, point by point, against the code
-- checks the hard rules in A3 (no `android.*` in pure modules, no network permission, all strings translated, no proprietary deps, firmware commands never sent)
-- reviews the diff with `requesting-code-review`
-- installs the debug build on the phone and, if an adb MCP server is set up, takes screenshots of the new screens in light and dark theme
-- writes a short report to `docs/qa/M<n>.md`: passed, failed, risks
-
-Fix everything it reports as failed before telling me the milestone is done.
+- `./gradlew test lint detekt ktlintCheck checkNoProprietaryDeps verifyNoAndroidImports` passes.
+- Check the milestone's "Done when" column in §14 and the hard rules in A3.
+- One review of the whole branch diff by a `sonnet` subagent. Fix what matters.
+- Install the debug build on the phone. I test it.
 
 ## C4. Testing tools
 
