@@ -102,6 +102,15 @@ class PrintJobTest {
         }
 
     @Test
+    fun `a transfer that stalls ends instead of hanging`() =
+        runTest {
+            val transport = printer(status())
+            transport.rawWritesHang = true
+
+            assertEquals(PrintState.Failed(PrintFailure.LinkLost, true), print(transport).last())
+        }
+
+    @Test
     fun `link loss after full progress counts as done`() =
         runTest {
             val transport = printer(status(), status(0x04, 100))

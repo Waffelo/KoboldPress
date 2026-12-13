@@ -75,8 +75,9 @@ internal class FakeRepository : PrinterRepository {
     override val printState = MutableStateFlow<PrintState?>(null)
     var printed: List<ByteArray> = emptyList()
 
-    override fun startPrint(jpeg: ByteArray): Boolean {
-        printed = printed + jpeg
+    override fun startPrint(prepare: () -> ByteArray): Boolean {
+        if (printState.value == PrintState.Checking) return false
+        printed = printed + prepare()
         printState.value = PrintState.Checking
         return true
     }

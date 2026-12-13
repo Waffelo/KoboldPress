@@ -1,5 +1,6 @@
 package net.waffelo.koboldpress.protocol
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -48,6 +49,10 @@ class ScriptedTransport(
     /** Bytes written that are not command frames, i.e. the image. */
     val raw = java.io.ByteArrayOutputStream()
 
+    /** Image writes block until [close], like a printer that stops reading with the link still up. */
+    var rawWritesHang = false
+    private val closed = CompletableDeferred<Unit>()
+
     /** Called after each image chunk with the number of image bytes received so far. */
     var onRaw: ((total: Int) -> Unit)? = null
 
@@ -90,6 +95,10 @@ class ScriptedTransport(
     override suspend fun write(bytes: ByteArray) {
         writeFailure?.let { throw it }
         if (bytes.size != Frame.LENGTH || bytes[0] != 0x43.toByte() || bytes[1] != 0x0F.toByte()) {
+            if (rawWritesHang) {
+                closed.await()
+                throw java.io.IOException("socket closed")
+            }
             raw.write(bytes)
             onRaw?.invoke(raw.size())
             return
@@ -121,6 +130,7 @@ class ScriptedTransport(
 
     override suspend fun close() {
         closeCount++
+        closed.complete(Unit)
         link.close()
         yield()
         closeCompleted++

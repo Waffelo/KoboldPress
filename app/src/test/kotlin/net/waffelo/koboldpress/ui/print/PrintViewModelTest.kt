@@ -51,6 +51,20 @@ class PrintViewModelTest {
         }
 
     @Test
+    fun `the page cannot change once Print was tapped`() =
+        runTest(dispatcher) {
+            val model = viewModel()
+            model.pick("content://photo")
+            advanceUntilIdle()
+
+            model.print()
+            model.rotate()
+            advanceUntilIdle()
+
+            assertEquals(0, model.state.value.quarterTurns)
+        }
+
+    @Test
     fun `an unreadable photo cannot be printed`() =
         runTest(dispatcher) {
             val model = viewModel { _, _, _ -> error("broken") }

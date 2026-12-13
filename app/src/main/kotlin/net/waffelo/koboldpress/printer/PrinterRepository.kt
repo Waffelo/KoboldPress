@@ -44,9 +44,10 @@ interface PrinterRepository {
 
     /**
      * Prints on the default printer over a fresh link. **Uses a sheet.** The job runs in the app scope, so it
-     * survives leaving the screen. @return false, and nothing happens, while another job runs.
+     * survives leaving the screen; [prepare] makes the JPEG inside the job, so leaving cannot drop it either.
+     * @return false, and nothing happens, while another job runs.
      */
-    fun startPrint(jpeg: ByteArray): Boolean
+    fun startPrint(prepare: () -> ByteArray): Boolean
 
     /** Forgets the result of a finished job. */
     fun clearPrint()

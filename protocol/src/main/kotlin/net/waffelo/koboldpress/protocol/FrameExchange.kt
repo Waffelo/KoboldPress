@@ -8,6 +8,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The link machinery behind [PrinterClient]: owns the collector of [PrinterTransport.incoming], reassembles
@@ -137,16 +140,30 @@ internal class FrameExchange(
             val reply = exchange(ready)
             if (reply.status != 0) return@withLock reply
             // The waiter is registered before the first chunk: the acknowledgement is unsolicited.
-            awaitReply(Command.PrintReceiveDataAck.code, ackTimeout) {
-                var sent = 0
-                while (sent < data.size) {
-                    val end = minOf(sent + CHUNK, data.size)
-                    writeBytes(data.copyOfRange(sent, end))
-                    sent = end
-                    onSent(sent)
-                }
-            }
+            awaitReply(Command.PrintReceiveDataAck.code, ackTimeout) { sendImage(data, onSent) }
         }
+
+    /** A blocking write only ends when the link closes, so a watchdog closes it if the printer stops reading. */
+    private suspend fun sendImage(
+        data: ByteArray,
+        onSent: suspend (sent: Int) -> Unit,
+    ) = coroutineScope {
+        val watchdog =
+            launch {
+                delay(TRANSFER_TIMEOUT)
+                close()
+            }
+        var sent = 0
+        // Reported before the first write: from here on the printer may have the start of the image.
+        onSent(sent)
+        while (sent < data.size) {
+            val end = minOf(sent + CHUNK, data.size)
+            writeBytes(data.copyOfRange(sent, end))
+            sent = end
+            onSent(sent)
+        }
+        watchdog.cancel()
+    }
 
     private suspend fun exchange(frame: Frame): Frame =
         awaitReply(frame.command, responseTimeout) {
@@ -249,5 +266,8 @@ internal class FrameExchange(
 
         /** The printer announces an MTU of 0xFFFF (no limit); m4mmon caps chunks at this size. */
         const val CHUNK = 4096
+
+        /** About 100 KB/s, so ten seconds for a normal image. */
+        val TRANSFER_TIMEOUT = 2.minutes
     }
 }

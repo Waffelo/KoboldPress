@@ -68,10 +68,14 @@ class BluetoothPrinterRepository(
     override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
     private var printJob: Job? = null
 
-    override fun startPrint(jpeg: ByteArray): Boolean {
+    override fun startPrint(prepare: () -> ByteArray): Boolean {
         if (printJob?.isActive == true) return false
         _printState.value = PrintState.Checking
-        printJob = scope.launch { mutex.withLock { runPrint(jpeg) } }
+        printJob =
+            scope.launch {
+                val jpeg = prepare()
+                mutex.withLock { runPrint(jpeg) }
+            }
         return true
     }
 

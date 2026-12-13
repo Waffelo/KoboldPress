@@ -34,17 +34,19 @@ data class PrintUiState(
     val autoCorrect: Boolean = true,
     /** The page as it will print. */
     val preview: Raster? = null,
-    /** The preview is being redrawn, or the print data is being prepared. */
+    /** The preview is being redrawn. */
     val busy: Boolean = false,
     val loadFailed: Boolean = false,
     val printer: SavedPrinter? = null,
     val connection: Connection = Connection.Disconnected,
     val print: PrintState? = null,
 ) {
-    val printing: Boolean
-        get() = print is PrintState.Checking || print is PrintState.Sending || print is PrintState.Printing
+    val printing: Boolean get() = print.isRunning()
     val canPrint: Boolean get() = preview != null && printer != null && !busy && !printing
 }
+
+private fun PrintState?.isRunning() =
+    this is PrintState.Checking || this is PrintState.Sending || this is PrintState.Printing
 
 class PrintViewModel(
     private val repo: PrinterRepository,
@@ -77,7 +79,8 @@ class PrintViewModel(
     fun setAutoCorrect(on: Boolean) = change { it.copy(autoCorrect = on) }
 
     private fun change(edit: (PrintUiState) -> PrintUiState) {
-        if (state.value.printing) return
+        // Read from the repository: the combined state may not have caught up with a tap on Print yet.
+        if (repo.printState.value.isRunning()) return
         repo.clearPrint()
         local.update {
             val next = edit(it)
@@ -102,16 +105,11 @@ class PrintViewModel(
             }
     }
 
-    /** Sends the previewed page. Ignored unless [PrintUiState.canPrint], so a double tap prints once. */
+    /** Sends the previewed page. The repository refuses a second job, so a double tap prints once. */
     fun print() {
         val page = local.value.preview ?: return
-        if (local.value.busy || state.value.printing || state.value.printer == null) return
-        local.update { it.copy(busy = true) }
-        viewModelScope.launch {
-            val jpeg = withContext(worker) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
-            repo.startPrint(jpeg)
-            local.update { it.copy(busy = false) }
-        }
+        if (local.value.busy || state.value.printer == null) return
+        repo.startPrint { JpegEncoder.encode(PrinterRaster.prepare(page)) }
     }
 
     companion object {
