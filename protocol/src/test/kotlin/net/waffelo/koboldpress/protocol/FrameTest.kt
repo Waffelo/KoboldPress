@@ -23,6 +23,14 @@ class FrameTest {
     }
 
     @Test
+    fun readsBigEndianMultiByteValues() {
+        val frame = CommandFrames.printReady(UInt.MAX_VALUE)
+        assertEquals(0xFFFF, frame.payloadUShort(0))
+        assertEquals(0xFFFF_FFFFL, frame.payloadUInt(0))
+        assertEquals(1_157_644L, CommandFrames.printReady(1_157_644u).payloadUInt(0))
+    }
+
+    @Test
     fun parseRoundTripsThroughToBytes() {
         val bytes = "43f0000121010300" + "0301040d0518000b000002" + "00".repeat(15)
         assertContentEquals(bytes.hexToBytes(), Frame.parse(bytes.hexToBytes()).toBytes())

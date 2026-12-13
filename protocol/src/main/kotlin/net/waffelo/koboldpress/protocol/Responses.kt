@@ -42,10 +42,13 @@ data class SessionInfo(
     val unknown0: Int,
 ) {
     companion object {
+        private const val POWER = 1
+        private const val MTU = 3
+
         fun decode(frame: Frame): SessionInfo =
             SessionInfo(
-                power = PowerState.fromWord(frame.payloadUShort(1)),
-                mtu = frame.payloadUShort(3),
+                power = PowerState.fromWord(frame.payloadUShort(POWER)),
+                mtu = frame.payloadUShort(MTU),
                 unknown0 = frame.payloadByte(0),
             )
     }

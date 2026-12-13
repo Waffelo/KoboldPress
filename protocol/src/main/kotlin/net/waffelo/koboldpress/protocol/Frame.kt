@@ -1,6 +1,9 @@
 package net.waffelo.koboldpress.protocol
 
+import java.util.Objects
+
 /** Which side sent a frame; given by its start code. */
+@Suppress("MagicNumber") // the start codes themselves
 enum class FrameKind(
     internal val startCode: Int,
 ) {
@@ -45,10 +48,10 @@ class Frame(
 
     init {
         require(payload.size <= PAYLOAD_LENGTH) { "payload of ${payload.size} bytes, $PAYLOAD_LENGTH at most" }
-        require(deviceType in 0..0xFFFF) { "deviceType out of range: $deviceType" }
-        require(deviceCode in 0..0xFF) { "deviceCode out of range: $deviceCode" }
-        require(command in 0..0xFFFF) { "command out of range: $command" }
-        require(status in 0..0xFF) { "status out of range: $status" }
+        require(deviceType in 0..UINT16_MAX) { "deviceType out of range: $deviceType" }
+        require(deviceCode in 0..UINT8_MAX) { "deviceCode out of range: $deviceCode" }
+        require(command in 0..UINT16_MAX) { "command out of range: $command" }
+        require(status in 0..UINT8_MAX) { "status out of range: $status" }
         require(kind != FrameKind.COMMAND || command !in FIRMWARE_UPDATE_COMMANDS) {
             "firmware-update command 0x%04X must never be sent".format(command)
         }
@@ -63,6 +66,10 @@ class Frame(
     /** Big-endian unsigned 16-bit value at payload bytes [index] and [index] + 1. */
     fun payloadUShort(index: Int): Int = payloadByte(index) shl BYTE_BITS or payloadByte(index + 1)
 
+    /** Big-endian unsigned 32-bit value at payload bytes [index] to [index] + 3. */
+    fun payloadUInt(index: Int): Long =
+        payloadUShort(index).toLong() shl UINT16_BITS or payloadUShort(index + 2).toLong()
+
     /** Payload bytes [from] until [until], clamped to the payload like a Python slice (empty if out of range). */
     internal fun payloadSlice(
         from: Int,
@@ -75,11 +82,11 @@ class Frame(
     /** The 34 bytes to put on the wire. */
     fun toBytes(): ByteArray {
         val out = ByteArray(LENGTH)
-        out.putUShort(0, kind.startCode)
-        out.putUShort(2, deviceType)
-        out[4] = deviceCode.toByte()
-        out.putUShort(5, command)
-        out[7] = status.toByte()
+        out.putUShort(START_CODE_AT, kind.startCode)
+        out.putUShort(DEVICE_TYPE_AT, deviceType)
+        out[DEVICE_CODE_AT] = deviceCode.toByte()
+        out.putUShort(COMMAND_AT, command)
+        out[STATUS_AT] = status.toByte()
         payload.copyInto(out, HEADER_LENGTH)
         return out
     }
@@ -93,11 +100,8 @@ class Frame(
             status == other.status &&
             payload.contentEquals(other.payload)
 
-    override fun hashCode(): Int {
-        var h = kind.hashCode()
-        for (v in intArrayOf(deviceType, deviceCode, command, status, payload.contentHashCode())) h = 31 * h + v
-        return h
-    }
+    override fun hashCode(): Int =
+        Objects.hash(kind, deviceType, deviceCode, command, status, payload.contentHashCode())
 
     override fun toString(): String = "Frame(${toBytes().toHex()})"
 
@@ -116,6 +120,14 @@ class Frame(
 
         private const val BYTE_MASK = 0xFF
         private const val BYTE_BITS = 8
+        private const val UINT16_BITS = 16
+        private const val UINT8_MAX = 0xFF
+        private const val UINT16_MAX = 0xFFFF
+        private const val START_CODE_AT = 0
+        private const val DEVICE_TYPE_AT = 2
+        private const val DEVICE_CODE_AT = 4
+        private const val COMMAND_AT = 5
+        private const val STATUS_AT = 7
 
         /**
          * Parses exactly [LENGTH] bytes.
@@ -125,16 +137,16 @@ class Frame(
          */
         fun parse(bytes: ByteArray): Frame {
             if (bytes.size != LENGTH) throw FrameFormatException("frame of ${bytes.size} bytes, $LENGTH expected")
-            val start = bytes.uShortAt(0)
+            val start = bytes.uShortAt(START_CODE_AT)
             val kind =
                 FrameKind.entries.firstOrNull { it.startCode == start }
                     ?: throw FrameFormatException("unknown start code %04X".format(start))
             return Frame(
                 kind = kind,
-                deviceType = bytes.uShortAt(2),
-                deviceCode = bytes[4].toInt() and BYTE_MASK,
-                command = bytes.uShortAt(5),
-                status = bytes[7].toInt() and BYTE_MASK,
+                deviceType = bytes.uShortAt(DEVICE_TYPE_AT),
+                deviceCode = bytes[DEVICE_CODE_AT].toInt() and BYTE_MASK,
+                command = bytes.uShortAt(COMMAND_AT),
+                status = bytes[STATUS_AT].toInt() and BYTE_MASK,
                 payload = bytes.copyOfRange(HEADER_LENGTH, LENGTH),
             )
         }
@@ -153,4 +165,4 @@ class Frame(
 }
 
 /** Lower-case hex bytes separated by spaces, e.g. `43 f0 00`. */
-fun ByteArray.toHex(): String = joinToString(" ") { "%02x".format(it.toInt() and 0xFF) }
+fun ByteArray.toHex(): String = joinToString(" ") { "%02x".format(it) }

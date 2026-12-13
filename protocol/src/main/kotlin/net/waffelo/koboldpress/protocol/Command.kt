@@ -1,3 +1,6 @@
+// The literals below are the protocol's own command codes (protocol.md §3).
+@file:Suppress("MagicNumber")
+
 package net.waffelo.koboldpress.protocol
 
 /**

@@ -1,3 +1,6 @@
+// The literals below are the protocol's own code tables (protocol.md §3.2, §7).
+@file:Suppress("MagicNumber")
+
 package net.waffelo.koboldpress.protocol
 
 /** When an [ErrorCode] can occur. */

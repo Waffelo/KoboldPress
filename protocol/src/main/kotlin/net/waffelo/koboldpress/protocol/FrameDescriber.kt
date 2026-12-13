@@ -35,7 +35,7 @@ object FrameDescriber {
     ): String =
         when (command) {
             Command.Setting -> if (frame.status == 1) "write auto-off ${frame.payloadByte(0)} min" else "read"
-            Command.PrintReady -> "JPEG ${printReadySize(frame)} bytes"
+            Command.PrintReady -> "JPEG ${frame.payloadUInt(0)} bytes"
             Command.StartSession, Command.Status, Command.GetInfo, Command.Reboot -> ""
             Command.PrintReceiveDataAck, is Command.Unknown -> payload(frame)
         }
@@ -89,7 +89,4 @@ object FrameDescriber {
         val used = bytes.indexOfLast { it != 0.toByte() } + 1
         return if (used == 0) "payload all zero" else "payload ${bytes.copyOf(used).toHex()}"
     }
-
-    private fun printReadySize(frame: Frame): Long =
-        (frame.payloadUShort(0).toLong() shl 16) or frame.payloadUShort(2).toLong()
 }
