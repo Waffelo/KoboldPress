@@ -168,7 +168,7 @@ class BluetoothPrinterRepository(
         try {
             val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
             val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
-            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope)
+            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = frameLog)
             client.connect()
             val snapshot = client.snapshot()
             session = Session(client, sessionScope)
