@@ -1,0 +1,671 @@
+{
+  "session": [
+    {
+      "name": "typical",
+      "hex": "43f0000121000000018264ffff000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 0,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": false,
+        "voltageRaw": 130
+      },
+      "mtu": 65535,
+      "unknown8": 1
+    },
+    {
+      "name": "battery42Mtu650",
+      "hex": "43f0000121000000017a2a028a000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 0,
+        "status": 0
+      },
+      "power": {
+        "battery": 42,
+        "charging": false,
+        "voltageRaw": 122
+      },
+      "mtu": 650,
+      "unknown8": 1
+    }
+  ],
+  "status": [
+    {
+      "name": "typicalReadyMains",
+      "hex": "43f000012101010081e4000000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": null
+    },
+    {
+      "name": "batteryOnly55",
+      "hex": "43f00001210101009037000000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 55,
+        "charging": false,
+        "voltageRaw": 144
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": null
+    },
+    {
+      "name": "preparation25",
+      "hex": "43f000012101010081e4000100001900000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 1,
+      "queueStatusName": "PRINT_PREPARATION",
+      "queueFlags": 0,
+      "progress": 25,
+      "blockingReason": "printer busy (PRINT_PREPARATION)"
+    },
+    {
+      "name": "printing50",
+      "hex": "43f000012101010081e4000400003200000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 4,
+      "queueStatusName": "PRINT_PRINTING",
+      "queueFlags": 0,
+      "progress": 50,
+      "blockingReason": "printer busy (PRINT_PRINTING)"
+    },
+    {
+      "name": "printing75",
+      "hex": "43f000012101010081e4000400004b00000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 4,
+      "queueStatusName": "PRINT_PRINTING",
+      "queueFlags": 0,
+      "progress": 75,
+      "blockingReason": "printer busy (PRINT_PRINTING)"
+    },
+    {
+      "name": "doneReady100",
+      "hex": "43f000012101010081e4000000006400000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 100,
+      "blockingReason": null
+    },
+    {
+      "name": "paperJam",
+      "hex": "43f000012101010081e4001000003200000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 16,
+      "queueStatusName": "PAPER_JAM",
+      "queueFlags": 0,
+      "progress": 50,
+      "blockingReason": "printer busy (PAPER_JAM)"
+    },
+    {
+      "name": "transientError",
+      "hex": "43f000012101010081e412f000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 18,
+      "errorName": "HIGH_TEMPERATURE",
+      "queueStatus": 240,
+      "queueStatusName": "TRANSIENT_ERROR",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": "HIGH_TEMPERATURE"
+    },
+    {
+      "name": "recoverableError",
+      "hex": "43f000012101010081e423f100001900000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 35,
+      "errorName": "PRINT_PAPER_EMPTY",
+      "queueStatus": 241,
+      "queueStatusName": "RECOVERABLE_ERROR",
+      "queueFlags": 0,
+      "progress": 25,
+      "blockingReason": "PRINT_PAPER_EMPTY"
+    },
+    {
+      "name": "coverOpen",
+      "hex": "43f000012101010081e4000000010000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 1,
+      "progress": 0,
+      "blockingReason": "cover open"
+    },
+    {
+      "name": "noPaper",
+      "hex": "43f000012101010081e4000000020000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 2,
+      "progress": 0,
+      "blockingReason": "out of paper"
+    },
+    {
+      "name": "wrongPaper",
+      "hex": "43f000012101010081e4000000040000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 4,
+      "progress": 0,
+      "blockingReason": "wrong paper"
+    },
+    {
+      "name": "calibrating",
+      "hex": "43f000012101010081e4000000080000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 8,
+      "progress": 0,
+      "blockingReason": null
+    },
+    {
+      "name": "smartSheetError",
+      "hex": "43f000012101010081e4000000100000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 16,
+      "progress": 0,
+      "blockingReason": "smart sheet error"
+    },
+    {
+      "name": "coverOpenAndNoPaper",
+      "hex": "43f000012101010081e4000000030000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 3,
+      "progress": 0,
+      "blockingReason": "cover open"
+    },
+    {
+      "name": "unknownFlagBits",
+      "hex": "43f000012101010081e4000080200000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 32800,
+      "progress": 0,
+      "blockingReason": null
+    },
+    {
+      "name": "busyError",
+      "hex": "43f000012101010081e4110000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 17,
+      "errorName": "BUSY",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": "BUSY"
+    },
+    {
+      "name": "batteryTooLow",
+      "hex": "43f00001210101006405140000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 5,
+        "charging": false,
+        "voltageRaw": 100
+      },
+      "error": 20,
+      "errorName": "BATTERY_TOO_LOW",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": "BATTERY_TOO_LOW"
+    },
+    {
+      "name": "unknownError",
+      "hex": "43f000012101010081e43c0000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 60,
+      "errorName": "UNKNOWN_0x3C",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": "UNKNOWN_0x3C"
+    },
+    {
+      "name": "unknownQueueStatus",
+      "hex": "43f000012101010081e4004200000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 66,
+      "queueStatusName": "UNKNOWN_0x42",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": "printer busy (UNKNOWN_0x42)"
+    },
+    {
+      "name": "negativeProgress",
+      "hex": "43f000012101010081e400000000ff00000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": -1,
+      "blockingReason": null
+    },
+    {
+      "name": "productCode20",
+      "hex": "43f000012001010081e4000000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 32,
+        "command": 257,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": null
+    },
+    {
+      "name": "printReceiveDataAck",
+      "hex": "43f000012103020081e4000000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 770,
+        "status": 0
+      },
+      "power": {
+        "battery": 100,
+        "charging": true,
+        "voltageRaw": 129
+      },
+      "error": 0,
+      "errorName": "NO_ERROR",
+      "queueStatus": 0,
+      "queueStatusName": "READY",
+      "queueFlags": 0,
+      "progress": 0,
+      "blockingReason": null
+    }
+  ],
+  "deviceInfo": [
+    {
+      "name": "navyWhite",
+      "hex": "43f0000121010200001bdc0fa1b20c454d46454d554c303030303105505632323300",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 258,
+        "status": 0
+      },
+      "productCode": 33,
+      "btAddress": "00:1B:DC:0F:A1:B2",
+      "serial": "EMFEMUL00001",
+      "model": "PV223"
+    },
+    {
+      "name": "pearlWhite",
+      "hex": "43f0000121010200aabbccddeeff0c58584251313233343536373805505632323300",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 258,
+        "status": 0
+      },
+      "productCode": 33,
+      "btAddress": "AA:BB:CC:DD:EE:FF",
+      "serial": "XXBQ12345678",
+      "model": "PV223"
+    },
+    {
+      "name": "productCode22",
+      "hex": "43f00001220102000102030405060c41424130303030303030303105505632323300",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 34,
+        "command": 258,
+        "status": 0
+      },
+      "productCode": 34,
+      "btAddress": "01:02:03:04:05:06",
+      "serial": "ABA000000001",
+      "model": "PV223"
+    },
+    {
+      "name": "emptyStrings",
+      "hex": "43f00001210102000000000000000000000000000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 258,
+        "status": 0
+      },
+      "productCode": 33,
+      "btAddress": "00:00:00:00:00:00",
+      "serial": "",
+      "model": ""
+    },
+    {
+      "name": "oversizedSerialLength",
+      "hex": "43f0000121010200112233445566ff4142434445464748494a4b4c4d4e4f50515253",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 258,
+        "status": 0
+      },
+      "productCode": 33,
+      "btAddress": "11:22:33:44:55:66",
+      "serial": "ABCDEFGHIJKLMNOPQRS",
+      "model": ""
+    }
+  ],
+  "settings": [
+    {
+      "name": "typical",
+      "hex": "43f00001210103000301040d0518000b000002000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 259,
+        "status": 0
+      },
+      "autoOffMinutes": 3,
+      "firmware": "1.4.13",
+      "tmdVersion": "0.0.24",
+      "photosPrinted": 11,
+      "colourId": 0,
+      "unknown4": 5,
+      "unknown9to10": 2
+    },
+    {
+      "name": "tenMinutes",
+      "hex": "43f00001210103000a020001051a04d2000007000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 259,
+        "status": 0
+      },
+      "autoOffMinutes": 10,
+      "firmware": "2.0.1",
+      "tmdVersion": "0.0.26",
+      "photosPrinted": 1234,
+      "colourId": 0,
+      "unknown4": 5,
+      "unknown9to10": 7
+    },
+    {
+      "name": "maxCounters",
+      "hex": "43f000012101030005ffffff00ffffff03ffff000000000000000000000000000000",
+      "frame": {
+        "deviceType": 1,
+        "deviceCode": 33,
+        "command": 259,
+        "status": 0
+      },
+      "autoOffMinutes": 5,
+      "firmware": "255.255.255",
+      "tmdVersion": "0.0.255",
+      "photosPrinted": 65535,
+      "colourId": 3,
+      "unknown4": 0,
+      "unknown9to10": 65535
+    }
+  ]
+}
