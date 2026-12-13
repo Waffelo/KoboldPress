@@ -45,6 +45,12 @@ class ScriptedTransport(
         private set
     var writeFailure: Exception? = null
 
+    /** Bytes written that are not command frames, i.e. the image. */
+    val raw = java.io.ByteArrayOutputStream()
+
+    /** Called after each image chunk with the number of image bytes received so far. */
+    var onRaw: ((total: Int) -> Unit)? = null
+
     private val handlers = mutableMapOf<Int, (Frame) -> List<Reply>>()
     private val link = Channel<ByteArray>(Channel.UNLIMITED)
     private var collected = false
@@ -83,6 +89,11 @@ class ScriptedTransport(
 
     override suspend fun write(bytes: ByteArray) {
         writeFailure?.let { throw it }
+        if (bytes.size != Frame.LENGTH || bytes[0] != 0x43.toByte() || bytes[1] != 0x0F.toByte()) {
+            raw.write(bytes)
+            onRaw?.invoke(raw.size())
+            return
+        }
         val frame = Frame.parse(bytes)
         writes += frame
         val replies = handlers[frame.command]?.invoke(frame) ?: return

@@ -1,3 +1,6 @@
+// The literals are the codec and colour formulas themselves.
+@file:Suppress("MagicNumber")
+
 package net.waffelo.koboldpress.document.raster
 
 import kotlin.math.abs

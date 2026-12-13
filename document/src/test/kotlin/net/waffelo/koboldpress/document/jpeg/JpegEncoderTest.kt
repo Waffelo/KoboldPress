@@ -10,16 +10,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JpegEncoderTest {
-    private fun gradient(width: Int, height: Int) =
-        Raster(width, height).also { r ->
-            for (y in 0 until height) {
-                for (x in 0 until width) {
-                    val red = x * 255 / width
-                    val green = y * 255 / height
-                    r[x, y] = (0xFF shl 24) or (red shl 16) or (green shl 8) or (255 - red)
-                }
+    private fun gradient(
+        width: Int,
+        height: Int,
+    ) = Raster(width, height).also { r ->
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val red = x * 255 / width
+                val green = y * 255 / height
+                r[x, y] = (0xFF shl 24) or (red shl 16) or (green shl 8) or (255 - red)
             }
         }
+    }
 
     /** Marker code to segment body, up to the start of scan. */
     private fun segments(jpeg: ByteArray): Map<Int, ByteArray> {
@@ -35,7 +37,10 @@ class JpegEncoderTest {
         return out
     }
 
-    private fun meanError(source: Raster, jpeg: ByteArray): Double {
+    private fun meanError(
+        source: Raster,
+        jpeg: ByteArray,
+    ): Double {
         val decoded = ImageIO.read(ByteArrayInputStream(jpeg))
         assertEquals(source.width, decoded.width)
         assertEquals(source.height, decoded.height)

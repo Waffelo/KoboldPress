@@ -56,7 +56,11 @@ class PrinterRasterTest {
     fun `matches the m4mmon reference`() {
         fun load(name: String): Raster {
             val image = ImageIO.read(javaClass.getResourceAsStream("/golden/$name"))
-            return Raster(image.width, image.height, image.getRGB(0, 0, image.width, image.height, null, 0, image.width))
+            return Raster(
+                image.width,
+                image.height,
+                image.getRGB(0, 0, image.width, image.height, null, 0, image.width),
+            )
         }
         val actual = PrinterRaster.prepare(load("raster_input.png"))
         val expected = load("raster_expected.png")
@@ -66,6 +70,9 @@ class PrinterRasterTest {
                 sum += abs((actual.argb[i] shr shift and 0xFF) - (expected.argb[i] shr shift and 0xFF))
             }
         }
-        assertTrue(sum.toDouble() / (actual.argb.size * 3) < 4.0, "mean error ${sum.toDouble() / (actual.argb.size * 3)}")
+        assertTrue(
+            sum.toDouble() / (actual.argb.size * 3) < 4.0,
+            "mean error ${sum.toDouble() / (actual.argb.size * 3)}",
+        )
     }
 }

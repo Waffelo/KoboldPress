@@ -1,3 +1,6 @@
+// The literals are the codec and colour formulas themselves.
+@file:Suppress("MagicNumber")
+
 package net.waffelo.koboldpress.document.raster
 
 import kotlin.math.PI
@@ -93,6 +96,7 @@ object PrinterRaster {
         }
     }
 
+    @Suppress("ReturnCount")
     private fun lanczos(x: Double): Double {
         if (x == 0.0) return 1.0
         if (abs(x) >= LANCZOS_RADIUS) return 0.0

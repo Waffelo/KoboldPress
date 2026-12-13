@@ -121,33 +121,69 @@ internal class FrameExchange(
     }
 
     /** Sends [frame] and returns the response with the same command code. Does not check the error byte. */
-    suspend fun request(frame: Frame): Frame =
+    suspend fun request(frame: Frame): Frame = requests.withLock { exchange(frame) }
+
+    /**
+     * PRINT_READY, the image in chunks, then the printer's acknowledgement, all under the request lock so that
+     * nothing else is written in between. Returns the PRINT_READY reply if it refuses, else the acknowledgement.
+     */
+    suspend fun transfer(
+        ready: Frame,
+        data: ByteArray,
+        ackTimeout: Duration,
+        onSent: suspend (sent: Int) -> Unit,
+    ): Frame =
         requests.withLock {
-            val waiter = Pending(frame.command)
-            pending.set(waiter)
-            try {
-                // Checked after registering, so a concurrent link loss either sees the waiter or is seen here.
-                if (!connected.value) throw PrinterConnectionException("not connected")
-                write(frame)
-                withTimeoutOrNull(responseTimeout) { waiter.response.await() } ?: onTimeout(waiter, frame)
-            } catch (e: CancellationException) {
-                // Like a timeout: a late reply must not answer the next request. close() is non-cancellable.
-                close()
-                throw e
-            } finally {
-                pending.compareAndSet(waiter, null)
+            val reply = exchange(ready)
+            if (reply.status != 0) return@withLock reply
+            // The waiter is registered before the first chunk: the acknowledgement is unsolicited.
+            awaitReply(Command.PrintReceiveDataAck.code, ackTimeout) {
+                var sent = 0
+                while (sent < data.size) {
+                    val end = minOf(sent + CHUNK, data.size)
+                    writeBytes(data.copyOfRange(sent, end))
+                    sent = end
+                    onSent(sent)
+                }
             }
         }
+
+    private suspend fun exchange(frame: Frame): Frame =
+        awaitReply(frame.command, responseTimeout) {
+            log(Direction.SENT, frame)
+            writeBytes(frame.toBytes())
+        }
+
+    private suspend fun awaitReply(
+        command: Int,
+        timeout: Duration,
+        send: suspend () -> Unit,
+    ): Frame {
+        val waiter = Pending(command)
+        pending.set(waiter)
+        try {
+            // Checked after registering, so a concurrent link loss either sees the waiter or is seen here.
+            if (!connected.value) throw PrinterConnectionException("not connected")
+            send()
+            return withTimeoutOrNull(timeout) { waiter.response.await() } ?: onTimeout(waiter, timeout)
+        } catch (e: CancellationException) {
+            // Like a timeout: a late reply must not answer the next request. close() is non-cancellable.
+            close()
+            throw e
+        } finally {
+            pending.compareAndSet(waiter, null)
+        }
+    }
 
     /** A timeout is fatal: a late reply must not answer the next request, so the link is closed. */
     private suspend fun onTimeout(
         waiter: Pending,
-        frame: Frame,
+        timeout: Duration,
     ): Frame {
         // The reply may have landed just as the timer fired: use it rather than losing it.
         if (waiter.response.isCompleted) return waiter.response.await()
         close()
-        throw PrinterTimeoutException(Command.of(frame.command), responseTimeout)
+        throw PrinterTimeoutException(Command.of(waiter.command), timeout)
     }
 
     private fun log(
@@ -163,10 +199,9 @@ internal class FrameExchange(
         }
     }
 
-    private suspend fun write(frame: Frame) {
-        log(Direction.SENT, frame)
+    private suspend fun writeBytes(bytes: ByteArray) {
         try {
-            transport.write(frame.toBytes())
+            transport.write(bytes)
         } catch (e: CancellationException) {
             throw e
         } catch (
@@ -211,5 +246,8 @@ internal class FrameExchange(
 
     private companion object {
         const val UNSOLICITED_BUFFER = 64
+
+        /** The printer announces an MTU of 0xFFFF (no limit); m4mmon caps chunks at this size. */
+        const val CHUNK = 4096
     }
 }

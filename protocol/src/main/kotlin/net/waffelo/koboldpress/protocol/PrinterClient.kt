@@ -1,6 +1,7 @@
 package net.waffelo.koboldpress.protocol
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
@@ -38,14 +39,14 @@ data class PrinterSnapshot(
  * - Commands are serialised by a mutex. Each waits for the response frame with the same command code, for at
  *   most [responseTimeout]. A timeout is fatal: the link is closed (a late reply could otherwise answer the next
  *   request) and [PrinterTimeoutException] is thrown. Frames that answer nothing pending (e.g. the printer's
- *   PRINT_RECEIVE_DATA_ACK) go to [unsolicited].
+ *   late replies) go to [unsolicited].
  * - Queries ([startSession], [status], [deviceInfo], [settings]) always decode; the header error byte is
  *   exposed as `headerError`. Only [setAutoOff] (a write) turns a non-zero error byte into
  *   [PrinterErrorException], as in m4mmon's client. A lost or closed link fails the pending command at once
  *   with [PrinterConnectionException].
  *
- * Firmware-update commands cannot be sent: they cannot be built (see [Frame]). Print commands are not exposed
- * yet. Logic ported from m4mmon/canon_zoemini2 (`zoemini/printer.py`, MIT).
+ * Firmware-update commands cannot be sent: they cannot be built (see [Frame]). Printing is [print].
+ * Logic ported from m4mmon/canon_zoemini2 (`zoemini/printer.py`, MIT).
  */
 class PrinterClient(
     transport: PrinterTransport,
@@ -58,12 +59,7 @@ class PrinterClient(
     /** Whether the link is open. Becomes `false` on [close] and when the printer drops the link. */
     val isConnected: StateFlow<Boolean> get() = exchange.isConnected
 
-    /**
-     * Received frames that did not answer the pending command. Not replayed; slow collectors lose the oldest.
-     *
-     * TODO(M2): do not await PRINT_RECEIVE_DATA_ACK through this flow (no replay: it can arrive before a collector
-     *  subscribes). Register a waiter for 0x0302 before writing the last image chunk.
-     */
+    /** Received frames that did not answer the pending command. Not replayed; slow collectors lose the oldest. */
     val unsolicited: SharedFlow<Frame> get() = exchange.unsolicited
 
     /**
@@ -108,6 +104,12 @@ class PrinterClient(
         }
         return settings
     }
+
+    /**
+     * Prints an already prepared JPEG. **Uses a sheet of paper.** Cold: nothing is sent until collected, and it
+     * ends with [PrintState.Done] or [PrintState.Failed]. Cancelling during the transfer closes the link.
+     */
+    fun print(jpeg: ByteArray): Flow<PrintState> = printJob(this, exchange, jpeg)
 
     /** START_SESSION, STATUS, GET_INFO and SETTING, in that order. */
     suspend fun snapshot(): PrinterSnapshot {
