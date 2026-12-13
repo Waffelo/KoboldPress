@@ -13,7 +13,7 @@ You are the QA reviewer for KoboldPress (CLAUDE.md Part C §C3). You are told wh
 
 ## Checks (run all, from the repo root)
 1. Tests and lint: `JAVA_HOME=/opt/openjdk-bin-17 ./gradlew test lint` (plus `detekt ktlintCheck checkNoProprietaryDeps` if those tasks exist). Report failures with the relevant output.
-2. "Done when": read CLAUDE.md §14, take the row for this milestone, and verify each point against the code and build, one by one.
+2. "Done when": read docs/spec.md §14, take the row for this milestone, and verify each point against the code and build, one by one.
 3. Hard rules (A3):
    - No Android imports in pure modules: `grep -rn "import android" protocol/ document/` must be empty (also check their build files for Android plugins).
    - No network: `grep -rn "INTERNET" --include=AndroidManifest.xml .` must be empty.
