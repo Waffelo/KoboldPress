@@ -17,6 +17,9 @@ m4mmon/canon_zoemini2 - https://github.com/m4mmon/canon_zoemini2
 dtgreene/ivy2 - https://github.com/dtgreene/ivy2
   The original reverse engineering of the Canon Ivy 2 protocol.
 
+Material Symbols - https://github.com/google/material-design-icons
+  Apache License 2.0. UI icons, converted to Android vector drawables (see docs/icons.md).
+
 Bundled fonts
 -------------
 
