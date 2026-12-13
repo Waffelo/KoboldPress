@@ -32,6 +32,7 @@
     <string name="printer_chip_add">Pridať tlačiareň</string>
     <string name="printer_chip_connecting">Pripája sa…</string>
     <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Chyba · %1$s</string>
     <string name="printer_chip_open">Otvoriť tlačiareň</string>
     <string name="printer_chip_cd_none">Zatiaľ nie je pridaná žiadna tlačiareň</string>
     <string name="printer_chip_cd_disconnected">Tlačiareň %1$s, nepripojená</string>

@@ -32,6 +32,7 @@
     <string name="printer_chip_add">Добавить принтер</string>
     <string name="printer_chip_connecting">Подключение…</string>
     <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Ошибка · %1$s</string>
     <string name="printer_chip_open">Открыть принтер</string>
     <string name="printer_chip_cd_none">Принтер ещё не добавлен</string>
     <string name="printer_chip_cd_disconnected">Принтер %1$s, не подключён</string>

@@ -2,6 +2,7 @@ package net.waffelo.koboldpress.ui.home
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -119,25 +120,27 @@ fun HomeScreen(
                 )
             },
         ) { innerPadding ->
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = ContentMaxWidth)
-                        .fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                contentPadding =
-                    PaddingValues(
-                        start = EdgePadding,
-                        end = EdgePadding,
-                        top = innerPadding.calculateTopPadding() + 8.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(GridSpacing),
-                verticalArrangement = Arrangement.spacedBy(GridSpacing),
-            ) {
-                homeContent(columns, onAction)
+            // Scaffold ignores Box parent data, so centre the width-capped grid in its own Box.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier =
+                        Modifier
+                            .widthIn(max = ContentMaxWidth)
+                            .fillMaxSize()
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    contentPadding =
+                        PaddingValues(
+                            start = EdgePadding,
+                            end = EdgePadding,
+                            top = innerPadding.calculateTopPadding() + 8.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(GridSpacing),
+                    verticalArrangement = Arrangement.spacedBy(GridSpacing),
+                ) {
+                    homeContent(columns, onAction)
+                }
             }
         }
     }

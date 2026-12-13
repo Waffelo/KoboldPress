@@ -25,7 +25,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -151,9 +155,16 @@ private fun SpringInBadge(
     color: Color,
     content: @Composable () -> Unit,
 ) {
-    val entrance = remember { Animatable(0f) }
+    // Saveable, so rotating or returning to this screen doesn't replay the entrance.
+    var played by rememberSaveable { mutableStateOf(false) }
+    val entrance = remember { Animatable(if (played) 1f else 0f) }
     val spec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
-    LaunchedEffect(Unit) { entrance.animateTo(1f, spec) }
+    LaunchedEffect(Unit) {
+        if (!played) {
+            entrance.animateTo(1f, spec)
+            played = true
+        }
+    }
     MorphingShapeBadge(
         shape = shape,
         pressedShape = shape,

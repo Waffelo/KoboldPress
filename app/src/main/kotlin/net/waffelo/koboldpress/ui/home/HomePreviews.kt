@@ -44,6 +44,14 @@ private fun HomeScreenLandscapePreview() {
     }
 }
 
+@Preview(name = "Home · wide 1280 dp", widthDp = 1280, heightDp = 800)
+@Composable
+private fun HomeScreenWidePreview() {
+    KoboldPressTheme(darkTheme = false, dynamicColor = false) {
+        HomeScreen(state = HomeUiState(PrinterChipState.Error("Zoemini 2", "Cover open")), onAction = {})
+    }
+}
+
 private val chipStates =
     listOf(
         PrinterChipState.NoPrinter,

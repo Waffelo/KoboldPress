@@ -62,10 +62,6 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.json)
-    // @Preview support. Lanes may not edit the version catalog, so these are plain coordinates for
-    // now; the version comes from the pinned Compose BOM. TODO(M1 integration): move to the catalog.
-    //noinspection UseTomlInstead
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    //noinspection UseTomlInstead
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 }

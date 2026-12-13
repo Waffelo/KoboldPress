@@ -1,4 +1,5 @@
 <resources>
+    <!-- German texts address the user informally ("du") throughout; keep it that way. -->
     <!-- Home -->
     <string name="home_subtitle">Was drucken wir heute?</string>
     <string name="home_section_create">Gestalten</string>
@@ -30,12 +31,13 @@
 
     <!-- Printer status chip -->
     <string name="printer_chip_add">Drucker hinzufügen</string>
-    <string name="printer_chip_connecting">Verbinde…</string>
+    <string name="printer_chip_connecting">Verbinden…</string>
     <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Fehler · %1$s</string>
     <string name="printer_chip_open">Drucker öffnen</string>
     <string name="printer_chip_cd_none">Noch kein Drucker hinzugefügt</string>
     <string name="printer_chip_cd_disconnected">Drucker %1$s, nicht verbunden</string>
-    <string name="printer_chip_cd_connecting">Verbinde mit Drucker %1$s</string>
+    <string name="printer_chip_cd_connecting">Verbindung mit Drucker %1$s wird hergestellt</string>
     <string name="printer_chip_cd_connected">Drucker %1$s, verbunden, Akku %2$d %%</string>
     <string name="printer_chip_cd_connected_charging">Drucker %1$s, verbunden, Akku %2$d %%, lädt</string>
     <string name="printer_chip_cd_error">Drucker %1$s: %2$s</string>

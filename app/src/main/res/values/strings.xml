@@ -34,6 +34,7 @@
     <string name="printer_chip_add">Add printer</string>
     <string name="printer_chip_connecting">Connecting…</string>
     <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Error · %1$s</string>
     <string name="printer_chip_open">Open printer</string>
     <string name="printer_chip_cd_none">No printer added yet</string>
     <string name="printer_chip_cd_disconnected">Printer %1$s, not connected</string>

@@ -22,7 +22,11 @@ sealed interface PrinterChipState {
         val charging: Boolean,
     ) : PrinterChipState
 
-    /** [message] is already localised by the caller and is read out by TalkBack. */
+    /**
+     * The chip shows "Error · name"; [message] is only read out by TalkBack, so it must be a
+     * self-explanatory, user-facing sentence that is already localised (e.g. "Cover open"),
+     * never an exception message or error code.
+     */
     data class Error(
         val name: String,
         val message: String,

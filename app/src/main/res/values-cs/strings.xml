@@ -32,11 +32,12 @@
     <string name="printer_chip_add">Přidat tiskárnu</string>
     <string name="printer_chip_connecting">Připojování…</string>
     <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Chyba · %1$s</string>
     <string name="printer_chip_open">Otevřít tiskárnu</string>
     <string name="printer_chip_cd_none">Zatím není přidaná žádná tiskárna</string>
-    <string name="printer_chip_cd_disconnected">Tiskárna %1$s, nepřipojeno</string>
+    <string name="printer_chip_cd_disconnected">Tiskárna %1$s, nepřipojena</string>
     <string name="printer_chip_cd_connecting">Připojování k tiskárně %1$s</string>
-    <string name="printer_chip_cd_connected">Tiskárna %1$s, připojeno, baterie %2$d %%</string>
-    <string name="printer_chip_cd_connected_charging">Tiskárna %1$s, připojeno, baterie %2$d %%, nabíjí se</string>
+    <string name="printer_chip_cd_connected">Tiskárna %1$s, připojena, baterie %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Tiskárna %1$s, připojena, baterie %2$d %%, nabíjí se</string>
     <string name="printer_chip_cd_error">Tiskárna %1$s: %2$s</string>
 </resources>

@@ -192,7 +192,7 @@ private fun ChipContent(
                 }
 
                 is PrinterChipState.Error -> {
-                    state.name
+                    stringResource(R.string.printer_chip_error, state.name)
                 }
             }
         Text(
