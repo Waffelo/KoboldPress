@@ -14,11 +14,12 @@ val verifyNoAndroidImports = tasks.register("verifyNoAndroidImports") {
         include("**/*.kt", "**/*.java")
     }
     inputs.files(sources)
+    val rootPath = rootDir
     doLast {
         val pattern = Regex("""^\s*import\s+(android|androidx)\.""")
         val offenders = sources.files.flatMap { file ->
             file.readLines().mapIndexedNotNull { i, line ->
-                if (pattern.containsMatchIn(line)) "${file.relativeTo(rootDir)}:${i + 1}: ${line.trim()}" else null
+                if (pattern.containsMatchIn(line)) "${file.relativeTo(rootPath)}:${i + 1}: ${line.trim()}" else null
             }
         }
         if (offenders.isNotEmpty()) {
