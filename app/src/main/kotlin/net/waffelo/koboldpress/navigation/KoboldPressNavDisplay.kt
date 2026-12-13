@@ -1,0 +1,68 @@
+package net.waffelo.koboldpress.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import net.waffelo.koboldpress.ui.components.FeatureComingSoonScreen
+import net.waffelo.koboldpress.ui.home.HomeAction
+import net.waffelo.koboldpress.ui.home.HomeScreen
+import net.waffelo.koboldpress.ui.home.HomeUiState
+import net.waffelo.koboldpress.ui.printer.PrinterStubScreen
+
+/**
+ * The app's navigation host. The back stack is saveable (it survives rotation and process death);
+ * each entry gets its own saveable state and ViewModel store; system back and predictive back pop
+ * the stack.
+ *
+ * @param homeState what the home screen shows (Task 5 feeds the live printer state in here).
+ * @param printerContent the printer screen; a stub until Task 5 provides the real one.
+ */
+@Composable
+fun KoboldPressNavDisplay(
+    homeState: HomeUiState,
+    modifier: Modifier = Modifier,
+    printerContent: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PrinterStubScreen(onBack) },
+) {
+    val backStack = rememberNavBackStack(HomeRoute)
+    val goBack: () -> Unit = { backStack.popUnlessRoot() }
+    NavDisplay(
+        backStack = backStack,
+        modifier = modifier,
+        onBack = goBack,
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+        entryProvider =
+            entryProvider {
+                entry<HomeRoute> {
+                    HomeScreen(
+                        state = homeState,
+                        onAction = { action -> backStack.navigateFromHome(action) },
+                    )
+                }
+                entry<PrinterRoute> { printerContent(goBack) }
+                entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
+            },
+    )
+}
+
+/** Navigates only while Home is on top, so a quick double tap can't push the same screen twice. */
+private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
+    if (lastOrNull() != HomeRoute) return
+    when (action) {
+        is HomeAction.OpenFeature -> add(ComingSoonRoute(action.feature))
+        HomeAction.OpenPrinter -> add(PrinterRoute)
+    }
+}
+
+private fun NavBackStack<NavKey>.popUnlessRoot() {
+    if (size > 1) removeAt(lastIndex)
+}

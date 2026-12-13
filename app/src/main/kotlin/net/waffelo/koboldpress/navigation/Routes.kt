@@ -1,0 +1,38 @@
+package net.waffelo.koboldpress.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/** Everything the home screen can open. Modes and tools that aren't built yet land on a "coming soon" screen. */
+@Serializable
+enum class Feature {
+    Print,
+    Collage,
+    RoundSticker,
+    LabelMaker,
+    BatchPrint,
+    History,
+    ;
+
+    companion object {
+        /** The four creation modes shown as large cards (CLAUDE.md §12). */
+        val modes: List<Feature> = listOf(Print, Collage, RoundSticker, LabelMaker)
+
+        /** The secondary row under the mode cards. */
+        val tools: List<Feature> = listOf(BatchPrint, History)
+    }
+}
+
+/** Start destination. */
+@Serializable
+data object HomeRoute : NavKey
+
+/** Printer status and setup. A stub until the printer screen lands (M1 Task 5). */
+@Serializable
+data object PrinterRoute : NavKey
+
+/** Placeholder for a [Feature] that arrives in a later milestone. */
+@Serializable
+data class ComingSoonRoute(
+    val feature: Feature,
+) : NavKey

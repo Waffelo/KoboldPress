@@ -4,7 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import net.waffelo.koboldpress.ui.HomeScreen
+import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
+import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +14,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             KoboldPressTheme {
-                HomeScreen()
+                // Task 5 replaces the default state with the live printer state.
+                KoboldPressNavDisplay(homeState = HomeUiState())
             }
         }
     }

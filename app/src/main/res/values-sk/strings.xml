@@ -1,3 +1,43 @@
 <resources>
-    <string name="home_coming_soon">Čoskoro: tlač fotografií, koláží, nálepiek a štítkov.</string>
+    <!-- Home -->
+    <string name="home_subtitle">Čo dnes vytlačíme?</string>
+    <string name="home_section_create">Vytvoriť</string>
+    <string name="home_section_more">Ďalšie</string>
+
+    <!-- Features -->
+    <string name="feature_print_title">Tlač</string>
+    <string name="feature_print_description">Jedna fotka cez celý list</string>
+    <string name="feature_collage_title">Koláž</string>
+    <string name="feature_collage_description">Viac fotiek na jednom liste</string>
+    <string name="feature_round_sticker_title">Okrúhla nálepka</string>
+    <string name="feature_round_sticker_description">Dva kruhy na predrezaný nálepkový papier</string>
+    <string name="feature_label_maker_title">Štítky</string>
+    <string name="feature_label_maker_description">Text, ikony a QR kódy na štítky</string>
+    <string name="feature_batch_print_title">Hromadná tlač</string>
+    <string name="feature_batch_print_description">Veľa fotiek, každá na svoj list</string>
+    <string name="feature_history_title">História</string>
+    <string name="feature_history_description">Znova vytlačiť staršie listy</string>
+
+    <!-- Placeholder screens -->
+    <string name="coming_soon_label">Príde v niektorej z ďalších aktualizácií</string>
+    <string name="coming_soon_body">Na tejto časti KoboldPressu sa ešte pracuje. Pozrite sa sem po ďalšej aktualizácii!</string>
+    <string name="action_back">Späť</string>
+    <string name="action_back_home">Späť na úvod</string>
+
+    <!-- Printer -->
+    <string name="printer_title">Tlačiareň</string>
+    <string name="printer_stub_body">Párovanie, pripojenie a stav tlačiarne prídu v ďalšej aktualizácii.</string>
+
+    <!-- Printer status chip -->
+    <string name="printer_chip_add">Pridať tlačiareň</string>
+    <string name="printer_chip_connecting">Pripája sa…</string>
+    <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Chyba · %1$s</string>
+    <string name="printer_chip_open">Otvoriť tlačiareň</string>
+    <string name="printer_chip_cd_none">Zatiaľ nie je pridaná žiadna tlačiareň</string>
+    <string name="printer_chip_cd_disconnected">Tlačiareň %1$s, nepripojená</string>
+    <string name="printer_chip_cd_connecting">Pripája sa k tlačiarni %1$s</string>
+    <string name="printer_chip_cd_connected">Tlačiareň %1$s, pripojená, batéria %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Tlačiareň %1$s, pripojená, batéria %2$d %%, nabíja sa</string>
+    <string name="printer_chip_cd_error">Tlačiareň %1$s: %2$s</string>
 </resources>

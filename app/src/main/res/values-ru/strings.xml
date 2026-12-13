@@ -1,3 +1,43 @@
 <resources>
-    <string name="home_coming_soon">Скоро: печать фото, коллажей, стикеров и этикеток.</string>
+    <!-- Home -->
+    <string name="home_subtitle">Что напечатаем сегодня?</string>
+    <string name="home_section_create">Создать</string>
+    <string name="home_section_more">Ещё</string>
+
+    <!-- Features -->
+    <string name="feature_print_title">Печать</string>
+    <string name="feature_print_description">Одно фото на весь лист</string>
+    <string name="feature_collage_title">Коллаж</string>
+    <string name="feature_collage_description">Несколько фото на одном листе</string>
+    <string name="feature_round_sticker_title">Круглая наклейка</string>
+    <string name="feature_round_sticker_description">Два круга для бумаги с вырубкой</string>
+    <string name="feature_label_maker_title">Этикетки</string>
+    <string name="feature_label_maker_description">Текст, значки и QR-коды для этикеток</string>
+    <string name="feature_batch_print_title">Пакетная печать</string>
+    <string name="feature_batch_print_description">Много фото, каждое на своём листе</string>
+    <string name="feature_history_title">История</string>
+    <string name="feature_history_description">Повторно напечатать прежние листы</string>
+
+    <!-- Placeholder screens -->
+    <string name="coming_soon_label">Появится в одном из следующих обновлений</string>
+    <string name="coming_soon_body">Эта часть KoboldPress ещё в разработке. Загляните сюда после следующего обновления!</string>
+    <string name="action_back">Назад</string>
+    <string name="action_back_home">На главный экран</string>
+
+    <!-- Printer -->
+    <string name="printer_title">Принтер</string>
+    <string name="printer_stub_body">Сопряжение, подключение и состояние принтера появятся в следующем обновлении.</string>
+
+    <!-- Printer status chip -->
+    <string name="printer_chip_add">Добавить принтер</string>
+    <string name="printer_chip_connecting">Подключение…</string>
+    <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Ошибка · %1$s</string>
+    <string name="printer_chip_open">Открыть принтер</string>
+    <string name="printer_chip_cd_none">Принтер ещё не добавлен</string>
+    <string name="printer_chip_cd_disconnected">Принтер %1$s, не подключён</string>
+    <string name="printer_chip_cd_connecting">Подключение к принтеру %1$s</string>
+    <string name="printer_chip_cd_connected">Принтер %1$s, подключён, батарея %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Принтер %1$s, подключён, батарея %2$d %%, заряжается</string>
+    <string name="printer_chip_cd_error">Принтер %1$s: %2$s</string>
 </resources>

@@ -1,3 +1,44 @@
 <resources>
-    <string name="home_coming_soon">Demnächst: Fotos, Collagen, Sticker und Etiketten drucken.</string>
+    <!-- German texts address the user informally ("du") throughout; keep it that way. -->
+    <!-- Home -->
+    <string name="home_subtitle">Was drucken wir heute?</string>
+    <string name="home_section_create">Gestalten</string>
+    <string name="home_section_more">Mehr</string>
+
+    <!-- Features -->
+    <string name="feature_print_title">Drucken</string>
+    <string name="feature_print_description">Ein Foto, randlos</string>
+    <string name="feature_collage_title">Collage</string>
+    <string name="feature_collage_description">Mehrere Fotos auf einem Blatt</string>
+    <string name="feature_round_sticker_title">Runder Sticker</string>
+    <string name="feature_round_sticker_description">Zwei Kreise für vorgestanztes Stickerpapier</string>
+    <string name="feature_label_maker_title">Etiketten</string>
+    <string name="feature_label_maker_description">Text, Symbole und QR-Codes für Etiketten</string>
+    <string name="feature_batch_print_title">Stapeldruck</string>
+    <string name="feature_batch_print_description">Viele Fotos, jedes auf eigenem Blatt</string>
+    <string name="feature_history_title">Verlauf</string>
+    <string name="feature_history_description">Frühere Blätter erneut drucken</string>
+
+    <!-- Placeholder screens -->
+    <string name="coming_soon_label">Kommt in einem späteren Update</string>
+    <string name="coming_soon_body">Dieser Teil von KoboldPress ist noch in Arbeit. Schau nach dem nächsten Update wieder vorbei!</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_back_home">Zurück zur Startseite</string>
+
+    <!-- Printer -->
+    <string name="printer_title">Drucker</string>
+    <string name="printer_stub_body">Kopplung, Verbindung und Druckerstatus kommen mit dem nächsten Update.</string>
+
+    <!-- Printer status chip -->
+    <string name="printer_chip_add">Drucker hinzufügen</string>
+    <string name="printer_chip_connecting">Verbinden…</string>
+    <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_error">Fehler · %1$s</string>
+    <string name="printer_chip_open">Drucker öffnen</string>
+    <string name="printer_chip_cd_none">Noch kein Drucker hinzugefügt</string>
+    <string name="printer_chip_cd_disconnected">Drucker %1$s, nicht verbunden</string>
+    <string name="printer_chip_cd_connecting">Verbindung mit Drucker %1$s wird hergestellt</string>
+    <string name="printer_chip_cd_connected">Drucker %1$s, verbunden, Akku %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Drucker %1$s, verbunden, Akku %2$d %%, lädt</string>
+    <string name="printer_chip_cd_error">Drucker %1$s: %2$s</string>
 </resources>
