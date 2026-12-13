@@ -30,7 +30,14 @@ data class PrinterBook(
     fun remove(address: String): PrinterBook {
         val key = normalizeAddress(address)
         val list = printers.filterNot { it.address == key }
-        val default = if (defaultAddress == key || defaultPrinter == null) list.firstOrNull()?.address else defaultAddress
+        val default =
+            if (defaultAddress == key ||
+                defaultPrinter == null
+            ) {
+                list.firstOrNull()?.address
+            } else {
+                defaultAddress
+            }
         return PrinterBook(list, default)
     }
 

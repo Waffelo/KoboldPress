@@ -33,7 +33,12 @@ class PrinterBookTest {
 
     @Test
     fun removeNonDefaultKeepsDefault() {
-        val b = PrinterBook().upsert(p("AA:AA")).upsert(p("BB:BB")).setDefault("BB:BB").remove("AA:AA")
+        val b =
+            PrinterBook()
+                .upsert(p("AA:AA"))
+                .upsert(p("BB:BB"))
+                .setDefault("BB:BB")
+                .remove("AA:AA")
         assertEquals("BB:BB", b.defaultAddress)
     }
 
@@ -46,7 +51,9 @@ class PrinterBookTest {
     @Test
     fun updateLastSeenKeepsOldValuesOnNull() {
         val b =
-            PrinterBook().upsert(p("AA:AA")).updateLastSeen("AA:AA", 80, "1.2", 10L)
+            PrinterBook()
+                .upsert(p("AA:AA"))
+                .updateLastSeen("AA:AA", 80, "1.2", 10L)
                 .updateLastSeen("AA:AA", null, null, 20L)
         val x = b.printers.single()
         assertEquals(80, x.lastBatteryPercent)
