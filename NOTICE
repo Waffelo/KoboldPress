@@ -1,0 +1,24 @@
+KoboldPress
+Copyright (c) Jakub Heger (Waffelo)
+
+License: to be decided (MIT or Apache-2.0).
+
+KoboldPress is not affiliated with, endorsed by, or sponsored by Canon.
+Canon, Zoemini and Ivy are trademarks of Canon Inc. ZINK is a trademark of
+ZINK Holdings LLC.
+
+Third-party credits
+-------------------
+
+m4mmon/canon_zoemini2 - https://github.com/m4mmon/canon_zoemini2
+  MIT License. Protocol reference and printer emulator. The printer protocol
+  logic in KoboldPress is ported from this work (starting with milestone M1).
+
+dtgreene/ivy2 - https://github.com/dtgreene/ivy2
+  The original reverse engineering of the Canon Ivy 2 protocol.
+
+Bundled fonts
+-------------
+
+(Placeholder: OFL font licenses will be listed here when fonts are bundled
+in milestone M6.)
