@@ -13,6 +13,7 @@ import net.waffelo.koboldpress.protocol.PrinterTransport
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.lang.reflect.InvocationTargetException
 import java.util.UUID
 
 /**
@@ -69,6 +70,13 @@ class RfcommTransport(
                     Int::class.javaPrimitiveType,
                 )
             method.invoke(device, RFCOMM_CHANNEL) as BluetoothSocket
+        } catch (e: InvocationTargetException) {
+            // Permission problems must reach the core as SecurityException; anything else is an IO failure.
+            throw if (e.targetException is SecurityException) {
+                SecurityException(e.targetException.message, e)
+            } else {
+                IOException("RFCOMM reflection fallback failed", e)
+            }
         } catch (e: ReflectiveOperationException) {
             throw IOException("RFCOMM reflection fallback unavailable", e)
         } catch (e: ClassCastException) {

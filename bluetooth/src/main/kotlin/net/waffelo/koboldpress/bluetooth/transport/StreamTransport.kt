@@ -1,7 +1,9 @@
 package net.waffelo.koboldpress.bluetooth.transport
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,7 +26,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Android-free so it can be unit tested; [RfcommTransport] plugs in the real Bluetooth sockets.
  *
  * Lifecycle: `connect()` once, then `write`/`incoming()`, then `close()` (idempotent, thread-safe,
- * callable from any coroutine, also while a connect or read is blocked). A closed transport cannot be reused.
+ * callable from any coroutine, also while a connect or read is blocked, and from a cancelled coroutine).
+ * A closed transport cannot be reused. A `connect()` that failed or was cancelled leaves the transport
+ * unconnected but not closed, so `connect()` may be retried.
+ *
+ * Android notes: a peer drop (the printer drops the link ~20 s after a print) usually surfaces as an IO error,
+ * i.e. [PrinterDisconnectedException] from `incoming()`, rather than a clean EOF. `incoming()` is expected to
+ * have one long-lived collector; cancelling it closes the transport.
  */
 internal class StreamTransport(
     private val openers: List<SocketOpener>,
@@ -44,7 +52,8 @@ internal class StreamTransport(
 
     /**
      * Opens the socket, trying each opener in order until one connects. Cancelling the coroutine closes the
-     * socket (the only way to interrupt a blocking RFCOMM connect) and the transport becomes unusable.
+     * socket (the only way to interrupt a blocking RFCOMM connect); the transport stays retryable unless
+     * [close] was called.
      *
      * @throws BluetoothDisabledException adapter off
      * @throws BluetoothPermissionException permission missing
@@ -58,17 +67,15 @@ internal class StreamTransport(
         }
         try {
             if (!isBluetoothEnabled()) throw BluetoothDisabledException()
-            val connected =
-                withContext(io) {
-                    runWithCancelAction({ pending?.close() }) { connectFirstWorking() }
-                }
-            synchronized(lock) {
-                if (closed) {
-                    connected.close()
-                    throw PrinterUnreachableException(IOException("Closed while connecting"))
-                }
-                socket = connected
+            // The connected socket is published to `socket` (under `lock`) inside openAndConnect, so close()
+            // always sees it even if this coroutine is cancelled just as the connect completes.
+            withContext(io) {
+                runWithCancelAction({ pending?.close() }) { connectFirstWorking() }
             }
+        } catch (e: CancellationException) {
+            val published = synchronized(lock) { socket.also { socket = null } }
+            published?.close()
+            throw e
         } finally {
             synchronized(lock) { connecting = false }
         }
@@ -103,9 +110,14 @@ internal class StreamTransport(
         pending = candidate
         var connected = false
         try {
-            // A cancellation that raced ahead of `pending` being set is caught here.
+            // A cancellation or close() that raced ahead of `pending` being set is caught here.
             currentCoroutineContext().ensureActive()
+            if (isClosed()) throw IOException("Closed while connecting")
             candidate.connect()
+            synchronized(lock) {
+                if (closed) throw IOException("Closed while connecting")
+                socket = candidate
+            }
             connected = true
             return candidate
         } finally {
@@ -135,13 +147,14 @@ internal class StreamTransport(
      * on an IO error.
      *
      * Single collector: the link is a stream, so only the first `collect` is allowed; later ones throw
-     * [IllegalStateException]. Cancelling the collector closes the transport, because a blocking read cannot
-     * otherwise be interrupted and would swallow the next bytes.
+     * [IllegalStateException] (a collect that fails because the transport is not connected does not use up the
+     * claim). Cancelling the collector closes the transport, because a blocking read cannot otherwise be
+     * interrupted and would swallow the next bytes; expect one long-lived collector.
      */
     override fun incoming(): Flow<ByteArray> =
         flow {
-            check(incomingClaimed.compareAndSet(false, true)) { "incoming() supports a single collection" }
             val s = connectedSocket()
+            check(incomingClaimed.compareAndSet(false, true)) { "incoming() supports a single collection" }
             runWithCancelAction(::closeNow) {
                 val buffer = ByteArray(READ_BUFFER_SIZE)
                 while (currentCoroutineContext().isActive) {
@@ -164,7 +177,8 @@ internal class StreamTransport(
         }
 
     override suspend fun close() {
-        withContext(io) { closeNow() }
+        // NonCancellable: `finally { close() }` in a cancelled coroutine must still release the socket.
+        withContext(NonCancellable + io) { closeNow() }
     }
 
     private fun isClosed(): Boolean = synchronized(lock) { closed }

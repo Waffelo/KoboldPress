@@ -9,4 +9,9 @@
         android:name="android.hardware.bluetooth"
         android:required="true" />
 
+    <!-- Pairing and association go through CompanionDeviceManager. -->
+    <uses-feature
+        android:name="android.software.companion_device_setup"
+        android:required="true" />
+
 </manifest>

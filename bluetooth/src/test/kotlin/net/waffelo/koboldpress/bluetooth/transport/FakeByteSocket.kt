@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Scriptable in-memory socket. Reads block until [feed]/[eof]/[failRead] or [close]; connect blocks until released. */
 internal class FakeByteSocket(
     private val connectBehavior: ConnectBehavior = ConnectBehavior.Succeed,
+    /** Runs at the very end of a successful connect(), on the connecting thread. */
+    private val onConnected: () -> Unit = {},
 ) : ByteSocket {
     sealed interface ConnectBehavior {
         data object Succeed : ConnectBehavior
@@ -39,6 +41,7 @@ internal class FakeByteSocket(
     val written = ByteArrayOutputStream()
     val closeCount = AtomicInteger()
     val connectStarted = CountDownLatch(1)
+    val readStarted = CountDownLatch(1)
     var writeError: IOException? = null
     private val closedLatch = CountDownLatch(1)
     private val flushes = AtomicInteger()
@@ -57,7 +60,7 @@ internal class FakeByteSocket(
         connectStarted.countDown()
         when (val b = connectBehavior) {
             ConnectBehavior.Succeed -> {
-                Unit
+                onConnected()
             }
 
             is ConnectBehavior.Fail -> {
@@ -82,6 +85,7 @@ internal class FakeByteSocket(
                 off: Int,
                 len: Int,
             ): Int {
+                readStarted.countDown()
                 val data =
                     pending ?: when (val item = queue.take()) {
                         is Item.Data -> item.bytes

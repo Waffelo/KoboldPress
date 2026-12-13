@@ -2,7 +2,9 @@ package net.waffelo.koboldpress.bluetooth.transport
 
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -84,7 +86,7 @@ class StreamTransportTest {
             t.connect()
             val result = async(Dispatchers.Default) { t.incoming().toList() }
             s.feed(9)
-            Thread.sleep(100)
+            assertTrue(s.readStarted.await(2, TimeUnit.SECONDS))
             t.close()
             assertEquals(1, result.await().size)
         }
@@ -107,7 +109,7 @@ class StreamTransportTest {
             val t = transport(opener(s))
             t.connect()
             val job = launch(Dispatchers.Default) { t.incoming().collect { } }
-            Thread.sleep(100)
+            assertTrue(s.readStarted.await(2, TimeUnit.SECONDS))
             job.cancelAndJoin()
             assertTrue(s.closeCount.get() >= 1)
         }
@@ -254,5 +256,56 @@ class StreamTransportTest {
             val t = transport(opener(FakeByteSocket()))
             t.connect()
             assertFailsWith<IllegalStateException> { t.connect() }
+        }
+
+    @Test
+    fun `close from a cancelled coroutine still closes the socket`() =
+        test {
+            val s = FakeByteSocket()
+            val t = transport(opener(s))
+            t.connect()
+            val job =
+                launch(Dispatchers.Default) {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        t.close()
+                    }
+                }
+            job.cancelAndJoin()
+            assertTrue(s.closeCount.get() >= 1)
+        }
+
+    @Test
+    fun `cancellation racing a completed connect does not leak the socket and connect can be retried`() =
+        test {
+            lateinit var job: Job
+            // Cancels the connecting coroutine at the very end of connect(): the watcher closes the socket once,
+            // connect() then still returns normally and publishes it; the published socket must be discarded.
+            val racing = FakeByteSocket(onConnected = { job.cancel() })
+            val retry = FakeByteSocket()
+            var calls = 0
+            val t = transport(SocketOpener { if (calls++ == 0) racing else retry })
+            job = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { t.connect() }
+            job.start()
+            job.join()
+            assertTrue(job.isCancelled)
+            assertTrue(racing.closeCount.get() >= 2, "published socket must be closed again after cancellation")
+            assertFailsWith<IllegalStateException> { t.write(byteArrayOf(1)) }
+            t.connect()
+            t.write(byteArrayOf(4))
+            assertContentEquals(byteArrayOf(4), retry.written.toByteArray())
+        }
+
+    @Test
+    fun `failed early collect does not use up the single collector claim`() =
+        test {
+            val s = FakeByteSocket()
+            val t = transport(opener(s))
+            val flow = t.incoming()
+            assertFailsWith<IllegalStateException> { flow.toList() }
+            t.connect()
+            s.eof()
+            assertEquals(0, t.incoming().toList().size)
         }
 }
