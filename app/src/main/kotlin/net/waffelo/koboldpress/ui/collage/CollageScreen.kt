@@ -1,0 +1,287 @@
+package net.waffelo.koboldpress.ui.collage
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.document.PageSize
+import net.waffelo.koboldpress.document.collage.Collage
+import net.waffelo.koboldpress.document.collage.Layout
+import net.waffelo.koboldpress.document.collage.layouts
+import net.waffelo.koboldpress.document.collage.slots
+import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
+import net.waffelo.koboldpress.ui.print.IMAGE_MIME
+import net.waffelo.koboldpress.ui.print.KeepScreenOn
+import net.waffelo.koboldpress.ui.print.PrintProgress
+import net.waffelo.koboldpress.ui.print.PrinterLine
+
+private const val SHEET_RATIO = 2f / 3f
+private const val MAX_GAP = 4f
+private const val MAX_CORNER = 6f
+private const val THUMB_GAP = 3f
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun CollageScreen(
+    viewModel: CollageViewModel,
+    onBack: () -> Unit,
+    onOpenPrinter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val pickers = rememberPickers(viewModel)
+    ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
+    KeepScreenOn(state.printing)
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.feature_collage_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CountPicker(state, viewModel)
+            LayoutPicker(state, viewModel)
+            CollagePage(state, viewModel, pickers.one, Modifier.height(420.dp).aspectRatio(SHEET_RATIO))
+            if (state.busy) LoadingIndicator()
+            if (state.loadFailed) {
+                Text(stringResource(R.string.collage_load_failed), color = MaterialTheme.colorScheme.error)
+            }
+            SlotActions(state, viewModel, pickers.one)
+            SourceButtons(enabled = !state.printing, onPick = pickers.many)
+            Text(stringResource(R.string.collage_hint), style = MaterialTheme.typography.bodySmall)
+            Sliders(state, viewModel)
+            PrinterLine(state.printer, state.connection, onOpenPrinter)
+            PrintProgress(state.print, state.connection)
+            if (!state.complete) Text(stringResource(R.string.collage_incomplete))
+            Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
+                Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.print_button))
+            }
+        }
+    }
+}
+
+/** The system pickers: [many] adds photos, [one] puts a photo into a slot. */
+private class Pickers(
+    val many: (fromFiles: Boolean) -> Unit,
+    val one: (slot: Int, fromFiles: Boolean) -> Unit,
+)
+
+@Composable
+private fun rememberPickers(viewModel: CollageViewModel): Pickers {
+    // The slot the single picker was opened for; saveable, as the picker may recreate the activity.
+    var target by rememberSaveable { mutableIntStateOf(0) }
+    val gallery =
+        rememberLauncherForActivityResult(PickMultipleVisualMedia(Collage.MAX)) { uris ->
+            viewModel.add(uris.map { it.toString() })
+        }
+    val files =
+        rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
+            viewModel.add(uris.map { it.toString() })
+        }
+    val oneFromGallery =
+        rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+            uri?.let { viewModel.replace(target, it.toString()) }
+        }
+    val oneFromFiles =
+        rememberLauncherForActivityResult(OpenDocument()) { uri ->
+            uri?.let { viewModel.replace(target, it.toString()) }
+        }
+    val images = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+    return Pickers(
+        many = { if (it) files.launch(arrayOf(IMAGE_MIME)) else gallery.launch(images) },
+        one = { slot, fromFiles ->
+            target = slot
+            if (fromFiles) oneFromFiles.launch(arrayOf(IMAGE_MIME)) else oneFromGallery.launch(images)
+        },
+    )
+}
+
+@Composable
+private fun SourceButtons(
+    enabled: Boolean,
+    onPick: (fromFiles: Boolean) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { onPick(false) }, enabled = enabled) {
+            Text(stringResource(R.string.import_gallery))
+        }
+        OutlinedButton(onClick = { onPick(true) }, enabled = enabled) {
+            Text(stringResource(R.string.import_files))
+        }
+    }
+}
+
+@Composable
+private fun CountPicker(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+) {
+    Text(stringResource(R.string.collage_photos), style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (count in Collage.MIN..Collage.MAX) {
+            FilterChip(
+                selected = state.collage.count == count,
+                onClick = { viewModel.edit { it.withCount(count) } },
+                label = { Text(count.toString()) },
+                enabled = !state.printing,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LayoutPicker(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        layouts(state.collage.count).forEachIndexed { index, layout ->
+            val label = stringResource(R.string.collage_layout, index + 1)
+            OutlinedIconToggleButton(
+                checked = state.collage.layoutIndex == index,
+                onCheckedChange = { viewModel.edit { it.withLayout(index) } },
+                enabled = !state.printing,
+                modifier = Modifier.size(56.dp, 72.dp).semantics { contentDescription = label },
+            ) {
+                Thumbnail(layout)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Thumbnail(layout: Layout) {
+    val color = LocalContentColor.current
+    Canvas(Modifier.size(32.dp, 48.dp)) {
+        val scale = size.width / PageSize.WIDTH_MM.toFloat()
+        layout.slots(THUMB_GAP).forEach {
+            drawRect(color, Offset(it.x * scale, it.y * scale), Size(it.width * scale, it.height * scale))
+        }
+    }
+}
+
+@Composable
+private fun SlotActions(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+    onPick: (slot: Int, fromFiles: Boolean) -> Unit,
+) {
+    val index = state.selected ?: return
+    if (state.collage.shown
+            .getOrNull(index)
+            ?.photo == null
+    ) {
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { viewModel.edit { it.rotate(index) } }, enabled = !state.printing) {
+            Text(stringResource(R.string.collage_rotate))
+        }
+        OutlinedButton(onClick = { viewModel.edit { it.remove(index) } }, enabled = !state.printing) {
+            Text(stringResource(R.string.collage_remove))
+        }
+    }
+    Text(stringResource(R.string.collage_replace), style = MaterialTheme.typography.titleSmall)
+    SourceButtons(enabled = !state.printing) { onPick(index, it) }
+}
+
+@Composable
+private fun Sliders(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+) {
+    val gap = stringResource(R.string.collage_gap)
+    val corners = stringResource(R.string.collage_corners)
+    Column(Modifier.fillMaxWidth()) {
+        Text(gap)
+        Slider(
+            value = state.collage.gap,
+            onValueChange = { value -> viewModel.edit { it.copy(gap = value) } },
+            valueRange = 0f..MAX_GAP,
+            enabled = !state.printing,
+            modifier = Modifier.semantics { contentDescription = gap },
+        )
+        Text(corners)
+        Slider(
+            value = state.collage.corner,
+            onValueChange = { value -> viewModel.edit { it.copy(corner = value) } },
+            valueRange = 0f..MAX_CORNER,
+            enabled = !state.printing,
+            modifier = Modifier.semantics { contentDescription = corners },
+        )
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.print_autocorrect))
+        Switch(
+            checked = state.autoCorrect,
+            onCheckedChange = viewModel::setAutoCorrect,
+            enabled = !state.printing,
+        )
+    }
+}

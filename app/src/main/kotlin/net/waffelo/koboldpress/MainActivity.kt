@@ -11,6 +11,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.ui.collage.CollageScreen
+import net.waffelo.koboldpress.ui.collage.CollageViewModel
 import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.home.PrinterChipState
 import net.waffelo.koboldpress.ui.print.PrintScreen
@@ -39,6 +41,13 @@ class MainActivity : ComponentActivity() {
                     printContent = { onBack, onOpenPrinter ->
                         PrintScreen(
                             viewModel(factory = PrintViewModel.factory(printers, photos)),
+                            onBack,
+                            onOpenPrinter,
+                        )
+                    },
+                    collageContent = { onBack, onOpenPrinter ->
+                        CollageScreen(
+                            viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos)),
                             onBack,
                             onOpenPrinter,
                         )

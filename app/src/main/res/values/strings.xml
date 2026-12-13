@@ -135,4 +135,19 @@
     <string name="print_not_started">The printer didn\'t start printing.</string>
     <string name="print_load_failed">This photo couldn\'t be opened.</string>
     <string name="print_no_printer">No printer added yet.</string>
+    <string name="import_gallery">Gallery</string>
+    <string name="import_files">Files</string>
+    <string name="collage_photos">Photos</string>
+    <string name="collage_layout">Layout %1$d</string>
+    <string name="collage_gap">Gap</string>
+    <string name="collage_corners">Corners</string>
+    <string name="collage_preview">Preview of the collage</string>
+    <string name="collage_photo">Photo %1$d</string>
+    <string name="collage_empty_slot">Empty slot %1$d</string>
+    <string name="collage_rotate">Rotate</string>
+    <string name="collage_replace">Replace</string>
+    <string name="collage_remove">Remove</string>
+    <string name="collage_hint">Tap + to add a photo. Drag to move it, pinch to zoom, hold and drag to swap.</string>
+    <string name="collage_incomplete">Fill every slot to print.</string>
+    <string name="collage_load_failed">Some photos couldn\'t be opened.</string>
 </resources>

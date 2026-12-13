@@ -47,7 +47,7 @@ data class PrintUiState(
     val canPrint: Boolean get() = preview != null && printer != null && !busy && !printing
 }
 
-private fun PrintState?.isRunning() =
+internal fun PrintState?.isRunning() =
     this is PrintState.Checking || this is PrintState.Sending || this is PrintState.Printing
 
 class PrintViewModel(

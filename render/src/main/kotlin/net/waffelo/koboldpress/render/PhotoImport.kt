@@ -26,14 +26,27 @@ fun importPhoto(
 
 /** Decodes upright (EXIF applied), the long side at most 4096 px. Blocking. */
 @Throws(IOException::class)
-fun decodePhoto(file: File): Bitmap =
-    ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
+fun decodePhoto(file: File): Bitmap = decode(ImageDecoder.createSource(file), MAX_SIDE)
+
+/** Reads the picked photo into memory at once, the long side at most [maxSide] px. Blocking. */
+@Throws(IOException::class)
+fun decodePhoto(
+    context: Context,
+    uri: Uri,
+    maxSide: Int,
+): Bitmap = decode(ImageDecoder.createSource(context.contentResolver, uri), maxSide)
+
+private fun decode(
+    source: ImageDecoder.Source,
+    maxSide: Int,
+): Bitmap =
+    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         val long = maxOf(info.size.width, info.size.height)
-        if (long > MAX_SIDE) {
+        if (long > maxSide) {
             decoder.setTargetSize(
-                maxOf(info.size.width * MAX_SIDE / long, 1),
-                maxOf(info.size.height * MAX_SIDE / long, 1),
+                maxOf(info.size.width * maxSide / long, 1),
+                maxOf(info.size.height * maxSide / long, 1),
             )
         }
     }

@@ -3,6 +3,7 @@ package net.waffelo.koboldpress.ui.print
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.render.FitMode
@@ -60,6 +62,7 @@ import net.waffelo.koboldpress.ui.printer.paperLabelRes
 
 private const val SHEET_RATIO = 2f / 3f
 private const val PERCENT = 100
+internal const val IMAGE_MIME = "image/*"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -73,6 +76,8 @@ fun PrintScreen(
     val picker =
         rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let { viewModel.pick(it.toString()) } }
     val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+    val files = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { viewModel.pick(it.toString()) } }
+    val pickFile = { files.launch(arrayOf(IMAGE_MIME)) }
     var asked by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!asked && state.photo == null) {
@@ -80,11 +85,7 @@ fun PrintScreen(
             pick()
         }
     }
-    val address = state.printer?.address
-    LifecycleStartEffect(address) {
-        if (address != null) viewModel.onStart()
-        onStopOrDispose { if (address != null) viewModel.onStop() }
-    }
+    ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
     KeepScreenOn(state.printing)
 
     Scaffold(
@@ -111,9 +112,9 @@ fun PrintScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Preview(state)
-            Options(state, viewModel, pick)
-            PrinterLine(state, onOpenPrinter)
-            PrintProgress(state)
+            Options(state, viewModel, pick, pickFile)
+            PrinterLine(state.printer, state.connection, onOpenPrinter)
+            PrintProgress(state.print, state.connection)
             Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
                 Text(stringResource(R.string.print_button))
@@ -122,8 +123,21 @@ fun PrintScreen(
     }
 }
 
+/** The printer link is open while a screen that prints is visible. */
 @Composable
-private fun KeepScreenOn(on: Boolean) {
+internal fun ConnectWhileStarted(
+    address: String?,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+) {
+    LifecycleStartEffect(address) {
+        if (address != null) onStart()
+        onStopOrDispose { if (address != null) onStop() }
+    }
+}
+
+@Composable
+internal fun KeepScreenOn(on: Boolean) {
     val view = LocalView.current
     DisposableEffect(on) {
         view.keepScreenOn = on
@@ -154,6 +168,7 @@ private fun Options(
     state: PrintUiState,
     viewModel: PrintViewModel,
     onPick: () -> Unit,
+    onPickFile: () -> Unit,
 ) {
     val enabled = !state.printing
     Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
@@ -181,6 +196,9 @@ private fun Options(
         OutlinedButton(onClick = onPick, enabled = enabled) {
             Text(stringResource(R.string.print_choose_photo))
         }
+        OutlinedButton(onClick = onPickFile, enabled = enabled) {
+            Text(stringResource(R.string.import_files))
+        }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.print_autocorrect))
@@ -189,12 +207,11 @@ private fun Options(
 }
 
 @Composable
-private fun PrinterLine(
-    state: PrintUiState,
+internal fun PrinterLine(
+    printer: SavedPrinter?,
+    connection: Connection,
     onOpenPrinter: () -> Unit,
 ) {
-    val printer = state.printer
-    val connection = state.connection
     val text =
         if (printer == null) {
             stringResource(R.string.print_no_printer)
@@ -220,16 +237,19 @@ private fun PrinterLine(
             }
         }
     Text(text, style = MaterialTheme.typography.bodyMedium)
-    if (printer == null || state.connection is Connection.Failed) {
+    if (printer == null || connection is Connection.Failed) {
         OutlinedButton(onClick = onOpenPrinter) { Text(stringResource(R.string.printer_title)) }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PrintProgress(state: PrintUiState) {
+internal fun PrintProgress(
+    print: PrintState?,
+    connection: Connection,
+) {
     val full = Modifier.fillMaxWidth()
-    when (val print = state.print) {
+    when (print) {
         null -> {
             Unit
         }
@@ -257,7 +277,7 @@ private fun PrintProgress(state: PrintUiState) {
 
         is PrintState.Failed -> {
             val color = MaterialTheme.colorScheme.error
-            Text(stringResource(print.reason.messageRes(state.connection)), color = color)
+            Text(stringResource(print.reason.messageRes(connection)), color = color)
             if (print.sheetMayBeUsed) Text(stringResource(R.string.print_sheet_maybe_used), color = color)
         }
     }

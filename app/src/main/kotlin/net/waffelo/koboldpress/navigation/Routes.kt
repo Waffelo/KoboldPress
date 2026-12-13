@@ -35,6 +35,10 @@ data object PrinterRoute : NavKey
 @Serializable
 data object PrintRoute : NavKey
 
+/** Several photos on one sheet. */
+@Serializable
+data object CollageRoute : NavKey
+
 /** Placeholder for a [Feature] that arrives in a later milestone. */
 @Serializable
 data class ComingSoonRoute(
