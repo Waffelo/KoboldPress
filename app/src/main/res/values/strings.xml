@@ -1,4 +1,44 @@
 <resources>
     <string name="app_name" translatable="false">KoboldPress</string>
-    <string name="home_coming_soon">Coming soon: print photos, collages, stickers and labels.</string>
+
+    <!-- Home -->
+    <string name="home_subtitle">What are we printing today?</string>
+    <string name="home_section_create">Create</string>
+    <string name="home_section_more">More</string>
+
+    <!-- Features (home cards and their placeholder screens) -->
+    <string name="feature_print_title">Print</string>
+    <string name="feature_print_description">One photo, edge to edge</string>
+    <string name="feature_collage_title">Collage</string>
+    <string name="feature_collage_description">Several photos on one sheet</string>
+    <string name="feature_round_sticker_title">Round sticker</string>
+    <string name="feature_round_sticker_description">Two circles for pre-cut sticker paper</string>
+    <string name="feature_label_maker_title">Label maker</string>
+    <string name="feature_label_maker_description">Text, icons and QR codes for labels</string>
+    <string name="feature_batch_print_title">Batch print</string>
+    <string name="feature_batch_print_description">Many photos, a sheet each</string>
+    <string name="feature_history_title">History</string>
+    <string name="feature_history_description">Reprint earlier sheets</string>
+
+    <!-- Placeholder screens -->
+    <string name="coming_soon_label">Coming in a later update</string>
+    <string name="coming_soon_body">This part of KoboldPress is still being built. Check back after the next update!</string>
+    <string name="action_back">Back</string>
+    <string name="action_back_home">Back to home</string>
+
+    <!-- Printer -->
+    <string name="printer_title">Printer</string>
+    <string name="printer_stub_body">Pairing, connection and printer status arrive in the next update.</string>
+
+    <!-- Printer status chip. %1$s = printer name, %2$d = battery percent. -->
+    <string name="printer_chip_add">Add printer</string>
+    <string name="printer_chip_connecting">Connecting…</string>
+    <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_open">Open printer</string>
+    <string name="printer_chip_cd_none">No printer added yet</string>
+    <string name="printer_chip_cd_disconnected">Printer %1$s, not connected</string>
+    <string name="printer_chip_cd_connecting">Connecting to printer %1$s</string>
+    <string name="printer_chip_cd_connected">Printer %1$s, connected, battery %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Printer %1$s, connected, battery %2$d %%, charging</string>
+    <string name="printer_chip_cd_error">Printer %1$s: %2$s</string>
 </resources>

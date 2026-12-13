@@ -1,3 +1,42 @@
 <resources>
-    <string name="home_coming_soon">Již brzy: tisk fotek, koláží, samolepek a štítků.</string>
+    <!-- Home -->
+    <string name="home_subtitle">Co dnes vytiskneme?</string>
+    <string name="home_section_create">Vytvořit</string>
+    <string name="home_section_more">Další</string>
+
+    <!-- Features -->
+    <string name="feature_print_title">Tisk</string>
+    <string name="feature_print_description">Jedna fotka přes celý list</string>
+    <string name="feature_collage_title">Koláž</string>
+    <string name="feature_collage_description">Více fotek na jednom listu</string>
+    <string name="feature_round_sticker_title">Kulatá samolepka</string>
+    <string name="feature_round_sticker_description">Dva kruhy na předřezaný samolepicí papír</string>
+    <string name="feature_label_maker_title">Štítky</string>
+    <string name="feature_label_maker_description">Text, ikony a QR kódy na štítky</string>
+    <string name="feature_batch_print_title">Hromadný tisk</string>
+    <string name="feature_batch_print_description">Hodně fotek, každá na svůj list</string>
+    <string name="feature_history_title">Historie</string>
+    <string name="feature_history_description">Znovu vytisknout dřívější listy</string>
+
+    <!-- Placeholder screens -->
+    <string name="coming_soon_label">Přijde v některé z dalších aktualizací</string>
+    <string name="coming_soon_body">Na této části KoboldPressu se ještě pracuje. Mrkněte sem po další aktualizaci!</string>
+    <string name="action_back">Zpět</string>
+    <string name="action_back_home">Zpět na úvod</string>
+
+    <!-- Printer -->
+    <string name="printer_title">Tiskárna</string>
+    <string name="printer_stub_body">Párování, připojení a stav tiskárny přijdou v příští aktualizaci.</string>
+
+    <!-- Printer status chip -->
+    <string name="printer_chip_add">Přidat tiskárnu</string>
+    <string name="printer_chip_connecting">Připojování…</string>
+    <string name="printer_chip_connected">%2$d\u00A0%% · %1$s</string>
+    <string name="printer_chip_open">Otevřít tiskárnu</string>
+    <string name="printer_chip_cd_none">Zatím není přidaná žádná tiskárna</string>
+    <string name="printer_chip_cd_disconnected">Tiskárna %1$s, nepřipojeno</string>
+    <string name="printer_chip_cd_connecting">Připojování k tiskárně %1$s</string>
+    <string name="printer_chip_cd_connected">Tiskárna %1$s, připojeno, baterie %2$d %%</string>
+    <string name="printer_chip_cd_connected_charging">Tiskárna %1$s, připojeno, baterie %2$d %%, nabíjí se</string>
+    <string name="printer_chip_cd_error">Tiskárna %1$s: %2$s</string>
 </resources>
