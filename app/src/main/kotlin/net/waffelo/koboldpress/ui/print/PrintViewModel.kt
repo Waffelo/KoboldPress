@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.document.jpeg.JpegEncoder
@@ -56,6 +58,9 @@ class PrintViewModel(
     private val local = MutableStateFlow(PrintUiState())
     private var renderJob: Job? = null
 
+    /** One render at a time: cancelling cannot stop one that is running, and they are memory hungry. */
+    private val rendering = Mutex()
+
     val state: StateFlow<PrintUiState> =
         combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
             own.copy(printer = printer, connection = connection, print = print)
@@ -92,10 +97,15 @@ class PrintViewModel(
         renderJob =
             viewModelScope.launch {
                 val preview =
-                    withContext(worker) {
-                        runCatching {
-                            val page = photos.page(photo, wanted.mode, wanted.quarterTurns)
-                            if (wanted.autoCorrect) ZinkProfile.Default.apply(page) else page
+                    rendering.withLock {
+                        withContext(worker) {
+                            runCatching {
+                                val page = photos.page(photo, wanted.mode, wanted.quarterTurns)
+                                ensureActive()
+                                // Shown at once; printing stays disabled until the correction is done.
+                                local.update { it.copy(preview = page) }
+                                if (wanted.autoCorrect) ZinkProfile.Default.apply(page) else page
+                            }
                         }
                     }
                 ensureActive()

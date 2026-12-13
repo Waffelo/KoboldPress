@@ -39,6 +39,11 @@ android {
     androidResources {
         localeFilters += listOf("en", "cs", "sk", "de", "ru")
     }
+    buildTypes {
+        // Image processing is many times slower in a debuggable app. `-PfastDebug` gives real speed on a phone,
+        // at the cost of the debugger and `adb shell run-as`.
+        debug { isDebuggable = !providers.gradleProperty("fastDebug").isPresent }
+    }
     buildFeatures {
         compose = true
     }
