@@ -26,7 +26,6 @@
 
     <!-- Printer -->
     <string name="printer_title">Принтер</string>
-    <string name="printer_stub_body">Сопряжение, подключение и состояние принтера появятся в следующем обновлении.</string>
 
     <!-- Printer status chip -->
     <string name="printer_chip_add">Добавить принтер</string>
@@ -40,4 +39,79 @@
     <string name="printer_chip_cd_connected">Принтер %1$s, подключён, батарея %2$d %%</string>
     <string name="printer_chip_cd_connected_charging">Принтер %1$s, подключён, батарея %2$d %%, заряжается</string>
     <string name="printer_chip_cd_error">Принтер %1$s: %2$s</string>
+
+    <!-- Printer screen -->
+    <string name="printer_add">Добавить принтер</string>
+    <string name="printer_bt_settings">Открыть настройки Bluetooth</string>
+    <string name="printer_empty_title">Принтера пока нет</string>
+    <string name="printer_empty_body">Включите принтер и добавьте его. KoboldPress подключается по Bluetooth, аккаунт не нужен.</string>
+    <string name="printer_pairing">Сопряжение…</string>
+    <string name="printer_pair_failed">Не удалось выполнить сопряжение. Убедитесь, что принтер включён и не подключён к приложению Canon, и повторите попытку.</string>
+    <string name="printer_pair_rejected">Запрос на сопряжение отклонён. Повторите попытку и подтвердите его.</string>
+    <string name="printer_pair_timeout">Сопряжение заняло слишком много времени. Повторите попытку.</string>
+    <string name="printer_perm_title">Нужно разрешение Bluetooth</string>
+    <string name="printer_perm_rationale">KoboldPress нужно разрешение «Устройства поблизости», чтобы общаться с принтером. Оно не используется для поиска устройств или определения вашего местоположения.</string>
+    <string name="printer_perm_allow">Разрешить</string>
+    <string name="printer_perm_denied">Разрешение отклонено. Его можно выдать в настройках приложения.</string>
+    <string name="printer_perm_settings">Открыть настройки приложения</string>
+    <string name="printer_bt_off_title">Bluetooth выключен</string>
+    <string name="printer_bt_off_body">Включите Bluetooth, чтобы подключиться к принтеру.</string>
+    <string name="printer_bt_turn_on">Включить Bluetooth</string>
+    <string name="printer_connecting">Подключение к принтеру…</string>
+    <string name="printer_disconnected">Не подключено</string>
+    <string name="printer_error_permission">Нет разрешения Bluetooth.</string>
+    <string name="printer_error_bt_off">Bluetooth выключен.</string>
+    <string name="printer_error_unreachable">Не удаётся связаться с принтером. Проверьте, что он включён, находится рядом и не подключён к приложению Canon.</string>
+    <string name="printer_error_timeout">Принтер не ответил вовремя.</string>
+    <string name="printer_error_dropped">Соединение с принтером потеряно.</string>
+    <string name="printer_error_unknown">При обмене данными с принтером что-то пошло не так.</string>
+    <string name="printer_reconnect">Подключить снова</string>
+    <string name="printer_refresh">Обновить</string>
+    <string name="printer_disconnect">Отключить</string>
+    <string name="printer_forget">Забыть принтер</string>
+    <string name="printer_forget_title">Забыть этот принтер?</string>
+    <string name="printer_forget_body">Его можно добавить снова в любой момент.</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="printer_store_corrupt">Не удалось прочитать список сохранённых принтеров.</string>
+    <string name="printer_store_reset">Сбросить сохранённые принтеры</string>
+    <string name="printer_battery">Аккумулятор</string>
+    <string name="printer_battery_percent">%1$d\u00A0%%</string>
+    <string name="printer_charging">Заряжается</string>
+    <string name="printer_paper">Бумага</string>
+    <string name="printer_paper_ok">В порядке</string>
+    <string name="printer_paper_empty">Бумага закончилась</string>
+    <string name="printer_paper_cover">Крышка открыта</string>
+    <string name="printer_paper_wrong">Не та бумага</string>
+    <string name="printer_paper_jam">Замятие бумаги</string>
+    <string name="printer_paper_calibrating">Чтение калибровочного листа…</string>
+    <string name="printer_paper_error">Ошибка калибровочного листа</string>
+    <string name="printer_queue">Состояние</string>
+    <string name="printer_queue_ready">Готов</string>
+    <string name="printer_queue_preparing">Подготовка</string>
+    <string name="printer_queue_printing">Печать</string>
+    <string name="printer_queue_jam">Замятие бумаги</string>
+    <string name="printer_queue_error">Ошибка</string>
+    <string name="printer_queue_unknown">Неизвестно</string>
+    <string name="printer_auto_off">Автоотключение</string>
+    <string name="printer_auto_off_failed">Принтер не принял новое значение.</string>
+    <string name="printer_info_firmware">Прошивка</string>
+    <string name="printer_info_tmd">Версия TMD</string>
+    <string name="printer_info_photos">Напечатано фото</string>
+    <string name="printer_info_model">Модель</string>
+    <string name="printer_info_serial">Серийный номер</string>
+    <string name="printer_info_colour">Цвет корпуса</string>
+    <string name="printer_info_address">Адрес Bluetooth</string>
+    <string name="printer_colour_black_rose_gold">Чёрный и розовое золото</string>
+    <string name="printer_colour_pearl_white">Жемчужно-белый</string>
+    <string name="printer_colour_blue">Синий</string>
+    <string name="printer_colour_rose_gold_white">Розовое золото и белый</string>
+    <string name="printer_colour_pearl_silver">Жемчужно-белый и серебристый</string>
+    <string name="printer_colour_navy_white">Тёмно-синий и белый</string>
+    <string name="printer_colour_unknown">Неизвестно</string>
+    <plurals name="printer_auto_off_minutes">
+        <item quantity="one">%d минута</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
 </resources>

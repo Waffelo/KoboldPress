@@ -173,28 +173,7 @@ private fun ChipContent(
         }
         Spacer(Modifier.size(8.dp))
         // Battery comes first so a long printer name is what gets ellipsised, never the level.
-        val label =
-            when (state) {
-                PrinterChipState.NoPrinter -> {
-                    stringResource(R.string.printer_chip_add)
-                }
-
-                is PrinterChipState.Disconnected -> {
-                    state.name
-                }
-
-                is PrinterChipState.Connecting -> {
-                    stringResource(R.string.printer_chip_connecting)
-                }
-
-                is PrinterChipState.Connected -> {
-                    stringResource(R.string.printer_chip_connected, state.name, state.batteryPercent)
-                }
-
-                is PrinterChipState.Error -> {
-                    stringResource(R.string.printer_chip_error, state.name)
-                }
-            }
+        val label = state.label()
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
@@ -204,3 +183,27 @@ private fun ChipContent(
         )
     }
 }
+
+@Composable
+private fun PrinterChipState.label(): String =
+    when (this) {
+        PrinterChipState.NoPrinter -> {
+            stringResource(R.string.printer_chip_add)
+        }
+
+        is PrinterChipState.Disconnected -> {
+            lastBatteryPercent?.let { stringResource(R.string.printer_chip_connected, name, it) } ?: name
+        }
+
+        is PrinterChipState.Connecting -> {
+            stringResource(R.string.printer_chip_connecting)
+        }
+
+        is PrinterChipState.Connected -> {
+            stringResource(R.string.printer_chip_connected, name, batteryPercent)
+        }
+
+        is PrinterChipState.Error -> {
+            stringResource(R.string.printer_chip_error, name)
+        }
+    }

@@ -26,7 +26,6 @@
 
     <!-- Printer -->
     <string name="printer_title">Tlačiareň</string>
-    <string name="printer_stub_body">Párovanie, pripojenie a stav tlačiarne prídu v ďalšej aktualizácii.</string>
 
     <!-- Printer status chip -->
     <string name="printer_chip_add">Pridať tlačiareň</string>
@@ -40,4 +39,79 @@
     <string name="printer_chip_cd_connected">Tlačiareň %1$s, pripojená, batéria %2$d %%</string>
     <string name="printer_chip_cd_connected_charging">Tlačiareň %1$s, pripojená, batéria %2$d %%, nabíja sa</string>
     <string name="printer_chip_cd_error">Tlačiareň %1$s: %2$s</string>
+
+    <!-- Printer screen -->
+    <string name="printer_add">Pridať tlačiareň</string>
+    <string name="printer_bt_settings">Otvoriť nastavenia Bluetooth</string>
+    <string name="printer_empty_title">Zatiaľ žiadna tlačiareň</string>
+    <string name="printer_empty_body">Zapnite tlačiareň a pridajte ju. KoboldPress sa pripája cez Bluetooth, účet nie je potrebný.</string>
+    <string name="printer_pairing">Párovanie…</string>
+    <string name="printer_pair_failed">Párovanie sa nepodarilo. Skontrolujte, či je tlačiareň zapnutá a nie je pripojená k aplikácii Canon, a skúste to znova.</string>
+    <string name="printer_pair_rejected">Žiadosť o párovanie bola odmietnutá. Skúste to znova a potvrďte ju.</string>
+    <string name="printer_pair_timeout">Párovanie trvalo príliš dlho. Skúste to znova.</string>
+    <string name="printer_perm_title">Je potrebné povolenie Bluetooth</string>
+    <string name="printer_perm_rationale">KoboldPress potrebuje povolenie „Zariadenia v okolí“, aby mohol komunikovať s tlačiarňou. Nepoužíva sa na vyhľadávanie ani určenie vašej polohy.</string>
+    <string name="printer_perm_allow">Povoliť</string>
+    <string name="printer_perm_denied">Povolenie bolo zamietnuté. Môžete ho povoliť v nastaveniach aplikácie.</string>
+    <string name="printer_perm_settings">Otvoriť nastavenia aplikácie</string>
+    <string name="printer_bt_off_title">Bluetooth je vypnutý</string>
+    <string name="printer_bt_off_body">Zapnite Bluetooth, aby ste sa mohli pripojiť k tlačiarni.</string>
+    <string name="printer_bt_turn_on">Zapnúť Bluetooth</string>
+    <string name="printer_connecting">Pripájanie k tlačiarni…</string>
+    <string name="printer_disconnected">Nepripojené</string>
+    <string name="printer_error_permission">Chýba povolenie Bluetooth.</string>
+    <string name="printer_error_bt_off">Bluetooth je vypnutý.</string>
+    <string name="printer_error_unreachable">Tlačiareň nie je dostupná. Skontrolujte, či je zapnutá, nablízku a nie je pripojená k aplikácii Canon.</string>
+    <string name="printer_error_timeout">Tlačiareň neodpovedala včas.</string>
+    <string name="printer_error_dropped">Spojenie s tlačiarňou sa prerušilo.</string>
+    <string name="printer_error_unknown">Pri komunikácii s tlačiarňou sa niečo pokazilo.</string>
+    <string name="printer_reconnect">Pripojiť znova</string>
+    <string name="printer_refresh">Obnoviť</string>
+    <string name="printer_disconnect">Odpojiť</string>
+    <string name="printer_forget">Zabudnúť tlačiareň</string>
+    <string name="printer_forget_title">Zabudnúť túto tlačiareň?</string>
+    <string name="printer_forget_body">Kedykoľvek ju môžete pridať znova.</string>
+    <string name="action_cancel">Zrušiť</string>
+    <string name="printer_store_corrupt">Zoznam uložených tlačiarní sa nepodarilo prečítať.</string>
+    <string name="printer_store_reset">Obnoviť uložené tlačiarne</string>
+    <string name="printer_battery">Batéria</string>
+    <string name="printer_battery_percent">%1$d\u00A0%%</string>
+    <string name="printer_charging">Nabíja sa</string>
+    <string name="printer_paper">Papier</string>
+    <string name="printer_paper_ok">V poriadku</string>
+    <string name="printer_paper_empty">Došiel papier</string>
+    <string name="printer_paper_cover">Otvorený kryt</string>
+    <string name="printer_paper_wrong">Nesprávny papier</string>
+    <string name="printer_paper_jam">Zaseknutý papier</string>
+    <string name="printer_paper_calibrating">Čítanie kalibračného listu…</string>
+    <string name="printer_paper_error">Chyba kalibračného listu</string>
+    <string name="printer_queue">Stav</string>
+    <string name="printer_queue_ready">Pripravené</string>
+    <string name="printer_queue_preparing">Príprava</string>
+    <string name="printer_queue_printing">Tlač</string>
+    <string name="printer_queue_jam">Zaseknutý papier</string>
+    <string name="printer_queue_error">Chyba</string>
+    <string name="printer_queue_unknown">Neznámy</string>
+    <string name="printer_auto_off">Automatické vypnutie</string>
+    <string name="printer_auto_off_failed">Tlačiareň nové nastavenie neprijala.</string>
+    <string name="printer_info_firmware">Firmvér</string>
+    <string name="printer_info_tmd">Verzia TMD</string>
+    <string name="printer_info_photos">Vytlačené fotky</string>
+    <string name="printer_info_model">Model</string>
+    <string name="printer_info_serial">Sériové číslo</string>
+    <string name="printer_info_colour">Farba tela</string>
+    <string name="printer_info_address">Adresa Bluetooth</string>
+    <string name="printer_colour_black_rose_gold">Čierna a ružové zlato</string>
+    <string name="printer_colour_pearl_white">Perlovo biela</string>
+    <string name="printer_colour_blue">Modrá</string>
+    <string name="printer_colour_rose_gold_white">Ružové zlato a biela</string>
+    <string name="printer_colour_pearl_silver">Perlovo biela a strieborná</string>
+    <string name="printer_colour_navy_white">Námornícka modrá a biela</string>
+    <string name="printer_colour_unknown">Neznáma</string>
+    <plurals name="printer_auto_off_minutes">
+        <item quantity="one">%d minúta</item>
+        <item quantity="few">%d minúty</item>
+        <item quantity="many">%d minúty</item>
+        <item quantity="other">%d minúty</item>
+    </plurals>
 </resources>

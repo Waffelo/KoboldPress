@@ -28,7 +28,6 @@
 
     <!-- Printer -->
     <string name="printer_title">Printer</string>
-    <string name="printer_stub_body">Pairing, connection and printer status arrive in the next update.</string>
 
     <!-- Printer status chip. %1$s = printer name, %2$d = battery percent. -->
     <string name="printer_chip_add">Add printer</string>
@@ -42,4 +41,77 @@
     <string name="printer_chip_cd_connected">Printer %1$s, connected, battery %2$d %%</string>
     <string name="printer_chip_cd_connected_charging">Printer %1$s, connected, battery %2$d %%, charging</string>
     <string name="printer_chip_cd_error">Printer %1$s: %2$s</string>
+
+    <!-- Printer screen -->
+    <string name="printer_add">Add printer</string>
+    <string name="printer_bt_settings">Open Bluetooth settings</string>
+    <string name="printer_empty_title">No printer yet</string>
+    <string name="printer_empty_body">Switch your printer on and add it. KoboldPress connects over Bluetooth, no account needed.</string>
+    <string name="printer_pairing">Pairing…</string>
+    <string name="printer_pair_failed">Pairing didn\'t work. Check that the printer is on and not connected to the Canon app, then try again.</string>
+    <string name="printer_pair_rejected">The pairing request was declined. Try again and accept it.</string>
+    <string name="printer_pair_timeout">Pairing took too long. Try again.</string>
+    <string name="printer_perm_title">Bluetooth permission needed</string>
+    <string name="printer_perm_rationale">KoboldPress needs the "Nearby devices" permission to talk to your printer. It is never used to scan for or locate you.</string>
+    <string name="printer_perm_allow">Allow</string>
+    <string name="printer_perm_denied">The permission was denied. You can allow it in the app settings.</string>
+    <string name="printer_perm_settings">Open app settings</string>
+    <string name="printer_bt_off_title">Bluetooth is off</string>
+    <string name="printer_bt_off_body">Turn Bluetooth on to connect to your printer.</string>
+    <string name="printer_bt_turn_on">Turn on Bluetooth</string>
+    <string name="printer_connecting">Connecting to the printer…</string>
+    <string name="printer_disconnected">Not connected</string>
+    <string name="printer_error_permission">Bluetooth permission is missing.</string>
+    <string name="printer_error_bt_off">Bluetooth is off.</string>
+    <string name="printer_error_unreachable">Can\'t reach the printer. Check that it is on, close by, and not connected to the Canon app.</string>
+    <string name="printer_error_timeout">The printer didn\'t answer in time.</string>
+    <string name="printer_error_dropped">The connection to the printer was lost.</string>
+    <string name="printer_error_unknown">Something went wrong while talking to the printer.</string>
+    <string name="printer_reconnect">Reconnect</string>
+    <string name="printer_refresh">Refresh</string>
+    <string name="printer_disconnect">Disconnect</string>
+    <string name="printer_forget">Forget printer</string>
+    <string name="printer_forget_title">Forget this printer?</string>
+    <string name="printer_forget_body">You can add it again at any time.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="printer_store_corrupt">The saved printer list couldn\'t be read.</string>
+    <string name="printer_store_reset">Reset saved printers</string>
+    <string name="printer_battery">Battery</string>
+    <string name="printer_battery_percent">%1$d\u00A0%%</string>
+    <string name="printer_charging">Charging</string>
+    <string name="printer_paper">Paper</string>
+    <string name="printer_paper_ok">OK</string>
+    <string name="printer_paper_empty">Out of paper</string>
+    <string name="printer_paper_cover">Cover open</string>
+    <string name="printer_paper_wrong">Wrong paper</string>
+    <string name="printer_paper_jam">Paper jam</string>
+    <string name="printer_paper_calibrating">Reading calibration sheet…</string>
+    <string name="printer_paper_error">Calibration sheet error</string>
+    <string name="printer_queue">Status</string>
+    <string name="printer_queue_ready">Ready</string>
+    <string name="printer_queue_preparing">Preparing</string>
+    <string name="printer_queue_printing">Printing</string>
+    <string name="printer_queue_jam">Paper jam</string>
+    <string name="printer_queue_error">Error</string>
+    <string name="printer_queue_unknown">Unknown</string>
+    <string name="printer_auto_off">Auto power-off</string>
+    <string name="printer_auto_off_failed">The printer didn\'t accept the new setting.</string>
+    <string name="printer_info_firmware">Firmware</string>
+    <string name="printer_info_tmd">TMD version</string>
+    <string name="printer_info_photos">Photos printed</string>
+    <string name="printer_info_model">Model</string>
+    <string name="printer_info_serial">Serial number</string>
+    <string name="printer_info_colour">Body colour</string>
+    <string name="printer_info_address">Bluetooth address</string>
+    <string name="printer_colour_black_rose_gold">Black and rose gold</string>
+    <string name="printer_colour_pearl_white">Pearl white</string>
+    <string name="printer_colour_blue">Blue</string>
+    <string name="printer_colour_rose_gold_white">Rose gold and white</string>
+    <string name="printer_colour_pearl_silver">Pearl white and silver</string>
+    <string name="printer_colour_navy_white">Navy and white</string>
+    <string name="printer_colour_unknown">Unknown</string>
+    <plurals name="printer_auto_off_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
 </resources>

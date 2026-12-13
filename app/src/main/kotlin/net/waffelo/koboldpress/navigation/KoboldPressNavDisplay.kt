@@ -13,21 +13,20 @@ import net.waffelo.koboldpress.ui.components.FeatureComingSoonScreen
 import net.waffelo.koboldpress.ui.home.HomeAction
 import net.waffelo.koboldpress.ui.home.HomeScreen
 import net.waffelo.koboldpress.ui.home.HomeUiState
-import net.waffelo.koboldpress.ui.printer.PrinterStubScreen
 
 /**
  * The app's navigation host. The back stack is saveable (it survives rotation and process death);
  * each entry gets its own saveable state and ViewModel store; system back and predictive back pop
  * the stack.
  *
- * @param homeState what the home screen shows (Task 5 feeds the live printer state in here).
- * @param printerContent the printer screen; a stub until Task 5 provides the real one.
+ * @param homeState what the home screen shows.
+ * @param printerContent the printer screen.
  */
 @Composable
 fun KoboldPressNavDisplay(
     homeState: HomeUiState,
+    printerContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
-    printerContent: @Composable (onBack: () -> Unit) -> Unit = { onBack -> PrinterStubScreen(onBack) },
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val goBack: () -> Unit = { backStack.popUnlessRoot() }

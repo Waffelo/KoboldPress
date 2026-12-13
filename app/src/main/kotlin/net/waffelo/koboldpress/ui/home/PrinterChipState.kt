@@ -8,8 +8,10 @@ sealed interface PrinterChipState {
     /** No printer saved yet: the chip invites the user to add one. */
     data object NoPrinter : PrinterChipState
 
+    /** [lastBatteryPercent] is the level last seen over a live link, or null if never connected. */
     data class Disconnected(
         val name: String,
+        val lastBatteryPercent: Int? = null,
     ) : PrinterChipState
 
     data class Connecting(

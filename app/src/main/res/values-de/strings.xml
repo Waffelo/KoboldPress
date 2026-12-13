@@ -27,7 +27,6 @@
 
     <!-- Printer -->
     <string name="printer_title">Drucker</string>
-    <string name="printer_stub_body">Kopplung, Verbindung und Druckerstatus kommen mit dem nächsten Update.</string>
 
     <!-- Printer status chip -->
     <string name="printer_chip_add">Drucker hinzufügen</string>
@@ -41,4 +40,77 @@
     <string name="printer_chip_cd_connected">Drucker %1$s, verbunden, Akku %2$d %%</string>
     <string name="printer_chip_cd_connected_charging">Drucker %1$s, verbunden, Akku %2$d %%, lädt</string>
     <string name="printer_chip_cd_error">Drucker %1$s: %2$s</string>
+
+    <!-- Printer screen -->
+    <string name="printer_add">Drucker hinzufügen</string>
+    <string name="printer_bt_settings">Bluetooth-Einstellungen öffnen</string>
+    <string name="printer_empty_title">Noch kein Drucker</string>
+    <string name="printer_empty_body">Schalte deinen Drucker ein und füge ihn hinzu. KoboldPress verbindet sich per Bluetooth, ein Konto ist nicht nötig.</string>
+    <string name="printer_pairing">Koppeln…</string>
+    <string name="printer_pair_failed">Das Koppeln hat nicht geklappt. Prüfe, ob der Drucker eingeschaltet und nicht mit der Canon-App verbunden ist, und versuche es erneut.</string>
+    <string name="printer_pair_rejected">Die Kopplungsanfrage wurde abgelehnt. Versuche es erneut und bestätige sie.</string>
+    <string name="printer_pair_timeout">Das Koppeln hat zu lange gedauert. Versuche es erneut.</string>
+    <string name="printer_perm_title">Bluetooth-Berechtigung nötig</string>
+    <string name="printer_perm_rationale">KoboldPress braucht die Berechtigung „Geräte in der Nähe“, um mit deinem Drucker zu sprechen. Sie wird nie zum Suchen oder Orten verwendet.</string>
+    <string name="printer_perm_allow">Erlauben</string>
+    <string name="printer_perm_denied">Die Berechtigung wurde verweigert. Du kannst sie in den App-Einstellungen erlauben.</string>
+    <string name="printer_perm_settings">App-Einstellungen öffnen</string>
+    <string name="printer_bt_off_title">Bluetooth ist aus</string>
+    <string name="printer_bt_off_body">Schalte Bluetooth ein, um dich mit deinem Drucker zu verbinden.</string>
+    <string name="printer_bt_turn_on">Bluetooth einschalten</string>
+    <string name="printer_connecting">Verbindung mit dem Drucker wird hergestellt…</string>
+    <string name="printer_disconnected">Nicht verbunden</string>
+    <string name="printer_error_permission">Die Bluetooth-Berechtigung fehlt.</string>
+    <string name="printer_error_bt_off">Bluetooth ist aus.</string>
+    <string name="printer_error_unreachable">Der Drucker ist nicht erreichbar. Prüfe, ob er eingeschaltet, in der Nähe und nicht mit der Canon-App verbunden ist.</string>
+    <string name="printer_error_timeout">Der Drucker hat nicht rechtzeitig geantwortet.</string>
+    <string name="printer_error_dropped">Die Verbindung zum Drucker wurde unterbrochen.</string>
+    <string name="printer_error_unknown">Bei der Kommunikation mit dem Drucker ist etwas schiefgelaufen.</string>
+    <string name="printer_reconnect">Neu verbinden</string>
+    <string name="printer_refresh">Aktualisieren</string>
+    <string name="printer_disconnect">Trennen</string>
+    <string name="printer_forget">Drucker entfernen</string>
+    <string name="printer_forget_title">Diesen Drucker entfernen?</string>
+    <string name="printer_forget_body">Du kannst ihn jederzeit wieder hinzufügen.</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="printer_store_corrupt">Die gespeicherte Druckerliste konnte nicht gelesen werden.</string>
+    <string name="printer_store_reset">Gespeicherte Drucker zurücksetzen</string>
+    <string name="printer_battery">Akku</string>
+    <string name="printer_battery_percent">%1$d\u00A0%%</string>
+    <string name="printer_charging">Lädt</string>
+    <string name="printer_paper">Papier</string>
+    <string name="printer_paper_ok">In Ordnung</string>
+    <string name="printer_paper_empty">Papier leer</string>
+    <string name="printer_paper_cover">Abdeckung offen</string>
+    <string name="printer_paper_wrong">Falsches Papier</string>
+    <string name="printer_paper_jam">Papierstau</string>
+    <string name="printer_paper_calibrating">Kalibrierblatt wird gelesen…</string>
+    <string name="printer_paper_error">Fehler beim Kalibrierblatt</string>
+    <string name="printer_queue">Status</string>
+    <string name="printer_queue_ready">Bereit</string>
+    <string name="printer_queue_preparing">Vorbereitung</string>
+    <string name="printer_queue_printing">Druckt</string>
+    <string name="printer_queue_jam">Papierstau</string>
+    <string name="printer_queue_error">Fehler</string>
+    <string name="printer_queue_unknown">Unbekannt</string>
+    <string name="printer_auto_off">Automatisch ausschalten</string>
+    <string name="printer_auto_off_failed">Der Drucker hat die neue Einstellung nicht übernommen.</string>
+    <string name="printer_info_firmware">Firmware</string>
+    <string name="printer_info_tmd">TMD-Version</string>
+    <string name="printer_info_photos">Gedruckte Fotos</string>
+    <string name="printer_info_model">Modell</string>
+    <string name="printer_info_serial">Seriennummer</string>
+    <string name="printer_info_colour">Gehäusefarbe</string>
+    <string name="printer_info_address">Bluetooth-Adresse</string>
+    <string name="printer_colour_black_rose_gold">Schwarz und Roségold</string>
+    <string name="printer_colour_pearl_white">Perlweiß</string>
+    <string name="printer_colour_blue">Blau</string>
+    <string name="printer_colour_rose_gold_white">Roségold und Weiß</string>
+    <string name="printer_colour_pearl_silver">Perlweiß und Silber</string>
+    <string name="printer_colour_navy_white">Marineblau und Weiß</string>
+    <string name="printer_colour_unknown">Unbekannt</string>
+    <plurals name="printer_auto_off_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
 </resources>
