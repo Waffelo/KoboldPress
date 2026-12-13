@@ -25,8 +25,8 @@ class FakePrinterTransportTest {
             val states = client.print(ByteArray(20_000)).toList()
 
             val steps = states.filterIsInstance<PrintState.Printing>().map { it.percent }.distinct()
-            assertEquals(listOf(0, 25, 50, 75, 100), steps)
+            assertEquals(listOf(25, 50, 75, 100), steps)
             assertEquals(PrintState.Done, states.last())
-            assertTrue(currentTime >= 50_000)
+            assertTrue(currentTime >= 55_000)
         }
 }

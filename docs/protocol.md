@@ -139,6 +139,22 @@ Flags map to the same messages: bit 0 is "Close the printer cover", bit 1 is "Lo
 
 The image format (640 x 1608, rotation, edge fill, JPEG 4:4:4 quality 90) belongs to the render pipeline, see CLAUDE.md section 6.
 
+### First real print (2026-12-14, firmware 1.4.13)
+
+213 088 bytes of JPEG, sent and acknowledged in 1.8 s. STATUS was polled every 2 s.
+
+| Seconds after the acknowledgement | Queue status | Progress |
+|---|---|---|
+| 4 | PRINT_PREPARATION | 25 |
+| 8 to 16 | PRINT_PRINTING | 25 |
+| 20 to 28 | PRINT_PRINTING | 50 |
+| 33 to 37 | PRINT_PRINTING | 75 |
+| 41 to 49 | PRINT_PRINTING | 100 |
+| 53 | PRINT_PREPARATION | 100 |
+| 55 | READY | 100 |
+
+The reported battery level fell from 58 % to 40 % at READY. The app closes the link itself after a print, so the time until the printer drops it is still unknown.
+
 ## 8. How KoboldPress maps this
 
 Names marked (planned) are intended for M1 and may change.

@@ -11,12 +11,26 @@ import net.waffelo.koboldpress.protocol.Frame
 import net.waffelo.koboldpress.protocol.FrameKind
 import net.waffelo.koboldpress.protocol.PrinterTransport
 
-private const val PREPARING_MS = 10_000L
-private const val PRINTING_MS = 40_000L
+private class Stage(
+    val untilMs: Long,
+    val queue: Int,
+    val progress: Int,
+)
+
+/** From the first real print (docs/protocol.md), times counted from the image acknowledgement. */
+private val STAGES =
+    listOf(
+        Stage(8_000, 0x01, 25),
+        Stage(20_000, 0x04, 25),
+        Stage(32_000, 0x04, 50),
+        Stage(41_000, 0x04, 75),
+        Stage(53_000, 0x04, 100),
+        Stage(55_000, 0x01, 100),
+    )
 
 /**
  * A Zoemini 2 in memory: it answers the queries, takes an image and then reports preparation and printing
- * for 50 s. The timings are estimates until a real print has been recorded.
+ * with the timings of a real print.
  */
 class FakePrinterTransport(
     private val clock: () -> Long = System::currentTimeMillis,
@@ -76,24 +90,9 @@ class FakePrinterTransport(
     /** STATUS: battery 90 %, then queue state and progress by the time since the image arrived. */
     private fun status() {
         val elapsed = printStart?.let { clock() - it }
-        val (queue, progress) =
-            when {
-                elapsed == null -> {
-                    0x00 to 0
-                }
-
-                elapsed < PREPARING_MS -> {
-                    0x01 to 0
-                }
-
-                elapsed < PREPARING_MS + PRINTING_MS -> {
-                    0x04 to 25 * (1 + ((elapsed - PREPARING_MS) * 4 / PRINTING_MS).toInt())
-                }
-
-                else -> {
-                    0x00 to 100
-                }
-            }
+        val stage = elapsed?.let { time -> STAGES.firstOrNull { time < it.untilMs } }
+        val queue = stage?.queue ?: 0x00
+        val progress = stage?.progress ?: if (elapsed == null) 0 else 100
         reply(Command.Status, 0, 90, 0, queue, 0, 0, progress)
     }
 
