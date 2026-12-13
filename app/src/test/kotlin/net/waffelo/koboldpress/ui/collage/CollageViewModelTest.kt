@@ -85,6 +85,19 @@ class CollageViewModelTest {
         }
 
     @Test
+    fun `the collage stays busy until every queued load is in`() =
+        runTest(dispatcher) {
+            val model = viewModel()
+            model.add(listOf("broken"))
+            model.add(listOf("a", "b"))
+            advanceUntilIdle()
+
+            assertFalse(model.state.value.busy)
+            assertTrue(model.state.value.loadFailed)
+            assertEquals(listOf("a", "b"), model.uris)
+        }
+
+    @Test
     fun `a double tap sends one job and locks the collage`() =
         runTest(dispatcher) {
             val model = viewModel()

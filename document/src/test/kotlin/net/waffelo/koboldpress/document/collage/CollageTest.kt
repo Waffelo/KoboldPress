@@ -47,6 +47,25 @@ class CollageTest {
     }
 
     @Test
+    fun `adding after lowering the count does not bring hidden photos back`() {
+        val grown = collage("a", "b", "c", "d", "e", "f").withCount(4).add(listOf("g"))
+        assertEquals(listOf("a", "b", "c", "d", "g"), grown.shown.map { it.photo })
+        val refilled = collage("a", "b", "c", "d", "e", "f").withCount(4).remove(1).add(listOf("g"))
+        assertEquals(listOf("a", "g", "c", "d"), refilled.shown.map { it.photo })
+    }
+
+    @Test
+    fun `a chosen count survives picking fewer photos`() {
+        assertEquals(6, Collage<String>().withCount(6).add(listOf("a", "b", "c")).count)
+    }
+
+    @Test
+    fun `a photo picked for a slot that is gone is added instead`() {
+        val restored = Collage<String>().replace(5, "a")
+        assertEquals(listOf("a", null), restored.shown.map { it.photo })
+    }
+
+    @Test
     fun `lowering the count hides photos and raising it brings them back`() {
         val all = collage("a", "b", "c", "d")
         assertEquals(listOf("a", "b"), all.withCount(2).shown.map { it.photo })

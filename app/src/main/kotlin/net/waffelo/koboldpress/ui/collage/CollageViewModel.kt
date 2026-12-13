@@ -53,6 +53,8 @@ class CollageViewModel(
     /** One load at a time, so photos arrive in the order they were picked. */
     private val loading = Mutex()
 
+    private var pending = 0
+
     val state: StateFlow<CollageUiState> =
         combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
             own.copy(printer = printer, connection = connection, print = print)
@@ -99,12 +101,15 @@ class CollageViewModel(
         place: (Collage<CollagePhoto>, List<CollagePhoto>) -> Collage<CollagePhoto>,
     ) {
         if (uris.isEmpty() || repo.printState.value.isRunning()) return
-        local.update { it.copy(busy = true, loadFailed = false) }
+        val first = pending++ == 0
+        local.update { it.copy(busy = true, loadFailed = !first && it.loadFailed) }
         viewModelScope.launch {
             loading.withLock {
                 val loaded = withContext(worker) { uris.mapNotNull { runCatching { photos.load(it) }.getOrNull() } }
                 edit { place(it, loaded) }
-                local.update { it.copy(busy = false, loadFailed = loaded.size < uris.size) }
+                pending--
+                val failed = loaded.size < uris.size
+                local.update { it.copy(busy = pending > 0, loadFailed = failed || it.loadFailed) }
             }
         }
     }

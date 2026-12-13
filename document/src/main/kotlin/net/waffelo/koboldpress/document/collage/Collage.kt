@@ -29,21 +29,19 @@ data class Collage<P>(
 
     fun withLayout(index: Int): Collage<P> = copy(layoutIndex = index.coerceIn(layouts(count).indices))
 
-    /** Fills empty slots in order. The first photos set the count; later ones can only raise it. */
+    /** Fills empty slots, then adds slots, overwriting hidden photos. The count only rises. */
     fun add(photos: List<P>): Collage<P> {
-        val blank = cells.all { it.photo == null }
-        val next = cells.toMutableList()
-        val free = next.indices.filter { next[it].photo == null }
-        free.zip(photos).forEach { (index, photo) -> next[index] = Cell(photo) }
-        val needed = next.indexOfLast { it.photo != null } + 1
-        val filled = copy(cells = next)
-        return if (photos.isEmpty()) this else filled.withCount(if (blank) needed else maxOf(count, needed))
+        val free = (0 until count).filter { cells[it].photo == null } + (count until MAX)
+        val placed = free.zip(photos).toMap()
+        val last = placed.keys.maxOrNull() ?: return this
+        val next = cells.mapIndexed { i, cell -> if (i in placed) Cell(placed[i]) else cell }
+        return copy(cells = next).withCount(maxOf(count, last + 1))
     }
 
     fun replace(
         index: Int,
         photo: P,
-    ): Collage<P> = edit(index) { Cell(photo) }
+    ): Collage<P> = if (index < count) edit(index) { Cell(photo) } else add(listOf(photo))
 
     fun remove(index: Int): Collage<P> = edit(index) { Cell() }
 
