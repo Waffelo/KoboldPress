@@ -63,11 +63,14 @@ class Frame(
     /** Big-endian unsigned 16-bit value at payload bytes [index] and [index] + 1. */
     fun payloadUShort(index: Int): Int = payloadByte(index) shl BYTE_BITS or payloadByte(index + 1)
 
-    /** Payload bytes [from] until [until] (clamped to the payload). */
+    /** Payload bytes [from] until [until], clamped to the payload like a Python slice (empty if out of range). */
     internal fun payloadSlice(
         from: Int,
         until: Int,
-    ): ByteArray = payload.copyOfRange(from.coerceIn(0, PAYLOAD_LENGTH), until.coerceIn(from, PAYLOAD_LENGTH))
+    ): ByteArray {
+        val start = from.coerceIn(0, PAYLOAD_LENGTH)
+        return payload.copyOfRange(start, until.coerceIn(start, PAYLOAD_LENGTH))
+    }
 
     /** The 34 bytes to put on the wire. */
     fun toBytes(): ByteArray {
