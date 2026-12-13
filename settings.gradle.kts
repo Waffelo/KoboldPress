@@ -15,5 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "KoboldPress"
 
-// :app is added in Task 3.
-include(":protocol", ":document", ":render", ":bluetooth")
+include(":protocol", ":document", ":render", ":bluetooth", ":app")
