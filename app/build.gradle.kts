@@ -4,9 +4,22 @@ plugins {
 }
 
 android {
+    dependenciesInfo {
+        // F-Droid rejects the encrypted dependency-info blob that AGP adds by default.
+        includeInApk = false
+        includeInBundle = false
+    }
     lint {
         warningsAsErrors = true
         abortOnError = true
+        // Version bumps are deliberate (pinned for reproducible builds): keep these visible but non-fatal.
+        informational +=
+            setOf(
+                "GradleDependency",
+                "AndroidGradlePluginVersion",
+                "OldTargetApi",
+                "NewerVersionAvailable",
+            )
     }
     namespace = "net.waffelo.koboldpress"
     compileSdk {

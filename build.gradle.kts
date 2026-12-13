@@ -23,10 +23,8 @@ val verifyNoAndroidImports =
             val offenders =
                 sources.files.flatMap { file ->
                     file.readLines().mapIndexedNotNull { i, line ->
-                        if (pattern.containsMatchIn(
-                                line,
-                            )
-                        ) {
+                        val isAndroidImport = pattern.containsMatchIn(line)
+                        if (isAndroidImport) {
                             "${file.relativeTo(rootPath)}:${i + 1}: ${line.trim()}"
                         } else {
                             null
@@ -110,7 +108,17 @@ abstract class CheckNoProprietaryDeps : DefaultTask() {
     }
 }
 
-val proprietaryGroups = listOf("com.google.android.gms", "com.google.firebase", "com.google.mlkit", "com.crashlytics")
+// Entries are group prefixes (matched with startsWith).
+val proprietaryGroups =
+    listOf(
+        "com.google.android.gms",
+        "com.google.android.play",
+        "com.google.android.datatransport",
+        "com.google.android.libraries",
+        "com.google.firebase",
+        "com.google.mlkit",
+        "com.crashlytics",
+    )
 subprojects {
     val perModule =
         tasks.register<CheckNoProprietaryDeps>("checkNoProprietaryDeps") {
