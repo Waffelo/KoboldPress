@@ -20,7 +20,7 @@ fun PrinterError.messageRes(): Int =
     }
 
 fun PrinterStatus.paperLabelRes(): Int =
-    if (flags.coverOpen || error == ErrorCode.OpenCover) {
+    if (flags.coverOpen || error == ErrorCode.OpenCover || error == ErrorCode.PrintOpenCover) {
         R.string.printer_paper_cover
     } else {
         when (paperState) {
@@ -32,6 +32,43 @@ fun PrinterStatus.paperLabelRes(): Int =
             PaperState.SMART_SHEET_ERROR -> R.string.printer_paper_error
         }
     }
+
+/** The "Status" row: an error that the paper row does not explain replaces the queue state. */
+fun PrinterStatus.statusLabelRes(): Int {
+    if (queueStatus == QueueStatus.PaperJam) return queueStatus.labelRes()
+    return when (error) {
+        ErrorCode.HighTemperature -> {
+            R.string.printer_queue_too_hot
+        }
+
+        ErrorCode.LowTemperature -> {
+            R.string.printer_queue_too_cold
+        }
+
+        ErrorCode.BatteryTooLow -> {
+            R.string.printer_queue_battery_low
+        }
+
+        ErrorCode.Busy -> {
+            R.string.printer_queue_busy
+        }
+
+        ErrorCode.PrintDataError, ErrorCode.CameraWriteError, is ErrorCode.Unknown -> {
+            R.string.printer_queue_error
+        }
+
+        ErrorCode.NoError,
+        ErrorCode.OpenCover,
+        ErrorCode.PrintOpenCover,
+        ErrorCode.PaperEmpty,
+        ErrorCode.PrintPaperEmpty,
+        ErrorCode.WrongSmartSheet,
+        ErrorCode.PrintWrongSmartSheet,
+        -> {
+            queueStatus.labelRes()
+        }
+    }
+}
 
 fun QueueStatus.labelRes(): Int =
     when (this) {

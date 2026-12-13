@@ -78,6 +78,7 @@ class PrinterViewModel(
     fun onStart() {
         sessionJob?.cancel()
         val closing = disconnectJob
+        local.update { it.copy(autoOffFailed = false) }
         sessionJob =
             viewModelScope.launch {
                 closing?.join()

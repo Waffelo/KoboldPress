@@ -94,6 +94,10 @@
     <string name="printer_queue_jam">Paper jam</string>
     <string name="printer_queue_error">Error</string>
     <string name="printer_queue_unknown">Unknown</string>
+    <string name="printer_queue_too_hot">Too hot</string>
+    <string name="printer_queue_too_cold">Too cold</string>
+    <string name="printer_queue_battery_low">Battery too low</string>
+    <string name="printer_queue_busy">Busy</string>
     <string name="printer_auto_off">Auto power-off</string>
     <string name="printer_auto_off_failed">The printer didn\'t accept the new setting.</string>
     <string name="printer_info_firmware">Firmware</string>

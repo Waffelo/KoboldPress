@@ -108,9 +108,12 @@ fun PrinterScreen(
         onStopOrDispose { }
     }
     // The link is open (and polled) only while the screen is visible and allowed to use Bluetooth.
-    LifecycleStartEffect(granted, state.printer?.address) {
-        if (granted) viewModel.onStart()
-        onStopOrDispose { if (granted) viewModel.onStop() }
+    // No address until the saved list is read: starting before that would connect, abort and connect again.
+    val address = state.printer?.address
+    LifecycleStartEffect(granted, address) {
+        val start = granted && address != null
+        if (start) viewModel.onStart()
+        onStopOrDispose { if (start) viewModel.onStop() }
     }
     LaunchedEffect(state.pendingAssociation) {
         state.pendingAssociation?.let {

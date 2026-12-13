@@ -238,6 +238,18 @@ class PrinterViewModelTest {
         }
 
     @Test
+    fun `reconnecting clears a refused auto-off`() =
+        runTest {
+            val vm = vm()
+            repo.autoOffResult = false
+            vm.setAutoOff(10)
+            runCurrent()
+            vm.onStart()
+            runCurrent()
+            assertFalse(vm.state.value.autoOffFailed)
+        }
+
+    @Test
     fun `forget removes the printer`() =
         runTest {
             val vm = vm()

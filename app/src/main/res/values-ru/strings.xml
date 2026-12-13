@@ -92,6 +92,10 @@
     <string name="printer_queue_jam">Замятие бумаги</string>
     <string name="printer_queue_error">Ошибка</string>
     <string name="printer_queue_unknown">Неизвестно</string>
+    <string name="printer_queue_too_hot">Перегрев</string>
+    <string name="printer_queue_too_cold">Слишком холодно</string>
+    <string name="printer_queue_battery_low">Низкий заряд батареи</string>
+    <string name="printer_queue_busy">Занят</string>
     <string name="printer_auto_off">Автоотключение</string>
     <string name="printer_auto_off_failed">Принтер не принял новое значение.</string>
     <string name="printer_info_firmware">Прошивка</string>

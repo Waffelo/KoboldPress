@@ -81,7 +81,7 @@ internal fun ConnectedContent(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InfoRow(R.string.printer_paper, stringResource(snapshot.status.paperLabelRes()))
-            InfoRow(R.string.printer_queue, stringResource(snapshot.status.queueStatus.labelRes()))
+            InfoRow(R.string.printer_queue, stringResource(snapshot.status.statusLabelRes()))
         }
     }
     AutoOffCard(snapshot.settings.autoOffMinutes, autoOffFailed, onAutoOff)

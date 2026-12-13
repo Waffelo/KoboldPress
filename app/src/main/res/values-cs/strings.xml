@@ -92,6 +92,10 @@
     <string name="printer_queue_jam">Zaseknutý papír</string>
     <string name="printer_queue_error">Chyba</string>
     <string name="printer_queue_unknown">Neznámý</string>
+    <string name="printer_queue_too_hot">Příliš horká</string>
+    <string name="printer_queue_too_cold">Příliš studená</string>
+    <string name="printer_queue_battery_low">Slabá baterie</string>
+    <string name="printer_queue_busy">Zaneprázdněná</string>
     <string name="printer_auto_off">Automatické vypnutí</string>
     <string name="printer_auto_off_failed">Tiskárna nové nastavení nepřijala.</string>
     <string name="printer_info_firmware">Firmware</string>

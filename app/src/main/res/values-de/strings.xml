@@ -93,6 +93,10 @@
     <string name="printer_queue_jam">Papierstau</string>
     <string name="printer_queue_error">Fehler</string>
     <string name="printer_queue_unknown">Unbekannt</string>
+    <string name="printer_queue_too_hot">Zu heiß</string>
+    <string name="printer_queue_too_cold">Zu kalt</string>
+    <string name="printer_queue_battery_low">Akku zu schwach</string>
+    <string name="printer_queue_busy">Beschäftigt</string>
     <string name="printer_auto_off">Automatisch ausschalten</string>
     <string name="printer_auto_off_failed">Der Drucker hat die neue Einstellung nicht übernommen.</string>
     <string name="printer_info_firmware">Firmware</string>
