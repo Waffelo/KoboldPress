@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import androidx.annotation.RequiresPermission
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -47,6 +48,34 @@ internal fun classifyBond(
         else -> BondState.None
     }
 
+/** Folds bond [states] into the final outcome, waiting at most [timeout]. */
+internal suspend fun awaitBond(
+    states: Flow<BondState>,
+    timeout: Duration,
+): BondResult {
+    var first = true
+    var result: BondResult = BondResult.TimedOut
+    try {
+        withTimeoutOrNull(timeout) {
+            states.collect { state ->
+                when (state) {
+                    BondState.Bonded -> result = if (first) BondResult.AlreadyBonded else BondResult.Bonded
+                    BondState.Rejected -> result = BondResult.Rejected
+                    else -> Unit
+                }
+                first = false
+            }
+        }
+    } catch (e: SecurityException) {
+        result = BondResult.Failed(e.message ?: "BLUETOOTH_CONNECT denied")
+    } catch (e: CancellationException) {
+        throw e // a subclass of IllegalStateException
+    } catch (e: IllegalStateException) {
+        result = BondResult.Failed(e.message ?: "bonding failed")
+    }
+    return result
+}
+
 /** Bonds the Just Works SSP printer after association and exposes the bond state. */
 class BondMonitor(
     context: Context,
@@ -62,27 +91,7 @@ class BondMonitor(
     suspend fun ensureBonded(
         address: String,
         timeout: Duration = 60.seconds,
-    ): BondResult {
-        var first = true
-        var result: BondResult = BondResult.TimedOut
-        try {
-            withTimeoutOrNull(timeout) {
-                bond(address).collect { state ->
-                    when (state) {
-                        BondState.Bonded -> result = if (first) BondResult.AlreadyBonded else BondResult.Bonded
-                        BondState.Rejected -> result = BondResult.Rejected
-                        else -> Unit
-                    }
-                    first = false
-                }
-            }
-        } catch (e: SecurityException) {
-            result = BondResult.Failed(e.message ?: "BLUETOOTH_CONNECT denied")
-        } catch (e: IllegalStateException) {
-            result = BondResult.Failed(e.message ?: "bonding failed")
-        }
-        return result
-    }
+    ): BondResult = awaitBond(bond(address), timeout)
 
     /**
      * Emits the current bond state, then changes; calls `createBond()` once if not bonded. Terminates
