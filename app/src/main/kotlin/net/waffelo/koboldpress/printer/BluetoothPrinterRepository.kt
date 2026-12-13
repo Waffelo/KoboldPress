@@ -33,6 +33,7 @@ import net.waffelo.koboldpress.bluetooth.transport.RfcommTransport
 import net.waffelo.koboldpress.protocol.PrinterClient
 import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
+import java.io.IOException
 
 /**
  * The real repository. A [PrinterClient] is single-use, so every connection gets a new transport, client
@@ -82,11 +83,12 @@ class BluetoothPrinterRepository(
             }
         return when (bond) {
             BondResult.Bonded, BondResult.AlreadyBonded -> {
-                guardedStore {
-                    store.upsert(SavedPrinter(address = address, name = name, associationId = associationId))
-                    store.setDefault(address)
-                }
-                PairOutcome.Ok
+                val saved =
+                    guardedStore {
+                        store.upsert(SavedPrinter(address = address, name = name, associationId = associationId))
+                        store.setDefault(address)
+                    }
+                if (saved) PairOutcome.Ok else PairOutcome.Failed
             }
 
             BondResult.Rejected -> {
@@ -205,8 +207,7 @@ class BluetoothPrinterRepository(
     }
 
     override suspend fun resetSavedPrinters() {
-        store.reset()
-        _storeCorrupt.value = false
+        if (guardedStore { store.reset() }) _storeCorrupt.value = false
     }
 
     private suspend fun closeSession() {
@@ -223,12 +224,27 @@ class BluetoothPrinterRepository(
         sessionScope.cancel()
     }
 
-    /** The store throws when the persisted list can't be parsed; flag it so the UI offers a reset. */
-    private suspend fun guardedStore(block: suspend () -> Unit) {
-        try {
-            block()
-        } catch (_: IllegalStateException) {
-            _storeCorrupt.value = true
-        }
-    }
+    private suspend fun guardedStore(block: suspend () -> Unit) = guardStoreWrite({ _storeCorrupt.value = true }, block)
 }
+
+/**
+ * Runs a store write, best effort. The store throws IllegalStateException when the persisted list can't be
+ * parsed; that is reported through [onCorrupt] so the UI offers a reset.
+ *
+ * @return false if the write failed.
+ */
+internal suspend fun guardStoreWrite(
+    onCorrupt: () -> Unit,
+    block: suspend () -> Unit,
+): Boolean =
+    try {
+        block()
+        true
+    } catch (e: CancellationException) {
+        throw e // a subclass of IllegalStateException
+    } catch (_: IllegalStateException) {
+        onCorrupt()
+        false
+    } catch (_: IOException) {
+        false
+    }
