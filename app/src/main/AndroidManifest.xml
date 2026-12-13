@@ -7,6 +7,7 @@
 
     <!-- enableOnBackInvokedCallback (predictive back) is API 33+; older versions ignore it safely. -->
     <application
+        android:name=".KoboldPressApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"

@@ -1,0 +1,234 @@
+package net.waffelo.koboldpress.printer
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import net.waffelo.koboldpress.bluetooth.pairing.AssociatedPrinter
+import net.waffelo.koboldpress.bluetooth.pairing.AssociationResult
+import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
+import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
+import net.waffelo.koboldpress.bluetooth.pairing.BondResult
+import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
+import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
+import net.waffelo.koboldpress.bluetooth.transport.RfcommTransport
+import net.waffelo.koboldpress.protocol.PrinterClient
+import net.waffelo.koboldpress.protocol.PrinterErrorException
+import net.waffelo.koboldpress.protocol.PrinterProtocolException
+
+/**
+ * The real repository. A [PrinterClient] is single-use, so every connection gets a new transport, client
+ * and coroutine scope; [mutex] serialises connect, poll, write and close.
+ */
+@Suppress("TooManyFunctions") // one per PrinterRepository member
+@SuppressLint("MissingPermission") // the UI only connects after BLUETOOTH_CONNECT was granted
+class BluetoothPrinterRepository(
+    context: Context,
+    private val store: SavedPrinterStore,
+    private val association: PrinterAssociation,
+    private val bondMonitor: BondMonitor,
+    private val scope: CoroutineScope,
+) : PrinterRepository {
+    private class Session(
+        val client: PrinterClient,
+        val scope: CoroutineScope,
+    )
+
+    private val appContext = context.applicationContext
+    private val mutex = Mutex()
+    private var session: Session? = null
+    private val _connection = MutableStateFlow<Connection>(Connection.Disconnected)
+    private val _storeCorrupt = MutableStateFlow(false)
+
+    override val printer: Flow<SavedPrinter?> get() = store.defaultPrinter
+    override val connection: StateFlow<Connection> = _connection.asStateFlow()
+    override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
+
+    override suspend fun startAssociation(): AssociationStart = association.requestAssociation()
+
+    override fun parseAssociation(
+        resultCode: Int,
+        data: Intent?,
+    ): AssociationResult = association.parseResult(resultCode, data)
+
+    override suspend fun pair(
+        address: String,
+        name: String,
+        associationId: Int?,
+    ): PairOutcome {
+        val bond =
+            try {
+                bondMonitor.ensureBonded(address)
+            } catch (_: IllegalArgumentException) {
+                BondResult.Failed("malformed address")
+            }
+        return when (bond) {
+            BondResult.Bonded, BondResult.AlreadyBonded -> {
+                guardedStore {
+                    store.upsert(SavedPrinter(address = address, name = name, associationId = associationId))
+                    store.setDefault(address)
+                }
+                PairOutcome.Ok
+            }
+
+            BondResult.Rejected -> {
+                PairOutcome.Rejected
+            }
+
+            BondResult.TimedOut -> {
+                PairOutcome.TimedOut
+            }
+
+            is BondResult.Failed -> {
+                PairOutcome.Failed
+            }
+        }
+    }
+
+    override suspend fun connect() {
+        mutex.withLock {
+            closeSession()
+            val saved = printer.first()
+            if (saved == null) {
+                _connection.value = Connection.Disconnected
+                return
+            }
+            _connection.value = Connection.Connecting
+            val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            var client: PrinterClient? = null
+            try {
+                val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
+                val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
+                client = PrinterClient(RfcommTransport(device, adapter), sessionScope)
+                client.connect()
+                val snapshot = client.snapshot()
+                session = Session(client, sessionScope)
+                _connection.value = Connection.Connected(snapshot)
+                guardedStore {
+                    store.updateLastSeen(
+                        saved.address,
+                        snapshot.status.power.batteryPercent,
+                        snapshot.settings.firmware,
+                        System.currentTimeMillis(),
+                    )
+                }
+            } catch (e: CancellationException) {
+                close(client, sessionScope)
+                _connection.value = Connection.Disconnected
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                close(client, sessionScope)
+                _connection.value = Connection.Failed(e.toPrinterError())
+            }
+        }
+    }
+
+    override suspend fun refreshStatus() {
+        mutex.withLock {
+            val current = _connection.value as? Connection.Connected ?: return
+            val client = session?.client ?: return
+            try {
+                val status = client.status()
+                _connection.value = Connection.Connected(current.snapshot.copy(status = status))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                closeSession()
+                _connection.value = Connection.Failed(e.toPrinterError())
+            }
+        }
+    }
+
+    override suspend fun setAutoOff(minutes: Int): Boolean =
+        mutex.withLock {
+            val current = _connection.value as? Connection.Connected ?: return false
+            val client = session?.client ?: return false
+            try {
+                val settings = client.setAutoOff(minutes)
+                _connection.value = Connection.Connected(current.snapshot.copy(settings = settings))
+                true
+            } catch (_: PrinterErrorException) {
+                false
+            } catch (_: PrinterProtocolException) {
+                false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                closeSession()
+                _connection.value = Connection.Failed(e.toPrinterError())
+                false
+            }
+        }
+
+    override fun disconnect(): Job =
+        scope.launch {
+            mutex.withLock {
+                closeSession()
+                _connection.value = Connection.Disconnected
+            }
+        }
+
+    override suspend fun forget() {
+        val saved = printer.first() ?: return
+        disconnect().join()
+        guardedStore { store.remove(saved.address) }
+        // The system association is cleaned up best effort; the store is the source of truth.
+        try {
+            association.disassociate(AssociatedPrinter(saved.address, saved.name, saved.associationId))
+        } catch (_: IllegalArgumentException) {
+            // no such association (already removed in system settings)
+        }
+    }
+
+    override suspend fun resetSavedPrinters() {
+        store.reset()
+        _storeCorrupt.value = false
+    }
+
+    private suspend fun closeSession() {
+        val s = session ?: return
+        session = null
+        close(s.client, s.scope)
+    }
+
+    private suspend fun close(
+        client: PrinterClient?,
+        sessionScope: CoroutineScope,
+    ) = withContext(NonCancellable) {
+        client?.close()
+        sessionScope.cancel()
+    }
+
+    /** The store throws when the persisted list can't be parsed; flag it so the UI offers a reset. */
+    private suspend fun guardedStore(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (_: IllegalStateException) {
+            _storeCorrupt.value = true
+        }
+    }
+}

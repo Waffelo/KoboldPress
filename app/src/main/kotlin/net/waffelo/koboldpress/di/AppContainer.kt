@@ -1,0 +1,27 @@
+package net.waffelo.koboldpress.di
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
+import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
+import net.waffelo.koboldpress.printer.BluetoothPrinterRepository
+import net.waffelo.koboldpress.printer.PrinterRepository
+
+/** Manual DI: the process-wide singletons, created once by [net.waffelo.koboldpress.KoboldPressApp]. */
+class AppContainer(
+    context: Context,
+) {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val printers: PrinterRepository =
+        BluetoothPrinterRepository(
+            context = context,
+            store = SavedPrinterStore.create(context),
+            association = PrinterAssociation(context),
+            bondMonitor = BondMonitor(context),
+            scope = appScope,
+        )
+}

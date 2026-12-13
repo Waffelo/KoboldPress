@@ -1,0 +1,71 @@
+package net.waffelo.koboldpress.printer
+
+import android.content.Intent
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import net.waffelo.koboldpress.bluetooth.pairing.AssociationResult
+import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.protocol.PrinterSnapshot
+
+/** Why a connection attempt or an open link failed, in terms the UI can explain. */
+enum class PrinterError { PermissionMissing, BluetoothOff, Unreachable, Timeout, Dropped, Unknown }
+
+/** State of the single link to the default printer. */
+sealed interface Connection {
+    data object Disconnected : Connection
+
+    data object Connecting : Connection
+
+    data class Connected(
+        val snapshot: PrinterSnapshot,
+    ) : Connection
+
+    data class Failed(
+        val error: PrinterError,
+    ) : Connection
+}
+
+enum class PairOutcome { Ok, Rejected, TimedOut, Failed }
+
+/** Owns the saved printers and the one RFCOMM link. Each method is safe to call from any coroutine. */
+interface PrinterRepository {
+    /** The default saved printer, or null. */
+    val printer: Flow<SavedPrinter?>
+    val connection: StateFlow<Connection>
+
+    /** True when the stored printer list could not be read; fixed by [resetSavedPrinters]. */
+    val storeCorrupt: StateFlow<Boolean>
+
+    suspend fun startAssociation(): AssociationStart
+
+    fun parseAssociation(
+        resultCode: Int,
+        data: Intent?,
+    ): AssociationResult
+
+    /** Bonds the associated printer and saves it as the default. Needs BLUETOOTH_CONNECT. */
+    suspend fun pair(
+        address: String,
+        name: String,
+        associationId: Int?,
+    ): PairOutcome
+
+    /** Opens a fresh link to the default printer and reads the full snapshot. Never throws (except cancellation). */
+    suspend fun connect()
+
+    /** One STATUS poll over the open link; a lost link becomes [Connection.Failed]. */
+    suspend fun refreshStatus()
+
+    /** @return false if the printer refused the value (the link stays up). */
+    suspend fun setAutoOff(minutes: Int): Boolean
+
+    /** Closes the link in the background; the returned job completes when it is closed. */
+    fun disconnect(): Job
+
+    /** Disconnects and removes the default printer and its system association. */
+    suspend fun forget()
+
+    suspend fun resetSavedPrinters()
+}
