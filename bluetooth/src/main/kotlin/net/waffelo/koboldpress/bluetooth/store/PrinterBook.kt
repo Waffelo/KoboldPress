@@ -1,10 +1,11 @@
 package net.waffelo.koboldpress.bluetooth.store
 
-import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 
 /** Pure, immutable list-of-printers state with the store rules. No Android or DataStore here. */
-@Serializable
 data class PrinterBook(
     val printers: List<SavedPrinter> = emptyList(),
     val defaultAddress: String? = null,
@@ -72,21 +73,43 @@ data class PrinterBook(
     }
 
     companion object {
-        private val json = Json { ignoreUnknownKeys = true }
+        private val json =
+            Json {
+                ignoreUnknownKeys = true
+                coerceInputValues = true
+            }
 
         fun normalizeAddress(address: String): String = address.trim().uppercase()
 
         fun encodePrinters(printers: List<SavedPrinter>): String =
-            json.encodeToString(kotlinx.serialization.builtins.ListSerializer(SavedPrinter.serializer()), printers)
+            json.encodeToString(ListSerializer(SavedPrinter.serializer()), printers)
 
-        /** Tolerant decode: null/blank/corrupt input yields an empty list. */
-        fun decodePrinters(text: String?): List<SavedPrinter> {
+        /**
+         * Element-tolerant decode: bad elements are skipped. Returns null when the text is not a JSON
+         * array at all (callers must then not overwrite it); null/blank text is an empty list.
+         */
+        fun parsePrinters(text: String?): List<SavedPrinter>? {
             if (text.isNullOrBlank()) return emptyList()
-            return try {
-                json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(SavedPrinter.serializer()), text)
-            } catch (_: kotlinx.serialization.SerializationException) {
-                emptyList()
+            val array =
+                try {
+                    json.parseToJsonElement(text) as? JsonArray
+                } catch (_: SerializationException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            return array?.mapNotNull { element ->
+                try {
+                    json.decodeFromJsonElement(SavedPrinter.serializer(), element)
+                } catch (_: SerializationException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
             }
         }
+
+        /** Lenient decode for reading: unparseable input yields an empty list. */
+        fun decodePrinters(text: String?): List<SavedPrinter> = parsePrinters(text).orEmpty()
     }
 }

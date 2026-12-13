@@ -1,6 +1,7 @@
 package net.waffelo.koboldpress.bluetooth.pairing
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.bluetooth.BluetoothDevice
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
@@ -13,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.regex.Pattern
 import kotlin.coroutines.resume
@@ -65,7 +67,8 @@ class AssociationException(
  * 1. `requestAssociation()`: on NeedsUserAction launch `IntentSenderRequest.Builder(s.intentSender).build()`
  *    with StartIntentSenderForResult; on Created the printer is already associated.
  * 2. In the launcher callback: `association.parseResult(result.resultCode, result.data)`.
- * 3. On Success, bond with `BondMonitor.bond(address)` and save with `SavedPrinterStore.upsert`.
+ * 3. On Success, `BondMonitor.ensureBonded(address)` (returns BondResult, never hangs),
+ *    then save with `SavedPrinterStore.upsert`.
  */
 class PrinterAssociation(
     context: Context,
@@ -87,7 +90,11 @@ class PrinterAssociation(
             .build()
     }
 
-    /** Starts the association; suspends until the system hands back an IntentSender (or fails). */
+    /**
+     * Starts the association; suspends until the system hands back an IntentSender (or fails).
+     * CompanionDeviceManager has no cancel API for a pending request, so callbacks that arrive after
+     * the coroutine was cancelled are ignored on purpose (`cont.isActive` checks).
+     */
     suspend fun requestAssociation(): AssociationStart =
         suspendCancellableCoroutine { cont ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -98,7 +105,7 @@ class PrinterAssociation(
                         }
 
                         override fun onAssociationCreated(associationInfo: AssociationInfo) {
-                            if (cont.isActive) cont.resume(AssociationStart.Created(associationInfo.toPrinter()))
+                            if (cont.isActive) resumeCreated(cont, associationInfo)
                         }
 
                         override fun onFailure(error: CharSequence?) {
@@ -132,33 +139,39 @@ class PrinterAssociation(
             }
         }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun resumeCreated(
+        cont: CancellableContinuation<AssociationStart>,
+        info: AssociationInfo,
+    ) {
+        val printer = info.toPrinter()
+        if (printer != null) {
+            cont.resume(AssociationStart.Created(printer))
+        } else {
+            cont.resumeWithException(AssociationException("association has no MAC address"))
+        }
+    }
+
     /** Parses the activity result of the dialog launched from [AssociationStart.NeedsUserAction]. */
     fun parseResult(
         resultCode: Int,
         data: Intent?,
-    ): AssociationResult =
-        when {
-            resultCode == android.app.Activity.RESULT_CANCELED -> {
-                AssociationResult.Cancelled
+    ): AssociationResult {
+        val printer =
+            if (resultCode != Activity.RESULT_OK || data == null) {
+                null
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                extractModern(data)
+            } else {
+                extractLegacy(data)
             }
-
-            data == null -> {
-                AssociationResult.Failed("no result data")
-            }
-
-            else -> {
-                (
-                    if (Build.VERSION.SDK_INT >=
-                        Build.VERSION_CODES.TIRAMISU
-                    ) {
-                        extractModern(data)
-                    } else {
-                        extractLegacy(data)
-                    }
-                )?.let { AssociationResult.Success(it.address, it.name, it.associationId) }
-                    ?: AssociationResult.Failed("no device in result")
-            }
+        return when {
+            resultCode == Activity.RESULT_CANCELED -> AssociationResult.Cancelled
+            resultCode != Activity.RESULT_OK -> AssociationResult.Failed("unexpected result code $resultCode")
+            printer == null -> AssociationResult.Failed("no usable device in result")
+            else -> AssociationResult.Success(printer.address, printer.name, printer.associationId)
         }
+    }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun extractModern(data: Intent): AssociatedPrinter? =
@@ -184,7 +197,7 @@ class PrinterAssociation(
     @Suppress("DEPRECATION")
     fun myAssociations(): List<AssociatedPrinter> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            manager.myAssociations.map { it.toPrinter() }
+            manager.myAssociations.mapNotNull { it.toPrinter() }
         } else {
             manager.associations.map { AssociatedPrinter(it.uppercase(), it.uppercase(), null) }
         }
@@ -199,9 +212,17 @@ class PrinterAssociation(
         }
     }
 
+    /** Null when the system gives no usable MAC address. Prefers the 34+ bluetoothDevice when present. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun AssociationInfo.toPrinter(): AssociatedPrinter {
-        val mac = deviceMacAddress?.toString()?.uppercase().orEmpty()
-        return AssociatedPrinter(mac, displayName?.toString() ?: mac, id)
+    @SuppressLint("NewApi", "MissingPermission") // associatedDevice is guarded by the SDK_INT check
+    private fun AssociationInfo.toPrinter(): AssociatedPrinter? {
+        val fromDevice =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                associatedDevice?.bluetoothDevice?.address
+            } else {
+                null
+            }
+        val mac = (fromDevice ?: deviceMacAddress?.toString())?.uppercase()
+        return if (mac.isNullOrBlank()) null else AssociatedPrinter(mac, displayName?.toString() ?: mac, id)
     }
 }

@@ -1,12 +1,22 @@
 package net.waffelo.koboldpress.bluetooth.store
 
+import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 /** Persists [PrinterBook] in a Preferences DataStore (JSON list + default address). */
 class SavedPrinterStore(
@@ -14,6 +24,7 @@ class SavedPrinterStore(
 ) {
     private val book: Flow<PrinterBook> =
         dataStore.data
+            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
             .map { PrinterBook(PrinterBook.decodePrinters(it[PRINTERS]), it[DEFAULT]) }
             .distinctUntilChanged()
 
@@ -36,7 +47,10 @@ class SavedPrinterStore(
 
     private suspend fun update(transform: (PrinterBook) -> PrinterBook) {
         dataStore.edit { prefs ->
-            val current = PrinterBook(PrinterBook.decodePrinters(prefs[PRINTERS]), prefs[DEFAULT])
+            val stored =
+                PrinterBook.parsePrinters(prefs[PRINTERS])
+                    ?: error("stored printer list is not a JSON array; refusing to overwrite it")
+            val current = PrinterBook(stored, prefs[DEFAULT])
             val next = transform(current)
             prefs[PRINTERS] = PrinterBook.encodePrinters(next.printers)
             val default = next.defaultAddress
@@ -44,8 +58,24 @@ class SavedPrinterStore(
         }
     }
 
-    private companion object {
-        val PRINTERS = stringPreferencesKey("printers_json")
-        val DEFAULT = stringPreferencesKey("default_address")
+    companion object {
+        private val PRINTERS = stringPreferencesKey("printers_json")
+        private val DEFAULT = stringPreferencesKey("default_address")
+
+        /**
+         * Creates the store over `printers.preferences_pb` in app files. A DataStore file must have only
+         * one active instance per process: call this once (application-level singleton).
+         */
+        fun create(
+            context: Context,
+            scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        ): SavedPrinterStore =
+            SavedPrinterStore(
+                PreferenceDataStoreFactory.create(
+                    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                    scope = scope,
+                    produceFile = { context.applicationContext.preferencesDataStoreFile("printers") },
+                ),
+            )
     }
 }

@@ -72,4 +72,33 @@ class PrinterBookTest {
             PrinterBook.decodePrinters("""[{"address":"A","name":"x","future":1}]""").single().name,
         )
     }
+
+    @Test
+    fun danglingDefaultIsRepairedOnUpsert() {
+        val b = PrinterBook(listOf(p("AA:AA")), "ZZ:ZZ").upsert(p("BB:BB"))
+        assertEquals("AA:AA", b.defaultAddress)
+    }
+
+    @Test
+    fun lowerCaseAddressesNormalisedInRemoveAndSetDefault() {
+        val b = PrinterBook().upsert(p("AA:AA")).upsert(p("BB:BB")).setDefault("bb:bb")
+        assertEquals("BB:BB", b.defaultAddress)
+        assertEquals(listOf("BB:BB"), b.remove("aa:aa").printers.map { it.address })
+    }
+
+    @Test
+    fun corruptElementIsSkippedNotFatal() {
+        val text =
+            """[{"address":"A","name":"ok"},{"name":"no address"},""" +
+                """{"address":"B","name":"b","stickerOffsetXmm":"x"}]"""
+        val list = PrinterBook.decodePrinters(text)
+        assertEquals(listOf("A"), list.map { it.address })
+    }
+
+    @Test
+    fun parsePrintersNullWhenNotAnArray() {
+        assertNull(PrinterBook.parsePrinters("{garbage"))
+        assertNull(PrinterBook.parsePrinters("""{"a":1}"""))
+        assertEquals(emptyList<SavedPrinter>(), PrinterBook.parsePrinters(""))
+    }
 }
