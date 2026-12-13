@@ -135,7 +135,7 @@
     <string name="print_not_started">Tlačiareň nezačala tlačiť.</string>
     <string name="print_load_failed">Túto fotku sa nepodarilo otvoriť.</string>
     <string name="print_no_printer">Zatiaľ nie je pridaná žiadna tlačiareň.</string>
-    <string name="import_gallery">Galéria</string>
+    <string name="import_gallery">Nedávne fotky</string>
     <string name="import_files">Súbory</string>
     <string name="collage_photos">Fotky</string>
     <string name="collage_layout">Rozloženie %1$d</string>
@@ -147,7 +147,8 @@
     <string name="collage_rotate">Otočiť</string>
     <string name="collage_replace">Nahradiť</string>
     <string name="collage_remove">Odstrániť</string>
-    <string name="collage_hint">Ťuknutím na + pridáte fotku. Potiahnutím ju posuniete, dvoma prstami zväčšíte, podržaním a potiahnutím vymeníte.</string>
+    <string name="collage_hint">Ťuknutím na + vyplníte miesto. Ťuknutím na fotku ju otočíte, nahradíte alebo odstránite. Potiahnutím posuniete, dvoma prstami zväčšíte, podržaním a potiahnutím vymeníte.</string>
     <string name="collage_incomplete">Pred tlačou vyplňte všetky miesta.</string>
     <string name="collage_load_failed">Niektoré fotky sa nepodarilo otvoriť.</string>
+    <string name="collage_add">Pridať fotky</string>
 </resources>

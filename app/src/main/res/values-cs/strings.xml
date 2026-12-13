@@ -135,7 +135,7 @@
     <string name="print_not_started">Tiskárna nezačala tisknout.</string>
     <string name="print_load_failed">Tuto fotku se nepodařilo otevřít.</string>
     <string name="print_no_printer">Zatím není přidána žádná tiskárna.</string>
-    <string name="import_gallery">Galerie</string>
+    <string name="import_gallery">Nedávné fotky</string>
     <string name="import_files">Soubory</string>
     <string name="collage_photos">Fotky</string>
     <string name="collage_layout">Rozložení %1$d</string>
@@ -147,7 +147,8 @@
     <string name="collage_rotate">Otočit</string>
     <string name="collage_replace">Nahradit</string>
     <string name="collage_remove">Odebrat</string>
-    <string name="collage_hint">Klepnutím na + přidáte fotku. Tažením ji posunete, dvěma prsty zvětšíte, podržením a tažením prohodíte.</string>
+    <string name="collage_hint">Klepnutím na + vyplníte místo. Klepnutím na fotku ji otočíte, nahradíte nebo odeberete. Tažením posunete, dvěma prsty zvětšíte, podržením a tažením prohodíte.</string>
     <string name="collage_incomplete">Před tiskem vyplňte všechna místa.</string>
     <string name="collage_load_failed">Některé fotky se nepodařilo otevřít.</string>
+    <string name="collage_add">Přidat fotky</string>
 </resources>

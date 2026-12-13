@@ -56,6 +56,7 @@ import net.waffelo.koboldpress.document.collage.Collage
 import net.waffelo.koboldpress.document.collage.Layout
 import net.waffelo.koboldpress.document.collage.layouts
 import net.waffelo.koboldpress.document.collage.slots
+import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
 import net.waffelo.koboldpress.ui.print.KeepScreenOn
@@ -66,6 +67,8 @@ private const val SHEET_RATIO = 2f / 3f
 private const val MAX_GAP = 4f
 private const val MAX_CORNER = 6f
 private const val THUMB_GAP = 3f
+private const val ADD_PHOTOS = -1
+private const val CLOSED = -2
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,6 +80,14 @@ fun CollageScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pickers = rememberPickers(viewModel)
+    // What the source sheet is open for: a slot, ADD_PHOTOS, or CLOSED.
+    var choosing by rememberSaveable { mutableIntStateOf(CLOSED) }
+    if (choosing != CLOSED) {
+        val slot = choosing
+        SourceSheet(onDismiss = { choosing = CLOSED }) { fromFiles ->
+            if (slot == ADD_PHOTOS) pickers.many(fromFiles) else pickers.one(slot, fromFiles)
+        }
+    }
     ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
     KeepScreenOn(state.printing)
 
@@ -105,13 +116,12 @@ fun CollageScreen(
         ) {
             CountPicker(state, viewModel)
             LayoutPicker(state, viewModel)
-            CollagePage(state, viewModel, pickers.one, Modifier.height(420.dp).aspectRatio(SHEET_RATIO))
+            CollagePage(state, viewModel, { choosing = it }, Modifier.height(420.dp).aspectRatio(SHEET_RATIO))
             if (state.busy) LoadingIndicator()
             if (state.loadFailed) {
                 Text(stringResource(R.string.collage_load_failed), color = MaterialTheme.colorScheme.error)
             }
-            SlotActions(state, viewModel, pickers.one)
-            SourceButtons(enabled = !state.printing, onPick = pickers.many)
+            Actions(state, viewModel) { choosing = it }
             Text(stringResource(R.string.collage_hint), style = MaterialTheme.typography.bodySmall)
             Sliders(state, viewModel)
             PrinterLine(state.printer, state.connection, onOpenPrinter)
@@ -159,21 +169,6 @@ private fun rememberPickers(viewModel: CollageViewModel): Pickers {
             if (fromFiles) oneFromFiles.launch(arrayOf(IMAGE_MIME)) else oneFromGallery.launch(images)
         },
     )
-}
-
-@Composable
-private fun SourceButtons(
-    enabled: Boolean,
-    onPick: (fromFiles: Boolean) -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { onPick(false) }, enabled = enabled) {
-            Text(stringResource(R.string.import_gallery))
-        }
-        OutlinedButton(onClick = { onPick(true) }, enabled = enabled) {
-            Text(stringResource(R.string.import_files))
-        }
-    }
 }
 
 @Composable
@@ -226,29 +221,38 @@ private fun Thumbnail(layout: Layout) {
     }
 }
 
+/** One row under the sheet: adding photos, or what can be done with the selected one. */
 @Composable
-private fun SlotActions(
+private fun Actions(
     state: CollageUiState,
     viewModel: CollageViewModel,
-    onPick: (slot: Int, fromFiles: Boolean) -> Unit,
+    onChoose: (slot: Int) -> Unit,
 ) {
-    val index = state.selected ?: return
-    if (state.collage.shown
-            .getOrNull(index)
-            ?.photo == null
-    ) {
-        return
-    }
+    val enabled = !state.printing
+    val index =
+        state.selected?.takeIf {
+            state.collage.shown
+                .getOrNull(it)
+                ?.photo != null
+        }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { viewModel.edit { it.rotate(index) } }, enabled = !state.printing) {
-            Text(stringResource(R.string.collage_rotate))
-        }
-        OutlinedButton(onClick = { viewModel.edit { it.remove(index) } }, enabled = !state.printing) {
-            Text(stringResource(R.string.collage_remove))
+        if (index == null) {
+            val room = !state.complete || state.collage.count < Collage.MAX
+            Button(onClick = { onChoose(ADD_PHOTOS) }, enabled = enabled && room) {
+                Text(stringResource(R.string.collage_add))
+            }
+        } else {
+            OutlinedButton(onClick = { viewModel.edit { it.rotate(index) } }, enabled = enabled) {
+                Text(stringResource(R.string.collage_rotate))
+            }
+            OutlinedButton(onClick = { onChoose(index) }, enabled = enabled) {
+                Text(stringResource(R.string.collage_replace))
+            }
+            OutlinedButton(onClick = { viewModel.edit { it.remove(index) } }, enabled = enabled) {
+                Text(stringResource(R.string.collage_remove))
+            }
         }
     }
-    Text(stringResource(R.string.collage_replace), style = MaterialTheme.typography.titleSmall)
-    SourceButtons(enabled = !state.printing) { onPick(index, it) }
 }
 
 @Composable

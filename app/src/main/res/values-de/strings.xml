@@ -134,7 +134,7 @@
     <string name="print_not_started">Der Drucker hat nicht zu drucken begonnen.</string>
     <string name="print_load_failed">Dieses Foto konnte nicht geöffnet werden.</string>
     <string name="print_no_printer">Noch kein Drucker hinzugefügt.</string>
-    <string name="import_gallery">Galerie</string>
+    <string name="import_gallery">Neueste Fotos</string>
     <string name="import_files">Dateien</string>
     <string name="collage_photos">Fotos</string>
     <string name="collage_layout">Layout %1$d</string>
@@ -146,7 +146,8 @@
     <string name="collage_rotate">Drehen</string>
     <string name="collage_replace">Ersetzen</string>
     <string name="collage_remove">Entfernen</string>
-    <string name="collage_hint">Tippe auf +, um ein Foto hinzuzufügen. Ziehen verschiebt, mit zwei Fingern zoomen, halten und ziehen tauscht.</string>
+    <string name="collage_hint">Tippe auf +, um ein Feld zu füllen. Tippe auf ein Foto, um es zu drehen, zu ersetzen oder zu entfernen. Ziehen verschiebt, mit zwei Fingern zoomen, halten und ziehen tauscht.</string>
     <string name="collage_incomplete">Zum Drucken alle Felder füllen.</string>
     <string name="collage_load_failed">Einige Fotos konnten nicht geöffnet werden.</string>
+    <string name="collage_add">Fotos hinzufügen</string>
 </resources>

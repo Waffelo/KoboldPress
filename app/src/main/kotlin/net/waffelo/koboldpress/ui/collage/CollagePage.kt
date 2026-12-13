@@ -11,17 +11,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -46,7 +40,7 @@ import net.waffelo.koboldpress.render.drawCollage
 internal fun CollagePage(
     state: CollageUiState,
     viewModel: CollageViewModel,
-    onPick: (slot: Int, fromFiles: Boolean) -> Unit,
+    onPick: (slot: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val collage = state.collage
@@ -79,15 +73,14 @@ private fun SlotTarget(
     index: Int,
     state: CollageUiState,
     viewModel: CollageViewModel,
-    onPick: (slot: Int, fromFiles: Boolean) -> Unit,
+    onPick: (slot: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val cell = state.collage.shown[index]
     val filled = cell.photo != null
     val selected = state.selected == index
-    var menu by remember { mutableStateOf(false) }
     val tap = {
-        if (filled) viewModel.select(if (selected) null else index) else menu = true
+        if (filled) viewModel.select(if (selected) null else index) else onPick(index)
     }
     val currentTap by rememberUpdatedState(tap)
     val label = stringResource(if (filled) R.string.collage_photo else R.string.collage_empty_slot, index + 1)
@@ -113,26 +106,6 @@ private fun SlotTarget(
         contentAlignment = Alignment.Center,
     ) {
         if (!filled) Icon(painterResource(R.drawable.ic_add), null)
-        SourceMenu(menu, onDismiss = { menu = false }) { onPick(index, it) }
-    }
-}
-
-@Composable
-private fun SourceMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onPick: (fromFiles: Boolean) -> Unit,
-) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        listOf(false, true).forEach { fromFiles ->
-            DropdownMenuItem(
-                text = { Text(stringResource(if (fromFiles) R.string.import_files else R.string.import_gallery)) },
-                onClick = {
-                    onDismiss()
-                    onPick(fromFiles)
-                },
-            )
-        }
     }
 }
 

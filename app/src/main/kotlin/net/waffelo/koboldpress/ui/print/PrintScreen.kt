@@ -34,7 +34,6 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +56,7 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.render.FitMode
+import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.printer.paperLabelRes
 
@@ -75,14 +75,16 @@ fun PrintScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker =
         rememberLauncherForActivityResult(PickVisualMedia()) { uri -> uri?.let { viewModel.pick(it.toString()) } }
-    val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
     val files = rememberLauncherForActivityResult(OpenDocument()) { uri -> uri?.let { viewModel.pick(it.toString()) } }
-    val pickFile = { files.launch(arrayOf(IMAGE_MIME)) }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!asked && state.photo == null) {
-            asked = true
-            pick()
+    // Opens by itself on the first visit.
+    var choosing by rememberSaveable { mutableStateOf(state.photo == null) }
+    if (choosing) {
+        SourceSheet(onDismiss = { choosing = false }) { fromFiles ->
+            if (fromFiles) {
+                files.launch(arrayOf(IMAGE_MIME))
+            } else {
+                picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+            }
         }
     }
     ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
@@ -112,7 +114,7 @@ fun PrintScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Preview(state)
-            Options(state, viewModel, pick, pickFile)
+            Options(state, viewModel) { choosing = true }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection)
             Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
@@ -168,7 +170,6 @@ private fun Options(
     state: PrintUiState,
     viewModel: PrintViewModel,
     onPick: () -> Unit,
-    onPickFile: () -> Unit,
 ) {
     val enabled = !state.printing
     Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
@@ -195,9 +196,6 @@ private fun Options(
         }
         OutlinedButton(onClick = onPick, enabled = enabled) {
             Text(stringResource(R.string.print_choose_photo))
-        }
-        OutlinedButton(onClick = onPickFile, enabled = enabled) {
-            Text(stringResource(R.string.import_files))
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

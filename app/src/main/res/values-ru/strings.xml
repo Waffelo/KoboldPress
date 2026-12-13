@@ -135,7 +135,7 @@
     <string name="print_not_started">Принтер не начал печать.</string>
     <string name="print_load_failed">Не удалось открыть это фото.</string>
     <string name="print_no_printer">Принтер ещё не добавлен.</string>
-    <string name="import_gallery">Галерея</string>
+    <string name="import_gallery">Недавние фото</string>
     <string name="import_files">Файлы</string>
     <string name="collage_photos">Фото</string>
     <string name="collage_layout">Макет %1$d</string>
@@ -147,7 +147,8 @@
     <string name="collage_rotate">Повернуть</string>
     <string name="collage_replace">Заменить</string>
     <string name="collage_remove">Убрать</string>
-    <string name="collage_hint">Нажмите +, чтобы добавить фото. Перетаскивайте, чтобы двигать, сводите пальцы для масштаба, удерживайте и тяните, чтобы поменять местами.</string>
+    <string name="collage_hint">Нажмите +, чтобы заполнить ячейку. Нажмите на фото, чтобы повернуть, заменить или убрать его. Перетаскивайте, чтобы двигать, сводите пальцы для масштаба, удерживайте и тяните, чтобы поменять местами.</string>
     <string name="collage_incomplete">Заполните все ячейки, чтобы напечатать.</string>
     <string name="collage_load_failed">Некоторые фото не удалось открыть.</string>
+    <string name="collage_add">Добавить фото</string>
 </resources>
