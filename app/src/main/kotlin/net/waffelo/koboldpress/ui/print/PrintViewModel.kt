@@ -1,0 +1,125 @@
+package net.waffelo.koboldpress.ui.print
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.document.jpeg.JpegEncoder
+import net.waffelo.koboldpress.document.raster.PrinterRaster
+import net.waffelo.koboldpress.document.raster.Raster
+import net.waffelo.koboldpress.document.raster.ZinkProfile
+import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.PrinterRepository
+import net.waffelo.koboldpress.protocol.PrintState
+import net.waffelo.koboldpress.render.FitMode
+
+data class PrintUiState(
+    val photo: String? = null,
+    val mode: FitMode = FitMode.Fill,
+    val quarterTurns: Int = 0,
+    val autoCorrect: Boolean = true,
+    /** The page as it will print. */
+    val preview: Raster? = null,
+    /** The preview is being redrawn, or the print data is being prepared. */
+    val busy: Boolean = false,
+    val loadFailed: Boolean = false,
+    val printer: SavedPrinter? = null,
+    val connection: Connection = Connection.Disconnected,
+    val print: PrintState? = null,
+) {
+    val printing: Boolean
+        get() = print is PrintState.Checking || print is PrintState.Sending || print is PrintState.Printing
+    val canPrint: Boolean get() = preview != null && printer != null && !busy && !printing
+}
+
+class PrintViewModel(
+    private val repo: PrinterRepository,
+    private val photos: PageSource,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    private val local = MutableStateFlow(PrintUiState())
+    private var renderJob: Job? = null
+
+    val state: StateFlow<PrintUiState> =
+        combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
+            own.copy(printer = printer, connection = connection, print = print)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, PrintUiState())
+
+    fun onStart() {
+        viewModelScope.launch { repo.connect() }
+    }
+
+    /** A running print keeps the link; it closes afterwards. */
+    fun onStop() {
+        repo.disconnect()
+    }
+
+    fun pick(uri: String) = change { it.copy(photo = uri, quarterTurns = 0, preview = null) }
+
+    fun setMode(mode: FitMode) = change { it.copy(mode = mode) }
+
+    fun rotate() = change { it.copy(quarterTurns = (it.quarterTurns + 1) % TURNS) }
+
+    fun setAutoCorrect(on: Boolean) = change { it.copy(autoCorrect = on) }
+
+    private fun change(edit: (PrintUiState) -> PrintUiState) {
+        if (state.value.printing) return
+        repo.clearPrint()
+        local.update {
+            val next = edit(it)
+            next.copy(busy = next.photo != null, loadFailed = false)
+        }
+        val wanted = local.value
+        val photo = wanted.photo ?: return
+        renderJob?.cancel()
+        renderJob =
+            viewModelScope.launch {
+                val preview =
+                    withContext(worker) {
+                        runCatching {
+                            val page = photos.page(photo, wanted.mode, wanted.quarterTurns)
+                            if (wanted.autoCorrect) ZinkProfile.Default.apply(page) else page
+                        }
+                    }
+                ensureActive()
+                local.update {
+                    it.copy(preview = preview.getOrNull(), busy = false, loadFailed = preview.isFailure)
+                }
+            }
+    }
+
+    /** Sends the previewed page. Ignored unless [PrintUiState.canPrint], so a double tap prints once. */
+    fun print() {
+        val page = local.value.preview ?: return
+        if (local.value.busy || state.value.printing || state.value.printer == null) return
+        local.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val jpeg = withContext(worker) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
+            repo.startPrint(jpeg)
+            local.update { it.copy(busy = false) }
+        }
+    }
+
+    companion object {
+        private const val TURNS = 4
+
+        fun factory(
+            repo: PrinterRepository,
+            photos: PageSource,
+        ): ViewModelProvider.Factory = viewModelFactory { initializer { PrintViewModel(repo, photos) } }
+    }
+}

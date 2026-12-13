@@ -118,4 +118,21 @@
         <item quantity="many">%d minuty</item>
         <item quantity="other">%d minuty</item>
     </plurals>
+    <string name="print_title">Tisk</string>
+    <string name="print_preview">Náhled vytištěného listu</string>
+    <string name="print_choose_photo">Vybrat fotku</string>
+    <string name="print_fill">Vyplnit</string>
+    <string name="print_fit">Přizpůsobit</string>
+    <string name="print_rotate">Otočit</string>
+    <string name="print_autocorrect">Automatická úprava pro papír ZINK</string>
+    <string name="print_button">Vytisknout</string>
+    <string name="print_checking">Kontrola tiskárny…</string>
+    <string name="print_sending">Odesílání… %1$d\u00A0%%</string>
+    <string name="print_printing">Tisk…</string>
+    <string name="print_done">Hotovo. Vezměte si fotku.</string>
+    <string name="print_no_cancel">Tisk už nelze zrušit.</string>
+    <string name="print_sheet_maybe_used">Mohl se spotřebovat list. Před dalším tiskem zkontrolujte tiskárnu.</string>
+    <string name="print_not_started">Tiskárna nezačala tisknout.</string>
+    <string name="print_load_failed">Tuto fotku se nepodařilo otevřít.</string>
+    <string name="print_no_printer">Zatím není přidána žádná tiskárna.</string>
 </resources>

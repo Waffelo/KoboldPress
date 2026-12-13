@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":render"))
     implementation(project(":bluetooth"))
     implementation(project(":protocol"))
+    implementation(project(":document"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)

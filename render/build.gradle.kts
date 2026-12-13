@@ -25,6 +25,9 @@ android {
     defaultConfig {
         minSdk = 31
     }
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -32,5 +35,11 @@ android {
 }
 
 dependencies {
-    implementation(project(":document"))
+    api(project(":document"))
+    implementation(libs.androidx.core.ktx)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlin.test.junit5)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

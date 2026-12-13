@@ -118,4 +118,21 @@
         <item quantity="many">%d minúty</item>
         <item quantity="other">%d minúty</item>
     </plurals>
+    <string name="print_title">Tlač</string>
+    <string name="print_preview">Náhľad vytlačeného listu</string>
+    <string name="print_choose_photo">Vybrať fotku</string>
+    <string name="print_fill">Vyplniť</string>
+    <string name="print_fit">Prispôsobiť</string>
+    <string name="print_rotate">Otočiť</string>
+    <string name="print_autocorrect">Automatická úprava pre papier ZINK</string>
+    <string name="print_button">Vytlačiť</string>
+    <string name="print_checking">Kontrola tlačiarne…</string>
+    <string name="print_sending">Odosielanie… %1$d\u00A0%%</string>
+    <string name="print_printing">Tlačí sa…</string>
+    <string name="print_done">Hotovo. Vezmite si fotku.</string>
+    <string name="print_no_cancel">Tlač už nemožno zrušiť.</string>
+    <string name="print_sheet_maybe_used">Mohol sa spotrebovať list. Pred ďalšou tlačou skontrolujte tlačiareň.</string>
+    <string name="print_not_started">Tlačiareň nezačala tlačiť.</string>
+    <string name="print_load_failed">Túto fotku sa nepodarilo otvoriť.</string>
+    <string name="print_no_printer">Zatiaľ nie je pridaná žiadna tlačiareň.</string>
 </resources>

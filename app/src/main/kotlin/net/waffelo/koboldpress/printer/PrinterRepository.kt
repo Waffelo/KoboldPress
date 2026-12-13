@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationResult
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterSnapshot
 
 /** Why a connection attempt or an open link failed, in terms the UI can explain. */
@@ -37,6 +38,18 @@ interface PrinterRepository {
 
     /** True when the stored printer list could not be read; fixed by [resetSavedPrinters]. */
     val storeCorrupt: StateFlow<Boolean>
+
+    /** The current or last print job, null if there is none. */
+    val printState: StateFlow<PrintState?>
+
+    /**
+     * Prints on the default printer over a fresh link. **Uses a sheet.** The job runs in the app scope, so it
+     * survives leaving the screen. @return false, and nothing happens, while another job runs.
+     */
+    fun startPrint(jpeg: ByteArray): Boolean
+
+    /** Forgets the result of a finished job. */
+    fun clearPrint()
 
     suspend fun startAssociation(): AssociationStart
 

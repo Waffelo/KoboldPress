@@ -29,7 +29,8 @@ import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
-import net.waffelo.koboldpress.bluetooth.transport.RfcommTransport
+import net.waffelo.koboldpress.protocol.PrintFailure
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterClient
 import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
@@ -62,6 +63,44 @@ class BluetoothPrinterRepository(
     override val printer: Flow<SavedPrinter?> get() = store.defaultPrinter
     override val connection: StateFlow<Connection> = _connection.asStateFlow()
     override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
+
+    private val _printState = MutableStateFlow<PrintState?>(null)
+    override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
+    private var printJob: Job? = null
+
+    override fun startPrint(jpeg: ByteArray): Boolean {
+        if (printJob?.isActive == true) return false
+        _printState.value = PrintState.Checking
+        printJob = scope.launch { mutex.withLock { runPrint(jpeg) } }
+        return true
+    }
+
+    override fun clearPrint() {
+        if (printJob?.isActive != true) _printState.value = null
+    }
+
+    private suspend fun runPrint(jpeg: ByteArray) {
+        closeSession()
+        openSession()
+        val client = session?.client
+        if (client == null) {
+            _printState.value = PrintState.Failed(PrintFailure.LinkLost, false)
+            return
+        }
+        try {
+            client.print(jpeg).collect { _printState.value = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            // The state carries all the user needs; nothing may resend, so the sheet counts as used.
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+        ) {
+            _printState.value = PrintState.Failed(PrintFailure.LinkLost, true)
+        }
+        // The printer drops the link after a print anyway.
+        closeSession()
+        _connection.value = Connection.Disconnected
+    }
 
     override suspend fun startAssociation(): AssociationStart = association.requestAssociation()
 
@@ -108,39 +147,65 @@ class BluetoothPrinterRepository(
     override suspend fun connect() {
         mutex.withLock {
             closeSession()
-            val saved = printer.first()
-            if (saved == null) {
-                _connection.value = Connection.Disconnected
-                return
+            openSession()
+        }
+    }
+
+    /** Connects and reads the snapshot; [mutex] must be held. */
+    private suspend fun openSession() {
+        val saved = printer.first()
+        if (saved == null) {
+            _connection.value = Connection.Disconnected
+            return
+        }
+        _connection.value = Connection.Connecting
+        val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        var client: PrinterClient? = null
+        try {
+            val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
+            val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
+            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope)
+            client.connect()
+            val snapshot = client.snapshot()
+            session = Session(client, sessionScope)
+            _connection.value = Connection.Connected(snapshot)
+            watchLink(client, sessionScope)
+            guardedStore {
+                store.updateLastSeen(
+                    saved.address,
+                    snapshot.status.power.batteryPercent,
+                    snapshot.settings.firmware,
+                    System.currentTimeMillis(),
+                )
             }
-            _connection.value = Connection.Connecting
-            val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            var client: PrinterClient? = null
-            try {
-                val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
-                val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
-                client = PrinterClient(RfcommTransport(device, adapter), sessionScope)
-                client.connect()
-                val snapshot = client.snapshot()
-                session = Session(client, sessionScope)
-                _connection.value = Connection.Connected(snapshot)
-                guardedStore {
-                    store.updateLastSeen(
-                        saved.address,
-                        snapshot.status.power.batteryPercent,
-                        snapshot.settings.firmware,
-                        System.currentTimeMillis(),
-                    )
+        } catch (e: CancellationException) {
+            close(client, sessionScope)
+            _connection.value = Connection.Disconnected
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            close(client, sessionScope)
+            _connection.value = Connection.Failed(e.toPrinterError())
+        }
+    }
+
+    /** Reports a link the printer dropped at once, without waiting for the next poll. */
+    private fun watchLink(
+        client: PrinterClient,
+        sessionScope: CoroutineScope,
+    ) {
+        sessionScope.launch {
+            client.isConnected.first { !it }
+            // While a command or print holds the mutex, that code reports the loss itself.
+            if (mutex.tryLock()) {
+                try {
+                    if (session?.client === client) {
+                        _connection.value = Connection.Failed(PrinterError.Dropped)
+                    }
+                } finally {
+                    mutex.unlock()
                 }
-            } catch (e: CancellationException) {
-                close(client, sessionScope)
-                _connection.value = Connection.Disconnected
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                close(client, sessionScope)
-                _connection.value = Connection.Failed(e.toPrinterError())
             }
         }
     }

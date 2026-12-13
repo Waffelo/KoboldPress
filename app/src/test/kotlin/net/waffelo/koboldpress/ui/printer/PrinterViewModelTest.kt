@@ -28,6 +28,7 @@ import net.waffelo.koboldpress.printer.toPrinterError
 import net.waffelo.koboldpress.protocol.DeviceInfo
 import net.waffelo.koboldpress.protocol.ErrorCode
 import net.waffelo.koboldpress.protocol.PowerState
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterConnectionException
 import net.waffelo.koboldpress.protocol.PrinterSettings
 import net.waffelo.koboldpress.protocol.PrinterSnapshot
@@ -54,7 +55,7 @@ private val snapshot =
         )
     }
 
-private class FakeRepository : PrinterRepository {
+internal class FakeRepository : PrinterRepository {
     val saved = MutableStateFlow<SavedPrinter?>(SavedPrinter("AA:BB:CC:DD:EE:FF", "Canon Mini Printer"))
     override val printer get() = saved
     val conn = MutableStateFlow<Connection>(Connection.Disconnected)
@@ -70,6 +71,19 @@ private class FakeRepository : PrinterRepository {
         AssociationStart.Created(AssociatedPrinter("11:22:33:44:55:66", "Canon", 7))
     var pairOutcome = PairOutcome.Ok
     var paired: List<String> = emptyList()
+
+    override val printState = MutableStateFlow<PrintState?>(null)
+    var printed: List<ByteArray> = emptyList()
+
+    override fun startPrint(jpeg: ByteArray): Boolean {
+        printed = printed + jpeg
+        printState.value = PrintState.Checking
+        return true
+    }
+
+    override fun clearPrint() {
+        printState.value = null
+    }
 
     override suspend fun startAssociation() = association
 

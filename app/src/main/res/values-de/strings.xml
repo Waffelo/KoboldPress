@@ -117,4 +117,21 @@
         <item quantity="one">%d Minute</item>
         <item quantity="other">%d Minuten</item>
     </plurals>
+    <string name="print_title">Drucken</string>
+    <string name="print_preview">Vorschau des gedruckten Blatts</string>
+    <string name="print_choose_photo">Foto wählen</string>
+    <string name="print_fill">Ausfüllen</string>
+    <string name="print_fit">Einpassen</string>
+    <string name="print_rotate">Drehen</string>
+    <string name="print_autocorrect">Autokorrektur für ZINK-Papier</string>
+    <string name="print_button">Drucken</string>
+    <string name="print_checking">Drucker wird geprüft…</string>
+    <string name="print_sending">Wird gesendet… %1$d\u00A0%%</string>
+    <string name="print_printing">Wird gedruckt…</string>
+    <string name="print_done">Fertig. Nimm dein Foto.</string>
+    <string name="print_no_cancel">Der Druck kann jetzt nicht mehr abgebrochen werden.</string>
+    <string name="print_sheet_maybe_used">Vielleicht wurde ein Blatt verbraucht. Prüfe den Drucker, bevor du erneut druckst.</string>
+    <string name="print_not_started">Der Drucker hat nicht zu drucken begonnen.</string>
+    <string name="print_load_failed">Dieses Foto konnte nicht geöffnet werden.</string>
+    <string name="print_no_printer">Noch kein Drucker hinzugefügt.</string>
 </resources>

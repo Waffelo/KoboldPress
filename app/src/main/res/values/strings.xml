@@ -118,4 +118,21 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="print_title">Print</string>
+    <string name="print_preview">Preview of the printed sheet</string>
+    <string name="print_choose_photo">Choose photo</string>
+    <string name="print_fill">Fill</string>
+    <string name="print_fit">Fit</string>
+    <string name="print_rotate">Rotate</string>
+    <string name="print_autocorrect">Auto-correct for ZINK paper</string>
+    <string name="print_button">Print</string>
+    <string name="print_checking">Checking the printer…</string>
+    <string name="print_sending">Sending… %1$d\u00A0%%</string>
+    <string name="print_printing">Printing…</string>
+    <string name="print_done">Done. Take your print.</string>
+    <string name="print_no_cancel">The print can\'t be cancelled now.</string>
+    <string name="print_sheet_maybe_used">A sheet may have been used. Check the printer before you print again.</string>
+    <string name="print_not_started">The printer didn\'t start printing.</string>
+    <string name="print_load_failed">This photo couldn\'t be opened.</string>
+    <string name="print_no_printer">No printer added yet.</string>
 </resources>

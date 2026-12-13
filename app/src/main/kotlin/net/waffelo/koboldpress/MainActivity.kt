@@ -13,6 +13,8 @@ import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.home.PrinterChipState
+import net.waffelo.koboldpress.ui.print.PrintScreen
+import net.waffelo.koboldpress.ui.print.PrintViewModel
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
@@ -22,7 +24,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val printers = (application as KoboldPressApp).container.printers
+        val container = (application as KoboldPressApp).container
+        val printers = container.printers
+        val photos = container.photos
         setContent {
             KoboldPressTheme {
                 val saved by printers.printer.collectAsStateWithLifecycle(initialValue = null)
@@ -32,6 +36,13 @@ class MainActivity : ComponentActivity() {
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 KoboldPressNavDisplay(
                     homeState = HomeUiState(printer = chip),
+                    printContent = { onBack, onOpenPrinter ->
+                        PrintScreen(
+                            viewModel(factory = PrintViewModel.factory(printers, photos)),
+                            onBack,
+                            onOpenPrinter,
+                        )
+                    },
                     printerContent = { onBack ->
                         PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
                     },
