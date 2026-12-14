@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
@@ -43,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.navigation.Feature
+import net.waffelo.koboldpress.ui.jobs.QueueButton
 
 /** Everything the home screen shows. Stateless: the caller owns it (Task 5 feeds the printer state). */
 @Immutable
@@ -197,12 +196,8 @@ private fun LazyGridScope.homeContent(
     queued: Int,
     onAction: (HomeAction) -> Unit,
 ) {
-    if (queued > 0) {
-        item(key = "queue", span = { GridItemSpan(maxLineSpan) }) {
-            FilledTonalButton(onClick = { onAction(HomeAction.OpenQueue) }, modifier = Modifier.fillMaxWidth()) {
-                Text(pluralStringResource(R.plurals.queue_waiting_count, queued, queued))
-            }
-        }
+    item(key = "queue", span = { GridItemSpan(maxLineSpan) }) {
+        QueueButton(queued, { onAction(HomeAction.OpenQueue) }, Modifier.fillMaxWidth())
     }
     sectionHeader(R.string.home_section_create)
     itemsIndexed(Feature.modes, key = { _, feature -> feature.name }) { index, feature ->

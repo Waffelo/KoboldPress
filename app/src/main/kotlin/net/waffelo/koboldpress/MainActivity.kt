@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     homeState =
                         HomeUiState(
                             printer = chip,
-                            queued = index.jobs.count { it.status != JobStatus.Done },
+                            queued = index.jobs.count { it.queued && it.status != JobStatus.Done },
                         ),
                     batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },

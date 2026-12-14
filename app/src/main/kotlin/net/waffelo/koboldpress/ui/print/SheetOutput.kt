@@ -38,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.raster.Raster
+import net.waffelo.koboldpress.ui.jobs.LocalQueueLink
+import net.waffelo.koboldpress.ui.jobs.QueueButton
 import java.io.File
 import java.io.IOException
 
@@ -101,10 +103,12 @@ internal fun PrintButton(
                 },
                 enabled = canQueue,
             ) {
-                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.queue_add))
+                Text(stringResource(R.string.queue_add))
             }
         },
     )
+    val queue = LocalQueueLink.current
+    if (queue != null && queue.waiting > 0) QueueButton(queue.waiting, queue.open)
 }
 
 /** Saves or shares the sheet as it would print. [page] may block. */
