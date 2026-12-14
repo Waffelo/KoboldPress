@@ -1,10 +1,13 @@
 package net.waffelo.koboldpress
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,30 +31,46 @@ import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    private fun receive(intent: Intent) {
+        val photos = intent.sharedPhotos()
+        if (photos.isNotEmpty()) (application as KoboldPressApp).container.shared.value = photos
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val container = (application as KoboldPressApp).container
         val printers = container.printers
+        // A recreated activity still carries the intent it was started with.
+        if (savedInstanceState == null) receive(intent)
         setContent {
             KoboldPressTheme {
                 val saved by printers.printer.collectAsStateWithLifecycle(initialValue = null)
                 val connection by printers.connection.collectAsStateWithLifecycle()
+                val shared by container.shared.collectAsStateWithLifecycle()
                 val resources = LocalResources.current
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 KoboldPressNavDisplay(
                     homeState = HomeUiState(printer = chip),
+                    sharePending = shared.isNotEmpty(),
+                    onDropShare = { container.shared.value = emptyList() },
                     printContent = { onBack, onOpenPrinter ->
-                        EditorScreen(
-                            viewModel { application.editorViewModel(container) },
-                            onBack,
-                            onOpenPrinter,
-                        )
+                        val editor = viewModel { application.editorViewModel(container) }
+                        TakeShared(container, editor::add)
+                        EditorScreen(editor, onBack, onOpenPrinter)
                     },
                     collageContent = { onBack, onOpenPrinter, onOpenEditor ->
+                        val collage: CollageViewModel =
+                            viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos))
+                        TakeShared(container, collage::add)
                         CollageScreen(
-                            viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos)),
+                            collage,
                             onBack,
                             onOpenPrinter,
                             onEdit = {
@@ -65,6 +84,21 @@ class MainActivity : ComponentActivity() {
                     },
                 )
             }
+        }
+    }
+}
+
+/** Hands shared photos to the screen on top. */
+@Composable
+private fun TakeShared(
+    container: AppContainer,
+    add: (List<String>) -> Unit,
+) {
+    val shared by container.shared.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) {
+        if (shared.isNotEmpty()) {
+            add(shared)
+            container.shared.value = emptyList()
         }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
 import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
@@ -21,6 +22,9 @@ class AppContainer(
 
     /** Set by the collage screen for the editor that opens next. */
     var handOff: HandOff? = null
+
+    /** Photos shared by another app, waiting for the editor or the collage to take them. */
+    val shared = MutableStateFlow(emptyList<String>())
 
     val collagePhotos: CollagePhotos = AndroidCollagePhotos(context.applicationContext)
 

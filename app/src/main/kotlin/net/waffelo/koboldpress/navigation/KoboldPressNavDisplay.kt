@@ -1,7 +1,15 @@
 package net.waffelo.koboldpress.navigation
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -9,6 +17,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.ui.components.FeatureComingSoonScreen
 import net.waffelo.koboldpress.ui.home.HomeAction
 import net.waffelo.koboldpress.ui.home.HomeScreen
@@ -23,6 +32,8 @@ import net.waffelo.koboldpress.ui.home.HomeUiState
  * @param printerContent the printer screen.
  * @param printContent the editor.
  * @param collageContent the collage screen.
+ * @param sharePending photos from another app are waiting; asks where to put them.
+ * @param onDropShare the user declined.
  */
 @Composable
 fun KoboldPressNavDisplay(
@@ -31,9 +42,18 @@ fun KoboldPressNavDisplay(
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    sharePending: Boolean = false,
+    onDropShare: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
+    // The editor and the collage take the photos themselves.
+    if (sharePending && backStack.lastOrNull() != PrintRoute && backStack.lastOrNull() != CollageRoute) {
+        ShareSheet(onDropShare) { route ->
+            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+            backStack.add(route)
+        }
+    }
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -62,6 +82,25 @@ fun KoboldPressNavDisplay(
                 entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
             },
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareSheet(
+    onDismiss: () -> Unit,
+    onPick: (NavKey) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        val choices =
+            listOf(PrintRoute to R.string.feature_print_title, CollageRoute to R.string.feature_collage_title)
+        choices.forEach { (route, name) ->
+            ListItem(
+                headlineContent = { Text(stringResource(name)) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.clickable { onPick(route) },
+            )
+        }
+    }
 }
 
 /** Navigates only while Home is on top, so a quick double tap can't push the same screen twice. */
