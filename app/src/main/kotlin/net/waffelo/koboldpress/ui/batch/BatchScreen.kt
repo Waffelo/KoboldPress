@@ -1,5 +1,7 @@
 package net.waffelo.koboldpress.ui.batch
 
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
@@ -8,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -25,10 +28,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
@@ -36,11 +40,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.Photo
 import net.waffelo.koboldpress.ui.jobs.JobScaffold
 
-private const val MAX_PICK = 20
 private const val SHEET_RATIO = 2f / 3f
 private const val THUMB_SIDE = 320
 private const val QUARTER = 90f
@@ -57,7 +62,7 @@ fun BatchScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val picker =
-        rememberLauncherForActivityResult(PickMultipleVisualMedia(MAX_PICK)) { uris ->
+        rememberLauncherForActivityResult(PickMultipleVisualMedia(MAX_PHOTOS)) { uris ->
             viewModel.add(uris.map { it.toString() })
         }
     JobScaffold(R.string.feature_batch_print_title, onBack) { padding ->
@@ -96,33 +101,29 @@ private fun Sheet(
     viewModel: BatchViewModel,
     fill: Boolean,
 ) {
-    val image =
-        remember(photo.source) {
-            val full = viewModel.bitmap(photo)
-            val side = maxOf(full.width, full.height)
-            val small = full.scale(full.width * THUMB_SIDE / side, full.height * THUMB_SIDE / side)
-            val turned =
-                if (small.width > small.height) {
-                    android.graphics.Bitmap.createBitmap(
-                        small,
-                        0,
-                        0,
-                        small.width,
-                        small.height,
-                        android.graphics.Matrix().apply { postRotate(QUARTER) },
-                        true,
-                    )
-                } else {
-                    small
-                }
-            turned.asImageBitmap()
-        }
-    Image(
-        image,
-        stringResource(R.string.queue_remove),
-        Modifier.aspectRatio(SHEET_RATIO).background(Color.White).clickable { viewModel.remove(photo) },
-        contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
-    )
+    val image by produceState<ImageBitmap?>(null, photo.source) {
+        value = withContext(Dispatchers.Default) { thumbnail(viewModel.bitmap(photo)) }
+    }
+    val modifier = Modifier.aspectRatio(SHEET_RATIO).background(Color.White).clickable { viewModel.remove(photo) }
+    val shown = image
+    if (shown == null) {
+        Box(modifier)
+    } else {
+        Image(
+            shown,
+            stringResource(R.string.queue_remove),
+            modifier,
+            contentScale = if (fill) ContentScale.Crop else ContentScale.Fit,
+        )
+    }
+}
+
+private fun thumbnail(full: Bitmap): ImageBitmap {
+    val side = maxOf(full.width, full.height)
+    val small = full.scale(full.width * THUMB_SIDE / side, full.height * THUMB_SIDE / side)
+    if (small.width <= small.height) return small.asImageBitmap()
+    val turn = Matrix().apply { postRotate(QUARTER) }
+    return Bitmap.createBitmap(small, 0, 0, small.width, small.height, turn, true).asImageBitmap()
 }
 
 @Composable

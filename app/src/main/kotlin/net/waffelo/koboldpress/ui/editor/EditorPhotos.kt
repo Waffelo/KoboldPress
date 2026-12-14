@@ -36,6 +36,7 @@ private const val MAX_SIDE = 2560
 class AndroidEditorPhotos(
     private val context: Context,
     loaded: Map<String, Bitmap> = emptyMap(),
+    private val maxSide: Int = MAX_SIDE,
 ) : EditorPhotos {
     private val fonts = Fonts(context)
     private val bitmaps = ConcurrentHashMap(loaded)
@@ -45,7 +46,7 @@ class AndroidEditorPhotos(
     }
 
     override fun load(uri: String): Photo {
-        val bitmap = decodePhoto(context, uri.toUri(), MAX_SIDE)
+        val bitmap = decodePhoto(context, uri.toUri(), maxSide)
         // The editor shows the photo far below full size; mipmaps keep that from shimmering.
         bitmap.setHasMipMap(true)
         val source = UUID.randomUUID().toString()

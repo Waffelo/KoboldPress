@@ -85,8 +85,8 @@ class BluetoothPrinterRepository(
             mutex.withLock { runPrint(jpeg, first, emit) }
         }
 
-    override val printState: StateFlow<PrintState?> get() = queue.state
-    override val printCopy: StateFlow<CopyProgress?> get() = queue.copy
+    override val printState: StateFlow<PrintState?> get() = queue.ownState
+    override val printCopy: StateFlow<CopyProgress?> get() = queue.ownCopy
 
     override fun startPrint(
         copies: Int,
@@ -100,7 +100,7 @@ class BluetoothPrinterRepository(
         prepare: () -> ByteArray,
     ) = queue.add(copies, mode, prepare)
 
-    override fun stopCopies() = queue.stop()
+    override fun stopCopies() = queue.stopDirect()
 
     override fun clearPrint() = queue.clear()
 

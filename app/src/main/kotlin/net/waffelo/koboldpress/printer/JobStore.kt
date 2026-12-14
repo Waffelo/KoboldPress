@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 
 enum class JobStatus { Waiting, Printing, Failed, Done }
@@ -59,13 +60,22 @@ class JobStore(
         copies: Int,
     ) {
         dir.mkdirs()
-        val first = (state.value.jobs.maxOfOrNull { it.id } ?: 0) + 1
+        val onDisk = dir.listFiles()?.mapNotNull { it.name.removeSuffix(".jpg").toLongOrNull() }.orEmpty()
+        val first = (state.value.jobs.map { it.id } + onDisk).maxOrNull()?.plus(1) ?: 1L
         val added =
             (first until first + copies).map { id ->
                 file(id).writeBytes(jpeg)
                 PrintJob(id, JobStatus.Waiting, mode, queued, now())
             }
         save(state.value.copy(jobs = state.value.jobs + added))
+    }
+
+    /** Marks a waiting job as being printed. @return false if it was removed or is not waiting. */
+    @Synchronized
+    fun claim(id: Long): Boolean {
+        if (state.value.jobs.none { it.id == id && it.status == JobStatus.Waiting }) return false
+        update(id) { it.copy(status = JobStatus.Printing) }
+        return true
     }
 
     @Synchronized
@@ -114,7 +124,10 @@ class JobStore(
         try {
             dir.mkdirs()
             val temp = File(dir, "$INDEX.tmp")
-            temp.writeText(Json.encodeToString(next))
+            FileOutputStream(temp).use {
+                it.write(Json.encodeToString(next).toByteArray())
+                it.fd.sync()
+            }
             if (!temp.renameTo(File(dir, INDEX))) throw IOException("Cannot replace the job index")
         } catch (
             // A full disk must not stop the print that is running; the list stays right until the app closes.
@@ -126,18 +139,7 @@ class JobStore(
 
     /** A job cut off while printing has used its sheet; an unfinished Print is forgotten. */
     private fun load(): JobIndex {
-        val stored =
-            try {
-                Json.decodeFromString<JobIndex>(File(dir, INDEX).readText())
-            } catch (
-                @Suppress("SwallowedException") e: IOException,
-            ) {
-                JobIndex()
-            } catch (
-                @Suppress("SwallowedException") e: SerializationException,
-            ) {
-                JobIndex()
-            }
+        val stored = read() ?: return JobIndex()
         val jobs =
             stored.jobs
                 .filterNot { !it.queued && it.status != JobStatus.Done }
@@ -145,5 +147,22 @@ class JobStore(
         val names = jobs.map { "${it.id}.jpg" }.toSet()
         dir.listFiles { f -> f.extension == "jpg" && f.name !in names }?.forEach { it.delete() }
         return stored.copy(jobs = jobs)
+    }
+
+    /** Null if there is no usable index. A broken one is set aside and no picture is deleted. */
+    private fun read(): JobIndex? {
+        val file = File(dir, INDEX)
+        return try {
+            Json.decodeFromString<JobIndex>(file.readText())
+        } catch (
+            @Suppress("SwallowedException") e: IOException,
+        ) {
+            null
+        } catch (
+            @Suppress("SwallowedException") e: SerializationException,
+        ) {
+            file.renameTo(File(dir, "$INDEX.broken"))
+            null
+        }
     }
 }

@@ -55,10 +55,12 @@ class PrintService : Service() {
     private fun watch(manager: NotificationManager) {
         val queue = (application as KoboldPressApp).container.queue
         scope.launch {
-            combine(queue.state, queue.copy, queue.running, ::Triple).collect { (state, copy, running) ->
+            combine(queue.state, queue.copy, queue.running, ::Triple).collect { (seen, copy, running) ->
                 if (running) {
-                    manager.notify(PROGRESS_ID, progress(state, copy))
+                    manager.notify(PROGRESS_ID, progress(seen, copy))
                 } else {
+                    // The end of the run may be seen before its last state.
+                    val state = queue.state.value
                     if (state is PrintState.Failed) manager.notify(RESULT_ID, failure(state))
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()

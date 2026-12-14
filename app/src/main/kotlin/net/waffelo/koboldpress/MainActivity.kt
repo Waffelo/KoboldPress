@@ -43,6 +43,9 @@ import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
+/** A batch holds many photos at once, so each is read no larger than the sheet is high. */
+private const val BATCH_SIDE = 1920
+
 class MainActivity : ComponentActivity() {
     /** The printer takes one connection at a time, so it is given up when the app is left. */
     override fun onStop() {
@@ -142,7 +145,7 @@ private fun Batch(
     onOpenQueue: () -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
-    val batch = viewModel { BatchViewModel(container.queue, AndroidEditorPhotos(context)) }
+    val batch = viewModel { BatchViewModel(container.queue, AndroidEditorPhotos(context, maxSide = BATCH_SIDE)) }
     TakeShared(container, batch::add)
     BatchScreen(batch, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
 }

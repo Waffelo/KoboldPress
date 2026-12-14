@@ -22,6 +22,9 @@ import net.waffelo.koboldpress.ui.editor.EditorPhotos
 
 private const val MAX_COPIES = 10
 
+/** The most photos one batch takes. */
+const val MAX_PHOTOS = 20
+
 data class BatchUiState(
     val photos: List<Photo> = emptyList(),
     val fill: Boolean = true,
@@ -55,13 +58,14 @@ class BatchViewModel(
         local.update { it.copy(busy = true, loadFailed = false) }
         viewModelScope.launch {
             loading.withLock {
-                val loaded = withContext(worker) { uris.mapNotNull { runCatching { images.load(it) }.getOrNull() } }
+                val room = uris.take((MAX_PHOTOS - local.value.photos.size).coerceAtLeast(0))
+                val loaded = withContext(worker) { room.mapNotNull { runCatching { images.load(it) }.getOrNull() } }
                 pending--
                 local.update {
                     it.copy(
                         photos = it.photos + loaded,
                         busy = pending > 0,
-                        loadFailed = it.loadFailed || loaded.size < uris.size,
+                        loadFailed = it.loadFailed || loaded.size < room.size,
                     )
                 }
             }

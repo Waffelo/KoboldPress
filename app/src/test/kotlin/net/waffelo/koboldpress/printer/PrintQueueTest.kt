@@ -103,6 +103,69 @@ class PrintQueueTest {
         }
 
     @Test
+    fun `an emptied queue pauses again, so later sheets wait`() =
+        runTest {
+            val queue = queue()
+            queue.add(1, "Print", jpeg)
+            queue.resume()
+            advanceUntilIdle()
+            assertEquals(true, queue.paused.value)
+            queue.add(3, "Print", jpeg)
+            queue.printNow(1, "Print", jpeg)
+            advanceUntilIdle()
+            assertEquals(2, sent)
+        }
+
+    @Test
+    fun `queued sheets are not the print button's business`() =
+        runTest {
+            val queue = queue()
+            queue.add(2, "Print", jpeg)
+            advanceUntilIdle()
+            queue.resume()
+            advanceUntilIdle()
+            assertEquals(null, queue.ownState.value)
+            assertEquals(PrintState.Done, queue.state.value)
+        }
+
+    @Test
+    fun `print during a queue run goes next`() =
+        runTest {
+            var asked = false
+            val queue =
+                queue {
+                    if (!asked) {
+                        asked = true
+                        printNow(1, "Collage", jpeg)
+                    }
+                }
+            queue.add(2, "Print", jpeg)
+            advanceUntilIdle()
+            queue.resume()
+            advanceUntilIdle()
+            assertEquals(3, sent)
+            assertEquals(PrintState.Done, queue.ownState.value)
+        }
+
+    @Test
+    fun `a batch counts as running while it is being made`() =
+        runTest {
+            val queue = queue()
+            queue.addAll(1, "Batch", listOf(jpeg), start = true)
+            assertEquals(true, queue.running.value)
+            advanceUntilIdle()
+            assertEquals(false, queue.running.value)
+        }
+
+    @Test
+    fun `a broken index keeps the pictures`() {
+        JobStore(dir).add(jpeg(), "Print", queued = true, copies = 1)
+        File(dir, "index.json").writeText("")
+        val again = JobStore(dir)
+        assertEquals(true, again.file(1).exists())
+    }
+
+    @Test
     fun `print now leaves a paused queue alone`() =
         runTest {
             val queue = queue()
