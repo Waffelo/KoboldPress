@@ -236,7 +236,9 @@ internal fun PrintSheet(
                                 .asImageBitmap()
                         }
                     if (animate && print != null) {
-                        key(state.copy?.number) { PrintAnimation(image, print, Modifier.fillMaxHeight()) }
+                        key(state.copy?.number) {
+                            PrintAnimation(image, print, Modifier.fillMaxHeight(), state.printer?.printSeconds)
+                        }
                     } else {
                         Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
                     }

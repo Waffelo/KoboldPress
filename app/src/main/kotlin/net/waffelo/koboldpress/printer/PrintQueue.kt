@@ -17,6 +17,7 @@ import net.waffelo.koboldpress.protocol.PrintState
  *
  * @param one prints one JPEG; `first` is false when a sheet has just printed.
  */
+@Suppress("TooManyFunctions") // one per thing the screens and the print button ask of the queue
 class PrintQueue(
     val store: JobStore,
     private val scope: CoroutineScope,
@@ -101,7 +102,10 @@ class PrintQueue(
     }
 
     /** Puts a failed job back in line. */
-    fun retry(id: Long) = store.update(id) { if (it.status == JobStatus.Failed) it.copy(status = JobStatus.Waiting) else it }
+    fun retry(id: Long) =
+        store.update(id) { job ->
+            if (job.status == JobStatus.Failed) job.copy(status = JobStatus.Waiting) else job
+        }
 
     /** Removes anything but the job being printed. */
     fun remove(id: Long) = store.remove { it.id == id && it.status != JobStatus.Printing }
@@ -120,7 +124,9 @@ class PrintQueue(
     }
 
     private fun eligible(): List<PrintJob> {
-        val waiting = store.index.value.jobs.filter { it.status == JobStatus.Waiting }
+        val waiting =
+            store.index.value.jobs
+                .filter { it.status == JobStatus.Waiting }
         val direct = waiting.filterNot { it.queued }
         return if (mutablePaused.value) direct else direct + waiting.filter { it.queued }
     }

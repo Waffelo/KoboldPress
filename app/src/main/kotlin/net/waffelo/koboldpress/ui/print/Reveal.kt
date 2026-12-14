@@ -3,7 +3,7 @@ package net.waffelo.koboldpress.ui.print
 import kotlin.math.max
 import kotlin.math.min
 
-// shortcut: a fixed estimate; store the measured step times per printer if it drifts.
+// Used until this printer has been timed.
 internal const val PRINT_SECONDS = 50f
 
 private const val STEP = 0.25f
@@ -22,8 +22,9 @@ internal fun advance(
     shown: Float,
     reported: Float,
     seconds: Float,
+    printSeconds: Float = PRINT_SECONDS,
 ): Float {
-    val rate = seconds / PRINT_SECONDS
+    val rate = seconds / printSeconds
     if (shown < reported) return min(reported, shown + max((reported - shown) * CATCH_UP * seconds, rate))
     val cap = if (reported >= 1f) 1f else reported + STEP - GAP
     // Slows down as it nears the cap, so that a late report does not look like a stall.

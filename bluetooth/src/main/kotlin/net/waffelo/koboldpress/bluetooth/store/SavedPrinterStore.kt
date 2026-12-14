@@ -52,6 +52,11 @@ class SavedPrinterStore(
 
     suspend fun useSheet(address: String) = update { it.useSheet(address) }
 
+    suspend fun timed(
+        address: String,
+        seconds: Float,
+    ) = update { it.timed(address, seconds) }
+
     suspend fun paperEmpty(address: String) = update { it.paperEmpty(address) }
 
     /** Wipes every saved printer; the way out when [update] refuses an unparseable stored list. */

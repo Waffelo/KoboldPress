@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -65,8 +66,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as KoboldPressApp).container
         val printers = container.printers
         // A recreated activity, or one reopened from Recents, still carries the intent it was started with.
-        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (savedInstanceState == null && !fromRecents) receive(intent)
+        if (savedInstanceState == null && !intent.fromRecents()) receive(intent)
         setContent {
             KoboldPressTheme {
                 val saved by printers.printer.collectAsStateWithLifecycle(initialValue = null)
@@ -75,7 +75,8 @@ class MainActivity : ComponentActivity() {
                 val resources = LocalResources.current
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
-                val index by container.queue.store.index.collectAsStateWithLifecycle()
+                val index by container.queue.store.index
+                    .collectAsStateWithLifecycle()
                 AskForNotifications(container.queue)
                 KoboldPressNavDisplay(
                     homeState =
@@ -83,14 +84,7 @@ class MainActivity : ComponentActivity() {
                             printer = chip,
                             queued = index.jobs.count { it.status != JobStatus.Done },
                         ),
-                    batchContent = { onBack, onOpenQueue ->
-                        val batch =
-                            viewModel {
-                                BatchViewModel(container.queue, AndroidEditorPhotos(application.applicationContext))
-                            }
-                        TakeShared(container, batch::add)
-                        BatchScreen(batch, saved?.sheetsLeft, saved != null, onBack, onOpenQueue)
-                    },
+                    batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
                     sharePending = shared.isNotEmpty(),
@@ -139,6 +133,21 @@ private fun AskForNotifications(queue: PrintQueue) {
         if (running) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
+
+@Composable
+private fun Batch(
+    container: AppContainer,
+    printer: SavedPrinter?,
+    onBack: () -> Unit,
+    onOpenQueue: () -> Unit,
+) {
+    val context = LocalContext.current.applicationContext
+    val batch = viewModel { BatchViewModel(container.queue, AndroidEditorPhotos(context)) }
+    TakeShared(container, batch::add)
+    BatchScreen(batch, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
+}
+
+private fun Intent.fromRecents() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
 /** Hands shared photos to the screen on top. */
 @Composable

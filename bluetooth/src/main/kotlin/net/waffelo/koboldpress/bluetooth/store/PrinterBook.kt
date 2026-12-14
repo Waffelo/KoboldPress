@@ -82,6 +82,15 @@ data class PrinterBook(
     fun useSheet(address: String): PrinterBook =
         change(address) { it.copy(sheetsLeft = it.sheetsLeft?.let { left -> maxOf(left - 1, 0) }) }
 
+    /** A print took [seconds]; recent ones weigh more. */
+    fun timed(
+        address: String,
+        seconds: Float,
+    ): PrinterBook =
+        change(address) {
+            it.copy(printSeconds = it.printSeconds?.let { old -> old + (seconds - old) * NEW_SHARE } ?: seconds)
+        }
+
     /** The printer says it has no paper; an uncounted printer stays uncounted. */
     fun paperEmpty(address: String): PrinterBook = change(address) { it.copy(sheetsLeft = it.sheetsLeft?.let { 0 }) }
 
@@ -94,6 +103,7 @@ data class PrinterBook(
     }
 
     companion object {
+        private const val NEW_SHARE = 0.3f
         private val json =
             Json {
                 ignoreUnknownKeys = true

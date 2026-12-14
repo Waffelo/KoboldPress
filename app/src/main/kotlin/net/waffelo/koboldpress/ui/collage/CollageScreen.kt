@@ -339,5 +339,9 @@ private fun PrintPicture(
                 Bitmap.createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888).asImageBitmap()
             }
     }
-    picture?.let { key(state.copy?.number) { PrintAnimation(it, print, Modifier.height(ANIMATION_HEIGHT)) } }
+    picture?.let {
+        key(state.copy?.number) {
+            PrintAnimation(it, print, Modifier.height(ANIMATION_HEIGHT), state.printer?.printSeconds)
+        }
+    }
 }

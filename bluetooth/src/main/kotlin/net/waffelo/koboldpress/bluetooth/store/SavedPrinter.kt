@@ -14,6 +14,8 @@ data class SavedPrinter(
     val lastSeenEpochMs: Long? = null,
     /** Sheets left in the loaded pack, or null if the user does not keep count. */
     val sheetsLeft: Int? = null,
+    /** How long this printer takes to print once sent, averaged over past prints. */
+    val printSeconds: Float? = null,
     val stickerOffsetXmm: Float = 0f,
     val stickerOffsetYmm: Float = 0f,
 ) {

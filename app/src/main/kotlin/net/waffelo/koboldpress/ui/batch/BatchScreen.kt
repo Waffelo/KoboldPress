@@ -43,6 +43,8 @@ import net.waffelo.koboldpress.ui.jobs.JobScaffold
 private const val MAX_PICK = 20
 private const val SHEET_RATIO = 2f / 3f
 private const val THUMB_SIDE = 320
+private const val QUARTER = 90f
+private const val COLUMNS = 3
 
 /** @param onSubmitted the sheets are in the queue. */
 @Composable
@@ -71,7 +73,7 @@ fun BatchScreen(
                 Text(stringResource(R.string.editor_load_failed), color = MaterialTheme.colorScheme.error)
             }
             LazyVerticalGrid(
-                GridCells.Fixed(3),
+                GridCells.Fixed(COLUMNS),
                 Modifier.weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -107,7 +109,7 @@ private fun Sheet(
                         0,
                         small.width,
                         small.height,
-                        android.graphics.Matrix().apply { postRotate(90f) },
+                        android.graphics.Matrix().apply { postRotate(QUARTER) },
                         true,
                     )
                 } else {

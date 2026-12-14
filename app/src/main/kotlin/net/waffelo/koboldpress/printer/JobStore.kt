@@ -3,8 +3,8 @@ package net.waffelo.koboldpress.printer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
@@ -118,7 +118,7 @@ class JobStore(
             if (!temp.renameTo(File(dir, INDEX))) throw IOException("Cannot replace the job index")
         } catch (
             // A full disk must not stop the print that is running; the list stays right until the app closes.
-            @Suppress("SwallowedException") e: IOException,
+            ignored: IOException,
         ) {
         }
         state.value = next

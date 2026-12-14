@@ -39,6 +39,7 @@ import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
 import java.io.IOException
 
+private const val MILLIS = 1_000f
 private const val REOPEN_GAP_MS = 1_500L
 private const val RECONNECT_TRIES = 3
 private const val RECONNECT_DELAY_MS = 3_000L
@@ -72,6 +73,9 @@ class BluetoothPrinterRepository(
     override val printer: Flow<SavedPrinter?> get() = store.defaultPrinter
     override val connection: StateFlow<Connection> = _connection.asStateFlow()
     override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
+
+    /** When the printer began the current sheet, 0 if it has not. */
+    private var printingSince = 0L
 
     /** When the last link was closed, in [SystemClock.elapsedRealtime] milliseconds. */
     private var closedAt = 0L
@@ -325,7 +329,17 @@ class BluetoothPrinterRepository(
     /** Keeps the paper count in step with what a print reported. */
     private suspend fun countSheet(state: PrintState) {
         val saved = printer.first() ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (state is PrintState.Printing) {
+            if (printingSince == 0L) printingSince = now
+        } else if (state is PrintState.Sending) {
+            printingSince = 0L
+        }
         if (state == PrintState.Done) {
+            if (printingSince != 0L) {
+                guardedStore { store.timed(saved.address, (now - printingSince) / MILLIS) }
+                printingSince = 0L
+            }
             guardedStore { store.useSheet(saved.address) }
         } else if (state is PrintState.Failed && state.reason == PrintFailure.Blocked(BlockingReason.OutOfPaper)) {
             guardedStore { store.paperEmpty(saved.address) }

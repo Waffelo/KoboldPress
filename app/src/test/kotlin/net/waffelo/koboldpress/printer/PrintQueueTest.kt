@@ -32,7 +32,9 @@ class PrintQueueTest {
         return queue
     }
 
-    private fun PrintQueue.statuses() = store.index.value.jobs.map { it.status }
+    private fun PrintQueue.statuses() =
+        store.index.value.jobs
+            .map { it.status }
 
     private val jpeg = { byteArrayOf(1, 2, 3) }
 
@@ -45,7 +47,12 @@ class PrintQueueTest {
             assertEquals(3, sent)
             assertEquals(PrintState.Done, queue.state.value)
             assertEquals(List(3) { JobStatus.Done }, queue.statuses())
-            assertEquals("Zoe", queue.store.index.value.jobs.first().printer)
+            assertEquals(
+                "Zoe",
+                queue.store.index.value.jobs
+                    .first()
+                    .printer,
+            )
         }
 
     @Test
@@ -89,7 +96,10 @@ class PrintQueueTest {
             queue.addAll(1, "Batch", listOf({ byteArrayOf(1) }, { byteArrayOf(2) }), start = true)
             advanceUntilIdle()
             assertEquals(2, sent)
-            assertEquals(listOf<Byte>(1, 2), queue.store.index.value.jobs.map { queue.store.file(it.id).readBytes()[0] })
+            val written =
+                queue.store.index.value.jobs
+                    .map { queue.store.file(it.id).readBytes()[0] }
+            assertEquals(listOf<Byte>(1, 2), written)
         }
 
     @Test
@@ -117,7 +127,11 @@ class PrintQueueTest {
             queue.resume()
             advanceUntilIdle()
             assertEquals(2, sent)
-            queue.retry(queue.store.index.value.jobs.first().id)
+            queue.retry(
+                queue.store.index.value.jobs
+                    .first()
+                    .id,
+            )
             queue.resume()
             advanceUntilIdle()
             assertEquals(3, sent)
@@ -143,7 +157,11 @@ class PrintQueueTest {
             store.add(jpeg(), "Print", queued = false, copies = 1)
             store.update(1) { it.copy(status = JobStatus.Printing) }
             val again = JobStore(dir)
-            assertEquals(listOf(JobStatus.Failed, JobStatus.Waiting), again.index.value.jobs.map { it.status })
+            assertEquals(
+                listOf(JobStatus.Failed, JobStatus.Waiting),
+                again.index.value.jobs
+                    .map { it.status },
+            )
             assertEquals(false, again.file(3).exists())
         }
 
@@ -152,9 +170,14 @@ class PrintQueueTest {
         var time = 0L
         val store = JobStore(dir) { time++ }
         store.add(jpeg(), "Print", queued = false, copies = 3)
-        store.index.value.jobs.forEach { store.done(it.id, null) }
+        store.index.value.jobs
+            .forEach { store.done(it.id, null) }
         store.setLimit(2)
-        assertEquals(listOf(2L, 3L), store.index.value.jobs.map { it.id })
+        assertEquals(
+            listOf(2L, 3L),
+            store.index.value.jobs
+                .map { it.id },
+        )
         assertEquals(false, store.file(1).exists())
     }
 }

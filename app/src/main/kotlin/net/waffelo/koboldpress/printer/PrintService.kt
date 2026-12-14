@@ -108,7 +108,11 @@ class PrintService : Service() {
             val segments = List(2) { Notification.ProgressStyle.Segment(STAGE) }
             val points = (1 until STEPS).map { Notification.ProgressStyle.Point(STAGE + STAGE * it / STEPS) }
             builder.style =
-                Notification.ProgressStyle().setProgressSegments(segments).setProgressPoints(points).setProgress(done)
+                Notification
+                    .ProgressStyle()
+                    .setProgressSegments(segments)
+                    .setProgressPoints(points)
+                    .setProgress(done)
         } else {
             builder.setProgress(2 * STAGE, done, false)
         }
