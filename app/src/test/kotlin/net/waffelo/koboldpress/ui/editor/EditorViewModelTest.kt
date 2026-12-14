@@ -138,6 +138,34 @@ class EditorViewModelTest {
         }
 
     @Test
+    fun `a crop ratio applies to the photo as seen, also when turned`() =
+        runTest(dispatcher) {
+            val model = viewModel("a")
+            model.edit { it.rotate90(1, clockwise = true) }
+            model.startCrop()
+            model.setCropRatio(2f / 3f)
+            model.applyCrop()
+            advanceUntilIdle()
+
+            // Turned a quarter, so the layer's height is what is seen as its width.
+            assertEquals(2f / 3f, model.first.height / model.first.width, 0.01f)
+        }
+
+    @Test
+    fun `a second finger carries on from a corner drag`() =
+        runTest(dispatcher) {
+            val model = viewModel("a")
+            model.dragCorner(Corner.BottomRight, 30f, 40f)
+            advanceUntilIdle()
+            val resized = model.first.width
+
+            model.pinch(0f, 0f, 1f, 0f)
+            advanceUntilIdle()
+
+            assertEquals(resized, model.first.width, 0.01f)
+        }
+
+    @Test
     fun `a double tap sends one job and the page is locked while printing`() =
         runTest(dispatcher) {
             val model = viewModel("a")

@@ -29,9 +29,11 @@ import net.waffelo.koboldpress.document.editor.Transform
 import net.waffelo.koboldpress.document.editor.aspectCrop
 import net.waffelo.koboldpress.document.editor.drag
 import net.waffelo.koboldpress.document.editor.moved
+import net.waffelo.koboldpress.document.editor.oriented
 import net.waffelo.koboldpress.document.editor.pinch
 import net.waffelo.koboldpress.document.editor.resize
 import net.waffelo.koboldpress.document.editor.snap
+import net.waffelo.koboldpress.document.editor.unoriented
 import net.waffelo.koboldpress.document.jpeg.JpegEncoder
 import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
@@ -42,10 +44,18 @@ import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.isRunning
 import kotlin.math.atan2
 
-/** A crop being chosen; [ratio] is its width over height in pixels, or null for free. */
+/**
+ * A crop being chosen, in the orientation seen on the page: [crop] and the [width]x[height] of the
+ * photo are after its flips and [turns]. [ratio] is width over height in pixels, or null for free.
+ */
 data class CropDraft(
     val layer: Int,
     val crop: Crop,
+    val width: Int,
+    val height: Int,
+    val turns: Int = 0,
+    val flipH: Boolean = false,
+    val flipV: Boolean = false,
     val ratio: Float? = null,
 )
 
@@ -193,13 +203,16 @@ class EditorViewModel(
         degrees: Float,
     ) {
         val layer = movable() ?: return
-        val next = (raw ?: layer.transform).pinch(zoom, degrees, panX, panY)
+        // Carries on from a handle drag that the second finger interrupted.
+        val shown = local.value.document.layer(layer.id) ?: return
+        val next = (raw ?: shown.transform).pinch(zoom, degrees, panX, panY)
         raw = next
         val state = local.value
         val others =
             state.history.present.layers
                 .filter { it.id != layer.id && !it.hidden }
-        val snapped = if (state.snapping) snap(next, others.map { it.transform }) else Snapped(next)
+        val turning = next.rotation != layer.transform.rotation
+        val snapped = if (state.snapping) snap(next, others.map { it.transform }, turning) else Snapped(next)
         show(state.history.present.setTransform(layer.id, snapped.transform), snapped)
     }
 
@@ -210,6 +223,7 @@ class EditorViewModel(
         y: Float,
     ) {
         val layer = movable() ?: return
+        raw = null
         val next = layer.transform.resize(corner, Point(x, y), local.value.keepAspect)
         show(
             local.value.history.present
@@ -223,6 +237,7 @@ class EditorViewModel(
         y: Float,
     ) {
         val layer = movable() ?: return
+        raw = null
         val t = layer.transform
         val degrees = Math.toDegrees(atan2((x - t.cx).toDouble(), (t.cy - y).toDouble())).toFloat()
         val free = t.copy(rotation = degrees.mod(FULL_TURN))
@@ -262,20 +277,33 @@ class EditorViewModel(
 
     fun startCrop() {
         val layer = movable() ?: return
-        local.update { it.copy(crop = CropDraft(layer.id, layer.crop)) }
+        val t = layer.transform
+        val turns = Math.round(t.rotation / QUARTER).mod(QUARTERS)
+        val sideways = turns % 2 == 1
+        val draft =
+            CropDraft(
+                layer = layer.id,
+                crop = layer.crop.oriented(turns, t.flipH, t.flipV),
+                width = if (sideways) layer.sourceHeight else layer.sourceWidth,
+                height = if (sideways) layer.sourceWidth else layer.sourceHeight,
+                turns = turns,
+                flipH = t.flipH,
+                flipV = t.flipV,
+            )
+        local.update { it.copy(crop = draft) }
     }
 
     fun cancelCrop() = local.update { it.copy(crop = null) }
 
     fun applyCrop() {
         val draft = local.value.crop ?: return
-        edit { it.crop(draft.layer, draft.crop) }
+        edit { it.crop(draft.layer, draft.crop.unoriented(draft.turns, draft.flipH, draft.flipV)) }
         cancelCrop()
     }
 
     fun setCropRatio(ratio: Float?) =
-        changeCrop { draft, layer ->
-            val crop = ratio?.let { aspectCrop(layer.sourceWidth, layer.sourceHeight, it) } ?: draft.crop
+        changeCrop { draft ->
+            val crop = ratio?.let { aspectCrop(draft.width, draft.height, it) } ?: draft.crop
             draft.copy(ratio = ratio, crop = crop)
         }
 
@@ -283,22 +311,18 @@ class EditorViewModel(
         corner: Corner,
         u: Float,
         v: Float,
-    ) = changeCrop { draft, layer ->
-        val ratio = draft.ratio?.let { layer.sourceWidth.toFloat() / layer.sourceHeight / it }
+    ) = changeCrop { draft ->
+        val ratio = draft.ratio?.let { draft.width.toFloat() / draft.height / it }
         draft.copy(crop = draft.crop.drag(corner, u, v, ratio))
     }
 
     fun moveCrop(
         du: Float,
         dv: Float,
-    ) = changeCrop { draft, _ -> draft.copy(crop = draft.crop.moved(du, dv)) }
+    ) = changeCrop { draft -> draft.copy(crop = draft.crop.moved(du, dv)) }
 
-    private fun changeCrop(change: (CropDraft, ImageLayer) -> CropDraft) =
-        local.update { state ->
-            val draft = state.crop ?: return@update state
-            val layer = state.history.present.layer(draft.layer) ?: return@update state
-            state.copy(crop = change(draft, layer))
-        }
+    private fun changeCrop(change: (CropDraft) -> CropDraft) =
+        local.update { state -> state.copy(crop = state.crop?.let(change)) }
 
     fun setAutoCorrect(on: Boolean) {
         if (locked) return
@@ -340,5 +364,6 @@ class EditorViewModel(
     private companion object {
         const val FULL_TURN = 360f
         const val QUARTER = 90f
+        const val QUARTERS = 4
     }
 }

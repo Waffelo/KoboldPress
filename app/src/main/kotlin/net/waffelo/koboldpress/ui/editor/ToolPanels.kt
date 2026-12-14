@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
 
-private const val MAX_STRAIGHTEN = 45f
+// Short of 45, where the nearest quarter turn would be ambiguous.
+private const val MAX_STRAIGHTEN = 44f
 private const val QUARTER = 90f
 
 private val RATIOS =

@@ -1,5 +1,6 @@
 package net.waffelo.koboldpress.ui.editor
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -12,7 +13,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.res.stringResource
@@ -28,6 +31,7 @@ import kotlin.math.roundToInt
 
 private val PADDING = 24.dp
 private val TOUCH = 32.dp
+private const val QUARTER_DEGREES = 90f
 
 /** Where the whole photo is drawn inside the canvas. */
 private fun area(
@@ -60,7 +64,7 @@ internal fun CropCanvas(
     modifier: Modifier = Modifier,
 ) {
     val bitmap = viewModel.photos.bitmap(source)
-    val photo = Size(bitmap.width.toFloat(), bitmap.height.toFloat())
+    val photo = Size(draft.width.toFloat(), draft.height.toFloat())
     val latest by rememberUpdatedState(draft)
     val description = stringResource(R.string.editor_crop_area)
     Canvas(
@@ -90,11 +94,7 @@ internal fun CropCanvas(
             },
     ) {
         val (origin, drawn) = area(size.width, size.height, PADDING.toPx(), photo)
-        drawImage(
-            bitmap.asImageBitmap(),
-            dstOffset = IntOffset(origin.x.roundToInt(), origin.y.roundToInt()),
-            dstSize = IntSize(drawn.width.roundToInt(), drawn.height.roundToInt()),
-        )
+        drawPhoto(bitmap, draft, origin, drawn)
         val crop = draft.crop
         val start = crop.corner(Corner.TopLeft, origin, drawn)
         val end = crop.corner(Corner.BottomRight, origin, drawn)
@@ -107,5 +107,30 @@ internal fun CropCanvas(
         drawRect(shade, Offset(end.x, start.y), Size(right - end.x, end.y - start.y))
         drawRect(Color.White, start, Size(end.x - start.x, end.y - start.y), style = Stroke(2.dp.toPx()))
         Corner.entries.forEach { drawCircle(Color.White, 8.dp.toPx(), crop.corner(it, origin, drawn)) }
+    }
+}
+
+private fun DrawScope.drawPhoto(
+    bitmap: Bitmap,
+    draft: CropDraft,
+    origin: Offset,
+    drawn: Size,
+) {
+    // The photo's own size on screen, before its flips and turns.
+    val upright = if (draft.turns % 2 == 1) Size(drawn.height, drawn.width) else drawn
+    val middle = origin + Offset(drawn.width / 2, drawn.height / 2)
+    withTransform({
+        rotate(QUARTER_DEGREES * draft.turns, middle)
+        scale(if (draft.flipH) -1f else 1f, if (draft.flipV) -1f else 1f, middle)
+    }) {
+        drawImage(
+            bitmap.asImageBitmap(),
+            dstOffset =
+                IntOffset(
+                    (middle.x - upright.width / 2).roundToInt(),
+                    (middle.y - upright.height / 2).roundToInt(),
+                ),
+            dstSize = IntSize(upright.width.roundToInt(), upright.height.roundToInt()),
+        )
     }
 }

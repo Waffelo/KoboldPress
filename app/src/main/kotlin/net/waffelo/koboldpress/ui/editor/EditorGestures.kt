@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -83,15 +84,11 @@ private fun PointerInputScope.grab(
     return Grab(rotate, Corner.entries[nearest.index].takeIf { !rotate && nearest.value <= touch })
 }
 
+private fun EditorUiState.topmostAt(at: Point): Int? = document.layerAt(at.x, at.y)?.id
+
 /** A selected layer keeps the drag, even below another one. */
-private fun selectAt(
-    at: Point,
-    viewModel: EditorViewModel,
-    state: EditorUiState,
-) {
-    val current = state.layer?.takeIf { !it.hidden && it.transform.contains(at.x, at.y) }
-    viewModel.select((current ?: state.document.layerAt(at.x, at.y))?.id)
-}
+private fun EditorUiState.draggedAt(at: Point): Int? =
+    layer?.takeIf { !it.hidden && it.transform.contains(at.x, at.y) }?.id ?: topmostAt(at)
 
 /**
  * One finger moves a layer or drags a handle, two fingers pinch and twist the selected one, and a
@@ -105,16 +102,18 @@ internal suspend fun PointerInputScope.editorGestures(
     val down = awaitFirstDown()
     val frame = frame(size.width.toFloat(), size.height.toFloat(), PAGE_PADDING.toPx())
     val grab = grab(down.position, frame, state().layer)
-    if (!grab.handle) selectAt(frame.mm(down.position), viewModel, state())
+    val at = frame.mm(down.position)
     if (!grab.handle && longPressed(down)) {
-        if (state().layer != null) onMenu(down.position)
+        val pressed = state().topmostAt(at)
+        viewModel.select(pressed)
+        if (pressed != null) onMenu(down.position)
         // Swallow the rest, so that lifting or moving does nothing more.
         do {
             val rest = awaitPointerEvent()
             rest.changes.forEach { it.consume() }
         } while (rest.changes.any { it.pressed })
     } else {
-        follow(grab, frame, viewModel)
+        follow(Fingers(grab, frame, viewModel, state, at))
         viewModel.endGesture()
     }
 }
@@ -134,38 +133,70 @@ private suspend fun AwaitPointerEventScope.longPressed(down: PointerInputChange)
     } ?: true
 
 /** Applies the fingers to the layer until they are all lifted. */
-private suspend fun AwaitPointerEventScope.follow(
-    grab: Grab,
-    frame: PageFrame,
-    viewModel: EditorViewModel,
-) {
-    var dragging = false
-    var pinching = false
-    var travelled = Offset.Zero
+private suspend fun AwaitPointerEventScope.follow(fingers: Fingers) {
     var event = currentEvent
     while (event.changes.any { it.pressed }) {
+        fingers.apply(event, viewConfiguration.touchSlop)
+        event = awaitPointerEvent()
+    }
+    fingers.lifted()
+}
+
+/** What one touch has done so far; it came down at [start] holding [grab]. */
+private class Fingers(
+    private val grab: Grab,
+    private val frame: PageFrame,
+    private val viewModel: EditorViewModel,
+    private val state: () -> EditorUiState,
+    private val start: Point,
+) {
+    private var dragging = false
+    private var pinching = false
+    private var travelled = Offset.Zero
+
+    fun apply(
+        event: PointerEvent,
+        slop: Float,
+    ) {
         val pressed = event.changes.filter { it.pressed }
-        pinching = pinching || pressed.size > 1
-        val change = pressed.first()
-        val at = frame.mm(change.position)
+        if (!pinching && pressed.size > 1) {
+            pinching = true
+            // Two fingers act on what is already selected, wherever they land.
+            if (state().layer == null) viewModel.select(state().topmostAt(start))
+        }
         if (pinching) {
             val pan = event.calculatePan() / frame.scale
             viewModel.pinch(pan.x, pan.y, event.calculateZoom(), event.calculateRotation())
-        } else if (grab.rotate) {
+        } else {
+            drag(pressed.first(), slop)
+        }
+        if (dragging || pinching || grab.handle) event.changes.forEach { it.consume() }
+    }
+
+    /** One finger turns or resizes by the handle it holds, or else moves the layer. */
+    private fun drag(
+        change: PointerInputChange,
+        slop: Float,
+    ) {
+        val step = change.positionChange()
+        travelled += step
+        // A touch that stays put is a tap: it must not resize, turn or move anything.
+        val started = !dragging && travelled.getDistance() > slop
+        dragging = dragging || started
+        if (!dragging) return
+        val at = frame.mm(change.position)
+        if (grab.rotate) {
             viewModel.rotateTo(at.x, at.y)
         } else if (grab.corner != null) {
             viewModel.dragCorner(grab.corner, at.x, at.y)
         } else {
-            val step = change.positionChange()
-            travelled += step
-            val started = !dragging && travelled.getDistance() > viewConfiguration.touchSlop
-            dragging = dragging || started
-            if (dragging) {
-                val pan = (if (started) travelled else step) / frame.scale
-                viewModel.pinch(pan.x, pan.y, 1f, 0f)
-            }
+            if (started) viewModel.select(state().draggedAt(start))
+            val pan = (if (started) travelled else step) / frame.scale
+            viewModel.pinch(pan.x, pan.y, 1f, 0f)
         }
-        if (dragging || pinching || grab.handle) event.changes.forEach { it.consume() }
-        event = awaitPointerEvent()
+    }
+
+    fun lifted() {
+        if (!dragging && !pinching && !grab.handle) viewModel.select(state().topmostAt(start))
     }
 }

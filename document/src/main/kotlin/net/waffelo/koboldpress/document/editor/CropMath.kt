@@ -3,6 +3,10 @@ package net.waffelo.koboldpress.document.editor
 /** The smallest crop, as a fraction of the photo. */
 private const val MIN_CROP = 0.05f
 private const val HALF = 0.5f
+private const val TURNS = 4
+private const val CLOCKWISE = 1
+private const val UPSIDE_DOWN = 2
+private const val COUNTERCLOCKWISE = 3
 
 internal fun ImageLayer.cropped(next: Crop): ImageLayer {
     val t = transform
@@ -22,6 +26,39 @@ internal fun ImageLayer.cropped(next: Crop): ImageLayer {
             ),
     )
 }
+
+/** The crop as seen after the layer's flips and then [turns] clockwise quarter turns. */
+fun Crop.oriented(
+    turns: Int,
+    flipH: Boolean,
+    flipV: Boolean,
+): Crop = flipped(flipH, flipV).turned(turns)
+
+/** Back from what is seen to the photo's own axes. */
+fun Crop.unoriented(
+    turns: Int,
+    flipH: Boolean,
+    flipV: Boolean,
+): Crop = turned(-turns).flipped(flipH, flipV)
+
+private fun Crop.flipped(
+    horizontal: Boolean,
+    vertical: Boolean,
+): Crop =
+    Crop(
+        if (horizontal) 1 - right else left,
+        if (vertical) 1 - bottom else top,
+        if (horizontal) 1 - left else right,
+        if (vertical) 1 - top else bottom,
+    )
+
+private fun Crop.turned(turns: Int): Crop =
+    when (turns.mod(TURNS)) {
+        CLOCKWISE -> Crop(1 - bottom, left, 1 - top, right)
+        UPSIDE_DOWN -> Crop(1 - right, 1 - bottom, 1 - left, 1 - top)
+        COUNTERCLOCKWISE -> Crop(top, 1 - right, bottom, 1 - left)
+        else -> this
+    }
 
 /** The largest centred crop of a [width]x[height] photo whose pixels are [ratio] (width over height). */
 fun aspectCrop(

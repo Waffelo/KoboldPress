@@ -95,12 +95,25 @@ fun Transform.pinch(
     panY: Float,
 ): Transform {
     val scale = zoom.coerceIn(MIN_SIZE / minOf(width, height), maxOf(MAX_SIZE / maxOf(width, height), 1f))
+    val next =
+        copy(
+            cx = cx + panX,
+            cy = cy + panY,
+            width = width * scale,
+            height = height * scale,
+            rotation = (rotation + degrees).mod(FULL_TURN),
+        )
+    return next.keptInReach()
+}
+
+/** A layer may hang off the page, but a strip of its bounding box stays on it, so that it can be taken back. */
+private fun Transform.keptInReach(): Transform {
+    val corners = corners()
+    val halfWidth = (corners.maxOf { it.x } - corners.minOf { it.x }) / 2
+    val halfHeight = (corners.maxOf { it.y } - corners.minOf { it.y }) / 2
     return copy(
-        cx = (cx + panX).coerceIn(0f, PAGE_WIDTH),
-        cy = (cy + panY).coerceIn(0f, PAGE_HEIGHT),
-        width = width * scale,
-        height = height * scale,
-        rotation = (rotation + degrees).mod(FULL_TURN),
+        cx = cx.coerceIn(MIN_SIZE - halfWidth, PAGE_WIDTH + halfWidth - MIN_SIZE),
+        cy = cy.coerceIn(MIN_SIZE - halfHeight, PAGE_HEIGHT + halfHeight - MIN_SIZE),
     )
 }
 
@@ -111,14 +124,15 @@ data class Snapped(
     val horizontal: List<Float> = emptyList(),
 )
 
-/** Pulls a dragged layer onto the page's centre, edges and margins, the [others] and right angles. */
+/** Pulls a dragged layer onto the page's centre, edges and margins, the [others] and, if [turning], right angles. */
 fun snap(
     transform: Transform,
     others: List<Transform>,
+    turning: Boolean = true,
 ): Snapped {
     val nearest = round(transform.rotation / QUARTER) * QUARTER
     val turned =
-        if (abs(transform.rotation - nearest) <= SNAP_DEGREES) {
+        if (turning && abs(transform.rotation - nearest) <= SNAP_DEGREES) {
             transform.copy(rotation = nearest.mod(FULL_TURN))
         } else {
             transform

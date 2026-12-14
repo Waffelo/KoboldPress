@@ -56,13 +56,21 @@ internal fun EditorCanvas(
     var menu by remember { mutableStateOf<Offset?>(null) }
     val haptics = LocalHapticFeedback.current
     val guides = state.snapped?.let { it.vertical to it.horizontal }
+    val before =
+        state.selected
+            ?.let(state.history.present::layer)
+            ?.transform
+            ?.rotation
     val rightAngle =
         state.snapped
             ?.transform
             ?.rotation
-            ?.takeIf { it % RIGHT_ANGLE == 0f }
+            ?.takeIf { it != before && it % RIGHT_ANGLE == 0f }
     LaunchedEffect(guides, rightAngle) {
-        if (state.snapped != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        val onGuide = guides != null && (guides.first + guides.second).isNotEmpty()
+        if (state.snapping && (onGuide || rightAngle != null)) {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
     }
     val description = stringResource(R.string.editor_canvas)
     val accent = MaterialTheme.colorScheme.primary

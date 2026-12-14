@@ -80,6 +80,31 @@ class GeometryTest {
     }
 
     @Test
+    fun `moving a straightened layer keeps it straightened`() {
+        assertEquals(3f, snap(box.copy(rotation = 3f), emptyList(), turning = false).transform.rotation)
+    }
+
+    @Test
+    fun `an oriented crop matches the screen and converts back`() {
+        val crop = Crop(0.1f, 0.2f, 0.4f, 0.8f)
+        val seen = crop.oriented(1, flipH = false, flipV = false)
+        assertNear(0.2f, seen.left)
+        assertNear(0.1f, seen.top)
+        for (turns in 0..3) {
+            val back = crop.oriented(turns, true, false).unoriented(turns, true, false)
+            assertNear(crop.left, back.left)
+            assertNear(crop.bottom, back.bottom)
+        }
+    }
+
+    @Test
+    fun `a layer can hang off a corner of the page but not leave it`() {
+        val gone = box.pinch(1f, 0f, -500f, -500f)
+        assertNear(MIN_SIZE, gone.corners()[2].x)
+        assertNear(MIN_SIZE, gone.corners()[2].y)
+    }
+
+    @Test
     fun `cropping keeps the scale and the kept part stays where it was`() {
         val document = Document().addPhoto("a", 100, 150)
         val cropped = document.crop(1, Crop(0f, 0f, 0.5f, 1f)).layers[0]
