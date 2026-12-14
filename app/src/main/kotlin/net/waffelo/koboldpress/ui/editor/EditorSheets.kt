@@ -256,7 +256,7 @@ internal fun PrintSheet(
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection, state.copy)
-            PrintButton(state.canPrint, viewModel::print)
+            if (!state.printing) PrintButton(state.canPrint, viewModel::print)
             ExportButtons(state.preview != null) { checkNotNull(state.preview) }
         }
     }

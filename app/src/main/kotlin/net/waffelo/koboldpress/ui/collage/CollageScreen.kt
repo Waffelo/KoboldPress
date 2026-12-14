@@ -154,7 +154,7 @@ fun CollageScreen(
             PrintPicture(state, viewModel)
             PrintProgress(state.print, state.connection, state.copy)
             if (!state.complete) Text(stringResource(R.string.collage_incomplete))
-            PrintButton(state.canPrint, viewModel::print)
+            if (!state.printing) PrintButton(state.canPrint, viewModel::print)
             ExportButtons(state.complete && !state.busy) { viewModel.page() }
         }
     }
