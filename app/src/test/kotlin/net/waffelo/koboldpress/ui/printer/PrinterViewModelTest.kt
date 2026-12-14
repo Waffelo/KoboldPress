@@ -79,6 +79,10 @@ internal class FakeRepository : PrinterRepository {
     override val printCopy = MutableStateFlow<CopyProgress?>(null)
     var copies = 0
 
+    override suspend fun setSheets(sheets: Int?) {
+        saved.value = saved.value?.copy(sheetsLeft = sheets)
+    }
+
     override fun startPrint(
         copies: Int,
         prepare: () -> ByteArray,

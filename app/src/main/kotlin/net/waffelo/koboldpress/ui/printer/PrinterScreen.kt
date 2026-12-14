@@ -357,6 +357,7 @@ private fun ColumnScope.PrinterBody(
         }
 
         else -> {
+            PaperCard(state.printer.sheetsLeft, viewModel::setSheets)
             StatusContent(
                 state = state,
                 name = state.printer.displayName,

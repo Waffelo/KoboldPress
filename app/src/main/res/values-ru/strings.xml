@@ -246,4 +246,14 @@
     <string name="label_size_medium">Средний</string>
     <string name="label_size_large">Большой</string>
     <string name="label_bad_code">Этот тип кода не может содержать такое значение.</string>
+    <string name="paper_title">Бумага</string>
+    <string name="paper_untracked">Не подсчитывается</string>
+    <string name="paper_loaded">Загружена новая пачка:</string>
+    <string name="paper_stop">Не считать</string>
+    <plurals name="paper_left">
+        <item quantity="one">Остался %d лист</item>
+        <item quantity="few">Осталось %d листа</item>
+        <item quantity="many">Осталось %d листов</item>
+        <item quantity="other">Осталось %d листа</item>
+    </plurals>
 </resources>

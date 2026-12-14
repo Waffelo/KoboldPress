@@ -36,6 +36,7 @@ sealed interface Connection {
 enum class PairOutcome { Ok, Rejected, TimedOut, Failed }
 
 /** Owns the saved printers and the one RFCOMM link. Each method is safe to call from any coroutine. */
+@Suppress("TooManyFunctions") // one per thing the app can ask of the printer
 interface PrinterRepository {
     /** The default saved printer, or null. */
     val printer: Flow<SavedPrinter?>
@@ -88,6 +89,9 @@ interface PrinterRepository {
 
     /** Closes the link in the background; the returned job completes when it is closed. */
     fun disconnect(): Job
+
+    /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
+    suspend fun setSheets(sheets: Int?)
 
     /** Disconnects and removes the default printer and its system association. */
     suspend fun forget()

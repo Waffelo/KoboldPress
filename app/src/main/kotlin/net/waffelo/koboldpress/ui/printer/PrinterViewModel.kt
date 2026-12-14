@@ -160,6 +160,10 @@ class PrinterViewModel(
         }
     }
 
+    fun setSheets(sheets: Int?) {
+        viewModelScope.launch { repo.setSheets(sheets) }
+    }
+
     fun forget() {
         sessionJob?.cancel()
         sessionJob = null

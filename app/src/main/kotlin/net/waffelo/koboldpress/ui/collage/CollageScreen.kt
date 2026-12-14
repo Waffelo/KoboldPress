@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,14 +151,31 @@ fun CollageScreen(
                 enabled = !state.busy && !state.printing && state.collage.shown.any { it.photo != null },
             ) { Text(stringResource(R.string.collage_edit)) }
             Options(state, viewModel)
-            PrinterLine(state.printer, state.connection, onOpenPrinter)
-            PrintPicture(state, viewModel)
-            PrintProgress(state.print, state.connection, state.copy)
-            if (!state.complete) Text(stringResource(R.string.collage_incomplete))
-            if (!state.printing) PrintButton(state.canPrint, state.print == PrintState.Done, viewModel::print)
-            ExportButtons(state.complete && !state.busy) { viewModel.page() }
+            PrintSection(state, viewModel, onOpenPrinter)
         }
     }
+}
+
+/** The printer, the progress of a job and the ways to get the sheet out. */
+@Composable
+private fun ColumnScope.PrintSection(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+    onOpenPrinter: () -> Unit,
+) {
+    PrinterLine(state.printer, state.connection, onOpenPrinter)
+    PrintPicture(state, viewModel)
+    PrintProgress(state.print, state.connection, state.copy)
+    if (!state.complete) Text(stringResource(R.string.collage_incomplete))
+    if (!state.printing) {
+        PrintButton(
+            state.canPrint,
+            state.print == PrintState.Done,
+            state.printer?.sheetsLeft,
+            viewModel::print,
+        )
+    }
+    ExportButtons(state.complete && !state.busy) { viewModel.page() }
 }
 
 /** The system pickers: [many] adds photos, [one] puts a photo into a slot. */

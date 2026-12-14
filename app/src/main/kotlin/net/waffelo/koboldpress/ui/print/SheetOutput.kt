@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +50,8 @@ internal fun PrintButton(
     enabled: Boolean,
     /** The same sheet has just printed. */
     again: Boolean,
+    /** Sheets left in the pack, or null if not counted. */
+    sheetsLeft: Int?,
     onPrint: (copies: Int) -> Unit,
 ) {
     var copies by rememberSaveable { mutableIntStateOf(1) }
@@ -57,6 +60,14 @@ internal fun PrintButton(
         OutlinedButton(onClick = { copies-- }, enabled = copies > 1) { Text("−") }
         Text(copies.toString())
         OutlinedButton(onClick = { copies++ }, enabled = copies < MAX_COPIES) { Text("+") }
+    }
+    if (sheetsLeft != null) {
+        // A warning, not a block: the count is the user's own and may be off.
+        val short = sheetsLeft < copies
+        Text(
+            pluralStringResource(R.plurals.paper_left, sheetsLeft, sheetsLeft),
+            color = if (short) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
     Button(
         onClick = {

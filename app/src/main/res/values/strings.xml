@@ -248,4 +248,12 @@
     <string name="label_size_medium">Medium</string>
     <string name="label_size_large">Large</string>
     <string name="label_bad_code">This code type cannot hold that value.</string>
+    <string name="paper_title">Paper</string>
+    <string name="paper_untracked">Not counted</string>
+    <string name="paper_loaded">Loaded a new pack of:</string>
+    <string name="paper_stop">Stop counting</string>
+    <plurals name="paper_left">
+        <item quantity="one">%d sheet left</item>
+        <item quantity="other">%d sheets left</item>
+    </plurals>
 </resources>

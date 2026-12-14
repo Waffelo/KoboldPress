@@ -30,6 +30,7 @@ import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
+import net.waffelo.koboldpress.protocol.BlockingReason
 import net.waffelo.koboldpress.protocol.PrintFailure
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterClient
@@ -117,7 +118,10 @@ class BluetoothPrinterRepository(
             return
         }
         try {
-            client.print(jpeg).collect(emit)
+            client.print(jpeg).collect {
+                countSheet(it)
+                emit(it)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (
@@ -206,6 +210,7 @@ class BluetoothPrinterRepository(
                     snapshot.settings.firmware,
                     System.currentTimeMillis(),
                 )
+                if (snapshot.status.flags.noPaper) store.paperEmpty(saved.address)
             }
         } catch (e: CancellationException) {
             close(client, sessionScope)
@@ -287,6 +292,21 @@ class BluetoothPrinterRepository(
                 _connection.value = Connection.Disconnected
             }
         }
+
+    override suspend fun setSheets(sheets: Int?) {
+        val saved = printer.first() ?: return
+        guardedStore { store.setSheets(saved.address, sheets) }
+    }
+
+    /** Keeps the paper count in step with what a print reported. */
+    private suspend fun countSheet(state: PrintState) {
+        val saved = printer.first() ?: return
+        if (state == PrintState.Done) {
+            guardedStore { store.useSheet(saved.address) }
+        } else if (state is PrintState.Failed && state.reason == PrintFailure.Blocked(BlockingReason.OutOfPaper)) {
+            guardedStore { store.paperEmpty(saved.address) }
+        }
+    }
 
     override suspend fun forget() {
         val saved = printer.first() ?: return

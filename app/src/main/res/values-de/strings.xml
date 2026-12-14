@@ -243,4 +243,12 @@
     <string name="label_size_medium">Mittel</string>
     <string name="label_size_large">Groß</string>
     <string name="label_bad_code">Dieser Codetyp kann diesen Wert nicht enthalten.</string>
+    <string name="paper_title">Papier</string>
+    <string name="paper_untracked">Wird nicht gezählt</string>
+    <string name="paper_loaded">Neues Paket eingelegt:</string>
+    <string name="paper_stop">Nicht mehr zählen</string>
+    <plurals name="paper_left">
+        <item quantity="one">%d Blatt übrig</item>
+        <item quantity="other">%d Blatt übrig</item>
+    </plurals>
 </resources>

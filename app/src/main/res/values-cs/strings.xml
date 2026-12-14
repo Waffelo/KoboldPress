@@ -246,4 +246,14 @@
     <string name="label_size_medium">Střední</string>
     <string name="label_size_large">Velký</string>
     <string name="label_bad_code">Tento typ kódu takovou hodnotu neumí.</string>
+    <string name="paper_title">Papír</string>
+    <string name="paper_untracked">Nepočítá se</string>
+    <string name="paper_loaded">Vložen nový balíček:</string>
+    <string name="paper_stop">Nepočítat</string>
+    <plurals name="paper_left">
+        <item quantity="one">Zbývá %d list</item>
+        <item quantity="few">Zbývají %d listy</item>
+        <item quantity="many">Zbývá %d listu</item>
+        <item quantity="other">Zbývá %d listů</item>
+    </plurals>
 </resources>

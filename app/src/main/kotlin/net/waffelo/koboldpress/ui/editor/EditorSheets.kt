@@ -256,7 +256,14 @@ internal fun PrintSheet(
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection, state.copy)
-            if (!state.printing) PrintButton(state.canPrint, state.print == PrintState.Done, viewModel::print)
+            if (!state.printing) {
+                PrintButton(
+                    state.canPrint,
+                    state.print == PrintState.Done,
+                    state.printer?.sheetsLeft,
+                    viewModel::print,
+                )
+            }
             ExportButtons(state.preview != null) { checkNotNull(state.preview) }
         }
     }
