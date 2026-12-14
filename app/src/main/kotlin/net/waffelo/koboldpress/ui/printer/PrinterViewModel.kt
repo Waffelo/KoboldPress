@@ -90,7 +90,13 @@ class PrinterViewModel(
             }
     }
 
-    /** Stops polling and closes the link (screen stopped, or the user tapped Disconnect). */
+    /** The screen is gone: stop polling, but leave the link to whoever comes next. */
+    fun onHidden() {
+        sessionJob?.cancel()
+        sessionJob = null
+    }
+
+    /** Stops polling and closes the link: the user tapped Disconnect. */
     fun onStop() {
         sessionJob?.cancel()
         sessionJob = null
@@ -158,6 +164,10 @@ class PrinterViewModel(
             val ok = repo.setAutoOff(minutes)
             local.update { it.copy(autoOffFailed = !ok) }
         }
+    }
+
+    fun setSheets(sheets: Int?) {
+        viewModelScope.launch { repo.setSheets(sheets) }
     }
 
     fun forget() {

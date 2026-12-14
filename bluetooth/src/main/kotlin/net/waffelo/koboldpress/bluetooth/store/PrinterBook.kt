@@ -72,6 +72,27 @@ data class PrinterBook(
         )
     }
 
+    /** The user loaded a pack of [sheets], or stopped counting (null). */
+    fun setSheets(
+        address: String,
+        sheets: Int?,
+    ): PrinterBook = change(address) { it.copy(sheetsLeft = sheets?.coerceAtLeast(0)) }
+
+    /** One print came out. */
+    fun useSheet(address: String): PrinterBook =
+        change(address) { it.copy(sheetsLeft = it.sheetsLeft?.let { left -> maxOf(left - 1, 0) }) }
+
+    /** The printer says it has no paper; an uncounted printer stays uncounted. */
+    fun paperEmpty(address: String): PrinterBook = change(address) { it.copy(sheetsLeft = it.sheetsLeft?.let { 0 }) }
+
+    private fun change(
+        address: String,
+        edit: (SavedPrinter) -> SavedPrinter,
+    ): PrinterBook {
+        val key = normalizeAddress(address)
+        return copy(printers = printers.map { if (it.address == key) edit(it) else it })
+    }
+
     companion object {
         private val json =
             Json {

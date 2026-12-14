@@ -44,15 +44,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
+import net.waffelo.koboldpress.ui.print.KeepConnected
 import net.waffelo.koboldpress.ui.print.KeepScreenOn
 import net.waffelo.koboldpress.ui.print.PrintProgress
 
 private const val MAX_PICK = 10
 
-private enum class Sheet { None, Source, Layers, Background, Print }
+private enum class Sheet { None, Source, Layers, Background, Text, EditText, Print }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,14 +65,16 @@ fun EditorScreen(
     onBack: () -> Unit,
     onOpenPrinter: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shared photos are about to arrive, so there is no need to ask for a source. */
+    sharePending: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Opens the photo source by itself on a blank page.
     var sheet by rememberSaveable {
-        mutableStateOf(if (state.document.layers.isEmpty()) Sheet.Source else Sheet.None)
+        mutableStateOf(if (state.document.layers.isEmpty() && !sharePending) Sheet.Source else Sheet.None)
     }
     var adjusting by rememberSaveable { mutableStateOf(false) }
-    ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
+    ConnectWhileStarted(state.printer?.address, viewModel::onStart)
     KeepScreenOn(state.printing)
     BackHandler(enabled = state.crop != null || (adjusting && state.layer != null)) {
         if (state.crop != null) viewModel.cancelCrop() else adjusting = false
@@ -103,18 +109,18 @@ fun EditorScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Page(state, viewModel, Modifier.weight(1f).fillMaxWidth())
-            if (sheet != Sheet.Print && state.printing) PrintProgress(state.print, state.connection)
+            Page(state, viewModel, { sheet = Sheet.EditText }, Modifier.weight(1f).fillMaxWidth())
+            if (sheet != Sheet.Print && state.printing) BackgroundPrint(state, viewModel)
             val crop = state.crop
             val layer = state.layer
             if (crop != null) {
                 CropActions(crop, viewModel)
             } else {
                 if (layer != null) {
-                    if (adjusting) {
+                    if (adjusting && layer is ImageLayer) {
                         AdjustPanel(layer, viewModel) { adjusting = false }
                     } else {
-                        LayerActions(layer, state, viewModel) { adjusting = true }
+                        LayerActions(layer, state, viewModel, { adjusting = true }) { sheet = Sheet.EditText }
                     }
                 }
                 Toolbar(state, viewModel) { sheet = it }
@@ -129,15 +135,16 @@ fun EditorScreen(
 private fun Page(
     state: EditorUiState,
     viewModel: EditorViewModel,
+    onEditText: () -> Unit,
     modifier: Modifier,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         val crop = state.crop
-        val source = crop?.let { state.document.layer(it.layer)?.source }
+        val source = crop?.let { (state.document.layer(it.layer) as? ImageLayer)?.source }
         if (crop != null && source != null) {
             CropCanvas(crop, viewModel, source, Modifier.fillMaxSize())
         } else {
-            EditorCanvas(state, viewModel, Modifier.fillMaxSize())
+            EditorCanvas(state, viewModel, onEditText, Modifier.fillMaxSize())
         }
         if (state.busy) LoadingIndicator()
         if (state.loadFailed) {
@@ -168,6 +175,9 @@ private fun Toolbar(
         }
         IconButton(onClick = { onSheet(Sheet.Source) }, enabled = enabled) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.collage_add))
+        }
+        IconButton(onClick = { onSheet(Sheet.Text) }, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_title), stringResource(R.string.editor_add_text))
         }
         IconButton(onClick = { onSheet(Sheet.Layers) }) {
             Icon(painterResource(R.drawable.ic_layers), stringResource(R.string.editor_layers))
@@ -221,6 +231,28 @@ private fun Sheets(
             }
         }
 
+        Sheet.Text -> {
+            val preview = { style: TextStyle -> viewModel.withText(state.history.present, null, style) }
+            TextSheet(
+                TextStyle(),
+                viewModel.photos::typeface,
+                viewModel.photos::bitmap,
+                preview,
+                viewModel::addText,
+                close,
+            )
+        }
+
+        Sheet.EditText -> {
+            val layer = state.layer as? TextLayer
+            if (layer != null) {
+                val preview = { style: TextStyle -> viewModel.withText(state.history.present, layer.id, style) }
+                TextSheet(layer.style, viewModel.photos::typeface, viewModel.photos::bitmap, preview, {
+                    viewModel.setText(layer.id, it)
+                }, close)
+            }
+        }
+
         Sheet.Layers -> {
             LayersSheet(state, viewModel, close)
         }
@@ -232,7 +264,17 @@ private fun Sheets(
         }
 
         Sheet.Print -> {
+            if (state.printer != null) KeepConnected(state.connection, state.printing, viewModel::onStart)
             PrintSheet(state, viewModel, onOpenPrinter, close)
         }
     }
+}
+
+/** A job that keeps running after its print sheet was closed. */
+@Composable
+private fun BackgroundPrint(
+    state: EditorUiState,
+    viewModel: EditorViewModel,
+) {
+    PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
 }

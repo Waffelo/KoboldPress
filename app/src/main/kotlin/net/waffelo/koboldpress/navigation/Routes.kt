@@ -39,6 +39,10 @@ data object PrintRoute : NavKey
 @Serializable
 data object CollageRoute : NavKey
 
+/** The label form, which hands a finished sheet to the editor. */
+@Serializable
+data object LabelRoute : NavKey
+
 /** Placeholder for a [Feature] that arrives in a later milestone. */
 @Serializable
 data class ComingSoonRoute(

@@ -2,12 +2,16 @@ package net.waffelo.koboldpress.ui.editor
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Typeface
 import androidx.core.net.toUri
 import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.Photo
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.document.raster.Raster
+import net.waffelo.koboldpress.render.Fonts
 import net.waffelo.koboldpress.render.composeDocument
 import net.waffelo.koboldpress.render.decodePhoto
+import net.waffelo.koboldpress.render.textAspect
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -18,6 +22,11 @@ interface EditorPhotos {
     fun page(document: Document): Raster
 
     fun bitmap(source: String): Bitmap
+
+    fun typeface(font: String): Typeface
+
+    /** Width over height of the box for this text. */
+    fun textAspect(style: TextStyle): Float
 }
 
 // shortcut: a photo cropped or enlarged a lot gets upscaled; decode larger if prints look soft.
@@ -28,6 +37,7 @@ class AndroidEditorPhotos(
     private val context: Context,
     loaded: Map<String, Bitmap> = emptyMap(),
 ) : EditorPhotos {
+    private val fonts = Fonts(context)
     private val bitmaps = ConcurrentHashMap(loaded)
 
     init {
@@ -43,7 +53,11 @@ class AndroidEditorPhotos(
         return Photo(source, bitmap.width, bitmap.height)
     }
 
-    override fun page(document: Document): Raster = composeDocument(document, ::bitmap)
+    override fun page(document: Document): Raster = composeDocument(document, ::typeface, ::bitmap)
 
     override fun bitmap(source: String): Bitmap = bitmaps.getValue(source)
+
+    override fun typeface(font: String): Typeface = fonts.typeface(font)
+
+    override fun textAspect(style: TextStyle): Float = textAspect(style, typeface(style.font))
 }

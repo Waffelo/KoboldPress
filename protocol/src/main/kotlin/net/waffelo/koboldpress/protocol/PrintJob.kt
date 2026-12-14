@@ -33,6 +33,9 @@ sealed interface PrintFailure {
 }
 
 sealed interface PrintState {
+    /** The app is still drawing and encoding the picture; nothing has gone to the printer. */
+    data object Preparing : PrintState
+
     data object Checking : PrintState
 
     data class Sending(

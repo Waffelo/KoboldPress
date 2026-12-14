@@ -8,10 +8,12 @@ import net.waffelo.koboldpress.document.editor.toDocument
 import net.waffelo.koboldpress.ui.collage.CollagePhoto
 import net.waffelo.koboldpress.ui.collage.bitmap
 
-/** A document and its pixels, on their way from the collage screen to the editor. */
+/** A document and its pixels, on their way from the collage or label screen to the editor. */
 class HandOff(
     val document: Document,
     val bitmaps: Map<String, Bitmap>,
+    /** Labels print without it: the shadow lift turns black text grey. */
+    val autoCorrect: Boolean = true,
 )
 
 fun handOff(collage: Collage<CollagePhoto>): HandOff {

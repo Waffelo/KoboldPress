@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,8 +55,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
+import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.protocol.PrintState
+import net.waffelo.koboldpress.ui.print.ExportButtons
+import net.waffelo.koboldpress.ui.print.PrintAnimation
+import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
+import net.waffelo.koboldpress.ui.print.animationsOn
 import kotlin.math.roundToInt
 
 private const val SHEET_RATIO = 2f / 3f
@@ -82,21 +91,31 @@ internal fun BackgroundSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(stringResource(R.string.editor_background), Modifier.padding(horizontal = 24.dp))
-        FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BACKGROUNDS.forEach { (value, label) ->
-                val name = stringResource(label)
-                val selected = color == value.toInt()
-                val outline = MaterialTheme.colorScheme.run { if (selected) primary else outlineVariant }
-                Box(
-                    Modifier
-                        .padding(bottom = 12.dp)
-                        .size(48.dp)
-                        .background(Color(value), CircleShape)
-                        .border(if (selected) 4.dp else 1.dp, outline, CircleShape)
-                        .selectable(selected, role = Role.RadioButton) { onPick(value.toInt()) }
-                        .semantics { contentDescription = name },
-                )
-            }
+        ColorRow(color, Modifier.padding(16.dp)) { onPick(it) }
+    }
+}
+
+/** The fixed colours, as round swatches. */
+@Composable
+internal fun ColorRow(
+    selected: Int?,
+    modifier: Modifier = Modifier,
+    onPick: (Int) -> Unit,
+) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BACKGROUNDS.forEach { (value, label) ->
+            val name = stringResource(label)
+            val on = selected == value.toInt()
+            val outline = MaterialTheme.colorScheme.run { if (on) primary else outlineVariant }
+            Box(
+                Modifier
+                    .padding(bottom = 12.dp)
+                    .size(48.dp)
+                    .background(Color(value), CircleShape)
+                    .border(if (on) 4.dp else 1.dp, outline, CircleShape)
+                    .selectable(on, role = Role.RadioButton) { onPick(value.toInt()) }
+                    .semantics { contentDescription = name },
+            )
         }
     }
 }
@@ -123,7 +142,7 @@ internal fun LayersSheet(
 
 @Composable
 private fun LayerRow(
-    layer: ImageLayer,
+    layer: Layer,
     number: Int,
     state: EditorUiState,
     viewModel: EditorViewModel,
@@ -158,14 +177,19 @@ private fun LayerRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(
-            viewModel.photos.bitmap(layer.source).asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(56.dp),
-        )
+        if (layer is ImageLayer) {
+            Image(
+                viewModel.photos.bitmap(layer.source).asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp),
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_title), null, Modifier.size(56.dp))
+        }
         Column {
-            Text(stringResource(R.string.collage_photo, number))
+            val name = (layer as? TextLayer)?.style?.text ?: stringResource(R.string.collage_photo, number)
+            Text(name, maxLines = 1)
             Row {
                 TextButton(onClick = { viewModel.edit { it.setHidden(layer.id, !layer.hidden) } }, enabled = enabled) {
                     Text(stringResource(if (layer.hidden) R.string.editor_show else R.string.editor_hide))
@@ -202,6 +226,8 @@ internal fun PrintSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.height(360.dp).aspectRatio(SHEET_RATIO), contentAlignment = Alignment.Center) {
+                val print = state.print
+                val animate = animationsOn() && (state.printing || print == PrintState.Done)
                 state.preview?.let { page ->
                     val image =
                         remember(page) {
@@ -209,7 +235,11 @@ internal fun PrintSheet(
                                 .createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888)
                                 .asImageBitmap()
                         }
-                    Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
+                    if (animate && print != null) {
+                        key(state.copy?.number) { PrintAnimation(image, print, Modifier.fillMaxHeight()) }
+                    } else {
+                        Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
+                    }
                 }
                 if (state.rendering) LoadingIndicator()
                 if (state.loadFailed) {
@@ -225,11 +255,17 @@ internal fun PrintSheet(
                 )
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
-            PrintProgress(state.print, state.connection)
-            Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
-                Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.print_button))
+            PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
+            if (!state.printing) {
+                PrintButton(
+                    state.canPrint,
+                    state.print == PrintState.Done,
+                    state.printer?.sheetsLeft,
+                    viewModel::print,
+                )
             }
+            // The preview is gone if the activity was recreated behind the file picker.
+            ExportButtons(state.preview != null) { state.preview ?: viewModel.exportPage() }
         }
     }
 }

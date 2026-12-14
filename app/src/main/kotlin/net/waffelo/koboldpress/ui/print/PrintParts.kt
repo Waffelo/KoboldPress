@@ -9,30 +9,62 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.printer.paperLabelRes
 
 internal const val IMAGE_MIME = "image/*"
 private const val PERCENT = 100
+private const val RECONNECT_MS = 4_000L
 
-/** The printer link is open while a screen that prints is visible. */
+/**
+ * Asks for the printer link whenever a screen that prints comes into view. No screen closes it: during a
+ * change of screens the old one would cut the link the new one had just opened.
+ */
 @Composable
 internal fun ConnectWhileStarted(
     address: String?,
     onStart: () -> Unit,
-    onStop: () -> Unit,
 ) {
     LifecycleStartEffect(address) {
         if (address != null) onStart()
-        onStopOrDispose { if (address != null) onStop() }
+        onStopOrDispose {}
+    }
+}
+
+@Composable
+internal fun KeepConnected(
+    connection: Connection,
+    printing: Boolean,
+    connect: () -> Unit,
+) {
+    val idle by rememberUpdatedState(
+        !printing && (connection is Connection.Failed || connection == Connection.Disconnected),
+    )
+    val retry by rememberUpdatedState(connect)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(RECONNECT_MS)
+                if (idle) retry()
+            }
+        }
     }
 }
 
@@ -86,11 +118,19 @@ internal fun PrinterLine(
 internal fun PrintProgress(
     print: PrintState?,
     connection: Connection,
+    copy: CopyProgress?,
+    onStop: () -> Unit,
 ) {
     val full = Modifier.fillMaxWidth()
+    if (copy != null && print != null) Text(stringResource(R.string.print_copy, copy.number, copy.total))
     when (print) {
         null -> {
             Unit
+        }
+
+        PrintState.Preparing -> {
+            LinearWavyProgressIndicator(full)
+            Text(stringResource(R.string.print_preparing))
         }
 
         PrintState.Checking -> {
@@ -118,6 +158,22 @@ internal fun PrintProgress(
             val color = MaterialTheme.colorScheme.error
             Text(stringResource(print.reason.messageRes(connection)), color = color)
             if (print.sheetMayBeUsed) Text(stringResource(R.string.print_sheet_maybe_used), color = color)
+        }
+    }
+    StopCopies(print, copy, onStop)
+}
+
+/** Offered while further copies are still to come. */
+@Composable
+private fun StopCopies(
+    print: PrintState?,
+    copy: CopyProgress?,
+    onStop: () -> Unit,
+) {
+    val running = print != null && print != PrintState.Done && print !is PrintState.Failed
+    if (running && copy != null && copy.number < copy.total) {
+        OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.print_stop))
         }
     }
 }

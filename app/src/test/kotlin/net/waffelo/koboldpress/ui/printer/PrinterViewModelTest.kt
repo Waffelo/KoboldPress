@@ -21,6 +21,7 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
 import net.waffelo.koboldpress.bluetooth.transport.PrinterUnreachableException
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.printer.PairOutcome
 import net.waffelo.koboldpress.printer.PrinterError
 import net.waffelo.koboldpress.printer.PrinterRepository
@@ -75,7 +76,20 @@ internal class FakeRepository : PrinterRepository {
     override val printState = MutableStateFlow<PrintState?>(null)
     var printed: List<ByteArray> = emptyList()
 
-    override fun startPrint(prepare: () -> ByteArray): Boolean {
+    override val printCopy = MutableStateFlow<CopyProgress?>(null)
+    var copies = 0
+
+    override suspend fun setSheets(sheets: Int?) {
+        saved.value = saved.value?.copy(sheetsLeft = sheets)
+    }
+
+    override fun stopCopies() = Unit
+
+    override fun startPrint(
+        copies: Int,
+        prepare: () -> ByteArray,
+    ): Boolean {
+        this.copies = copies
         if (printState.value == PrintState.Checking) return false
         printed = printed + prepare()
         printState.value = PrintState.Checking
@@ -187,6 +201,18 @@ class PrinterViewModelTest {
             advanceTimeBy(30.seconds)
             assertEquals(1, repo.refreshes)
             assertEquals(1, repo.disconnects)
+        }
+
+    @Test
+    fun `leaving the screen keeps the link`() =
+        runTest {
+            repo.connectResult = Connection.Connected(snapshot)
+            val vm = vm()
+            vm.onStart()
+            runCurrent()
+            vm.onHidden()
+            advanceTimeBy(30.seconds)
+            assertEquals(0, repo.disconnects)
         }
 
     @Test

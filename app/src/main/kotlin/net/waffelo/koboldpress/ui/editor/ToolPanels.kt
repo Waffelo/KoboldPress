@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
 
 // Short of 45, where the nearest quarter turn would be ambiguous.
 private const val MAX_STRAIGHTEN = 44f
@@ -49,10 +50,11 @@ private fun ScrollingRow(content: @Composable () -> Unit) {
 /** What can be done with the selected photo. */
 @Composable
 internal fun LayerActions(
-    layer: ImageLayer,
+    layer: Layer,
     state: EditorUiState,
     viewModel: EditorViewModel,
     onAdjust: () -> Unit,
+    onEditText: () -> Unit,
 ) {
     val id = layer.id
     ScrollingRow {
@@ -65,19 +67,26 @@ internal fun LayerActions(
             onClick: () -> Unit,
         ) = TextButton(onClick = onClick, enabled = enabled) { Text(stringResource(label)) }
 
-        action(R.string.editor_crop) { viewModel.startCrop() }
-        action(R.string.editor_adjust, onClick = onAdjust)
+        val photo = layer is ImageLayer
+        if (photo) {
+            action(R.string.editor_crop) { viewModel.startCrop() }
+            action(R.string.editor_adjust, onClick = onAdjust)
+        } else {
+            action(R.string.editor_edit_text, onClick = onEditText)
+        }
         action(R.string.editor_rotate_left) { viewModel.edit { it.rotate90(id, clockwise = false) } }
         action(R.string.editor_rotate_right) { viewModel.edit { it.rotate90(id, clockwise = true) } }
-        action(R.string.editor_flip_horizontal) { viewModel.edit { it.flip(id, horizontal = true) } }
-        action(R.string.editor_flip_vertical) { viewModel.edit { it.flip(id, horizontal = false) } }
-        action(R.string.print_fill) { viewModel.edit { it.fit(id, fill = true) } }
-        action(R.string.print_fit) { viewModel.edit { it.fit(id, fill = false) } }
-        FilterChip(
-            selected = state.keepAspect,
-            onClick = viewModel::toggleKeepAspect,
-            label = { Text(stringResource(R.string.editor_keep_aspect)) },
-        )
+        if (photo) {
+            action(R.string.editor_flip_horizontal) { viewModel.edit { it.flip(id, horizontal = true) } }
+            action(R.string.editor_flip_vertical) { viewModel.edit { it.flip(id, horizontal = false) } }
+            action(R.string.print_fill) { viewModel.edit { it.fit(id, fill = true) } }
+            action(R.string.print_fit) { viewModel.edit { it.fit(id, fill = false) } }
+            FilterChip(
+                selected = state.keepAspect,
+                onClick = viewModel::toggleKeepAspect,
+                label = { Text(stringResource(R.string.editor_keep_aspect)) },
+            )
+        }
         action(R.string.editor_duplicate, !state.printing) { viewModel.edit { it.duplicate(id) } }
         action(if (layer.locked) R.string.editor_unlock else R.string.editor_lock, !state.printing) {
             viewModel.edit { it.setLocked(id, !layer.locked) }

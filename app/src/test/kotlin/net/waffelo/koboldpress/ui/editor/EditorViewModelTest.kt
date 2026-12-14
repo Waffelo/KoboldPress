@@ -1,6 +1,7 @@
 package net.waffelo.koboldpress.ui.editor
 
 import android.graphics.Bitmap
+import android.graphics.Typeface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -13,7 +14,9 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.document.editor.Corner
 import net.waffelo.koboldpress.document.editor.Crop
 import net.waffelo.koboldpress.document.editor.Document
+import net.waffelo.koboldpress.document.editor.ImageLayer
 import net.waffelo.koboldpress.document.editor.Photo
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.document.raster.Raster
 import net.waffelo.koboldpress.ui.printer.FakeRepository
 import kotlin.test.AfterTest
@@ -32,6 +35,10 @@ private class FakePhotos : EditorPhotos {
     override fun page(document: Document) = if (broken) error("broken") else Raster(1280, 1920)
 
     override fun bitmap(source: String): Bitmap = error("not in unit tests")
+
+    override fun typeface(font: String): Typeface = error("not in unit tests")
+
+    override fun textAspect(style: TextStyle) = 2f * style.text.length
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -61,7 +68,7 @@ class EditorViewModelTest {
         runTest(dispatcher) {
             val model = viewModel("a", "broken", "b")
 
-            assertEquals(listOf("a", "b"), model.document.layers.map { it.source })
+            assertEquals(listOf("a", "b"), model.document.layers.map { (it as ImageLayer).source })
             assertEquals(2, model.state.value.selected)
             assertTrue(model.state.value.loadFailed)
         }
@@ -129,11 +136,11 @@ class EditorViewModelTest {
             model.startCrop()
             model.dragCrop(Corner.BottomRight, 0.5f, 0.5f)
             advanceUntilIdle()
-            assertEquals(Crop(), model.document.layers[0].crop)
+            assertEquals(Crop(), (model.document.layers[0] as ImageLayer).crop)
 
             model.applyCrop()
             advanceUntilIdle()
-            assertEquals(Crop(0f, 0f, 0.5f, 0.5f), model.document.layers[0].crop)
+            assertEquals(Crop(0f, 0f, 0.5f, 0.5f), (model.document.layers[0] as ImageLayer).crop)
             assertNull(model.state.value.crop)
         }
 
@@ -207,5 +214,19 @@ class EditorViewModelTest {
 
             assertTrue(model.state.value.loadFailed)
             assertFalse(model.state.value.canPrint)
+        }
+
+    @Test
+    fun `more lines of text keep the letter size`() =
+        runTest(dispatcher) {
+            val model = viewModel()
+            model.addText(TextStyle("ab"))
+            advanceUntilIdle()
+            val one = model.first
+
+            model.setText(1, TextStyle("ab\ncd"))
+            advanceUntilIdle()
+
+            assertEquals(one.height * 2, model.first.height)
         }
 }

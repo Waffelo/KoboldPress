@@ -23,8 +23,12 @@ import net.waffelo.koboldpress.document.editor.Crop
 import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.History
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
+import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
 import net.waffelo.koboldpress.document.editor.Point
 import net.waffelo.koboldpress.document.editor.Snapped
+import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.document.editor.Transform
 import net.waffelo.koboldpress.document.editor.aspectCrop
 import net.waffelo.koboldpress.document.editor.drag
@@ -39,6 +43,7 @@ import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
 import net.waffelo.koboldpress.document.raster.ZinkProfile
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.isRunning
@@ -79,9 +84,10 @@ data class EditorUiState(
     val printer: SavedPrinter? = null,
     val connection: Connection = Connection.Disconnected,
     val print: PrintState? = null,
+    val copy: CopyProgress? = null,
 ) {
     val document: Document get() = draft ?: history.present
-    val layer: ImageLayer? get() = selected?.let(document::layer)
+    val layer: Layer? get() = selected?.let(document::layer)
     val printing: Boolean get() = print.isRunning()
     val canPrint: Boolean get() = preview != null && printer != null && !busy && !rendering && !printing
 }
@@ -93,8 +99,9 @@ class EditorViewModel(
     val photos: EditorPhotos,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     initial: Document = Document(),
+    autoCorrect: Boolean = true,
 ) : ViewModel() {
-    private val local = MutableStateFlow(EditorUiState(history = History(initial)))
+    private val local = MutableStateFlow(EditorUiState(history = History(initial), autoCorrect = autoCorrect))
     private var renderJob: Job? = null
 
     /** One render or load at a time: they are memory hungry and cannot be cancelled halfway. */
@@ -105,8 +112,14 @@ class EditorViewModel(
     private var raw: Transform? = null
 
     val state: StateFlow<EditorUiState> =
-        combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
-            own.copy(printer = printer, connection = connection, print = print)
+        combine(
+            local,
+            repo.printer,
+            repo.connection,
+            repo.printState,
+            repo.printCopy,
+        ) { own, printer, connection, print, copy ->
+            own.copy(printer = printer, connection = connection, print = print, copy = copy)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     init {
@@ -115,11 +128,6 @@ class EditorViewModel(
 
     fun onStart() {
         viewModelScope.launch { repo.connect() }
-    }
-
-    /** A running print keeps the link; it closes afterwards. */
-    fun onStop() {
-        repo.disconnect()
     }
 
     /** Read from the repository: the combined state may not have caught up with a tap on Print yet. */
@@ -152,6 +160,62 @@ class EditorViewModel(
             local.update { it.copy(busy = loading > 0, loadFailed = failed || it.loadFailed) }
         }
     }
+
+    /**
+     * [document] with the text layer [id] restyled, or with a new text when [id] is null. A restyled
+     * text keeps its line height, so that more words make the box wider, not the letters smaller.
+     */
+    fun withText(
+        document: Document,
+        id: Int?,
+        style: TextStyle,
+    ): Document {
+        val layer = id?.let(document::layer) as? TextLayer
+        return when {
+            style.text.isBlank() || style == layer?.style -> {
+                document
+            }
+
+            id == null -> {
+                val aspect = photos.textAspect(style)
+                val natural = LINE_MM * style.lines
+                val height = natural * minOf(1f, PAGE_WIDTH * MAX_TEXT_SHARE / (natural * aspect))
+                document.addText(style, height * aspect, height)
+            }
+
+            layer == null -> {
+                document
+            }
+
+            else -> {
+                val height = layer.transform.height / layer.style.lines * style.lines
+                document.setText(id, style, height * photos.textAspect(style), height)
+            }
+        }
+    }
+
+    fun addText(style: TextStyle) {
+        if (style.text.isBlank() || locked) return
+        edit { withText(it, null, style) }
+        local.update {
+            it.copy(
+                selected =
+                    it.history.present.layers
+                        .lastOrNull()
+                        ?.id,
+            )
+        }
+    }
+
+    fun setText(
+        id: Int,
+        style: TextStyle,
+    ) {
+        val present = local.value.history.present
+        if (withText(present, id, style) != present) edit { withText(it, id, style) }
+    }
+
+    private val TextStyle.lines: Int get() = text.count { it == '\n' } + 1
 
     fun select(id: Int?) = local.update { it.copy(selected = id) }
 
@@ -192,7 +256,7 @@ class EditorViewModel(
     ) = local.update { it.copy(draft = document, snapped = snapped) }
 
     /** The layer a gesture may change. */
-    private fun movable(): ImageLayer? =
+    private fun movable(): Layer? =
         local.value.run { selected?.let(history.present::layer) }?.takeUnless { it.locked || locked }
 
     /** One step of a move, pinch or twist, in millimetres and degrees. */
@@ -224,7 +288,9 @@ class EditorViewModel(
     ) {
         val layer = movable() ?: return
         raw = null
-        val next = layer.transform.resize(corner, Point(x, y), local.value.keepAspect)
+        // Text keeps its proportions: the letters are never stretched.
+        val keep = local.value.keepAspect || layer is TextLayer
+        val next = layer.transform.resize(corner, Point(x, y), keep)
         show(
             local.value.history.present
                 .setTransform(layer.id, next),
@@ -276,7 +342,7 @@ class EditorViewModel(
     fun toggleKeepAspect() = local.update { it.copy(keepAspect = !it.keepAspect) }
 
     fun startCrop() {
-        val layer = movable() ?: return
+        val layer = movable() as? ImageLayer ?: return
         val t = layer.transform
         val turns = Math.round(t.rotation / QUARTER).mod(QUARTERS)
         val sideways = turns % 2 == 1
@@ -342,11 +408,7 @@ class EditorViewModel(
                 val page =
                     working.withLock {
                         withContext(worker) {
-                            runCatching {
-                                val drawn = photos.page(wanted.history.present)
-                                ensureActive()
-                                if (wanted.autoCorrect) ZinkProfile.Default.apply(drawn) else drawn
-                            }
+                            runCatching { draw(wanted.history.present, wanted.autoCorrect) }
                         }
                     }
                 ensureActive()
@@ -354,14 +416,29 @@ class EditorViewModel(
             }
     }
 
+    /** The page as it would print, drawn now. Blocking. */
+    fun exportPage(): Raster = local.value.let { draw(it.history.present, it.autoCorrect) }
+
+    private fun draw(
+        document: Document,
+        autoCorrect: Boolean,
+    ): Raster {
+        val drawn = photos.page(document)
+        return if (autoCorrect) ZinkProfile.Default.apply(drawn) else drawn
+    }
+
+    fun stopCopies() = repo.stopCopies()
+
     /** Sends the previewed page. The repository refuses a second job, so a double tap prints once. */
-    fun print() {
+    fun print(copies: Int = 1) {
         val page = local.value.preview ?: return
         if (local.value.busy || local.value.rendering || state.value.printer == null) return
-        repo.startPrint { JpegEncoder.encode(PrinterRaster.prepare(page)) }
+        repo.startPrint(copies) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
     }
 
     private companion object {
+        const val LINE_MM = 8f
+        const val MAX_TEXT_SHARE = 0.9f
         const val FULL_TURN = 360f
         const val QUARTER = 90f
         const val QUARTERS = 4

@@ -113,7 +113,7 @@ fun PrinterScreen(
     LifecycleStartEffect(granted, address) {
         val start = granted && address != null
         if (start) viewModel.onStart()
-        onStopOrDispose { if (start) viewModel.onStop() }
+        onStopOrDispose { viewModel.onHidden() }
     }
     LaunchedEffect(state.pendingAssociation) {
         state.pendingAssociation?.let {
@@ -357,6 +357,7 @@ private fun ColumnScope.PrinterBody(
         }
 
         else -> {
+            PaperCard(state.printer.sheetsLeft, viewModel::setSheets)
             StatusContent(
                 state = state,
                 name = state.printer.displayName,

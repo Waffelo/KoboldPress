@@ -107,12 +107,12 @@ class GeometryTest {
     @Test
     fun `cropping keeps the scale and the kept part stays where it was`() {
         val document = Document().addPhoto("a", 100, 150)
-        val cropped = document.crop(1, Crop(0f, 0f, 0.5f, 1f)).layers[0]
+        val cropped = document.crop(1, Crop(0f, 0f, 0.5f, 1f)).layers[0] as ImageLayer
         assertNear(25.4f, cropped.transform.width)
         assertNear(12.7f, cropped.transform.cx)
-        val flipped = document.flip(1, horizontal = true).crop(1, Crop(0f, 0f, 0.5f, 1f)).layers[0]
+        val flipped = document.flip(1, horizontal = true).crop(1, Crop(0f, 0f, 0.5f, 1f)).layers[0] as ImageLayer
         assertNear(38.1f, flipped.transform.cx)
-        val back = document.crop(1, Crop(0f, 0f, 0.5f, 1f)).crop(1, Crop()).layers[0]
+        val back = document.crop(1, Crop(0f, 0f, 0.5f, 1f)).crop(1, Crop()).layers[0] as ImageLayer
         assertNear(25.4f, back.transform.cx)
         assertNear(50.8f, back.transform.width)
     }
@@ -141,7 +141,7 @@ class GeometryTest {
     fun `collage slots become layers that look the same`() {
         val collage = Collage<String>().add(listOf("wide", "tall")).transform(0, 1f, 1f, 0f)
         val document = collage.toDocument { if (it == "wide") Photo(it, 200, 100) else Photo(it, 100, 200) }
-        val (top, bottom) = document.layers
+        val (top, bottom) = document.layers.map { it as ImageLayer }
         val slot = collage.slots[0]
         assertNear(slot.x + slot.width / 2, top.transform.cx)
         assertNear(slot.width, top.transform.width)
@@ -155,7 +155,7 @@ class GeometryTest {
     @Test
     fun `a turned collage photo keeps its pan direction`() {
         val collage = Collage<String>().add(listOf("p")).rotate(0).transform(0, 2f, 1f, 0f)
-        val layer = collage.toDocument { Photo(it, 100, 100) }.layers[0]
+        val layer = collage.toDocument { Photo(it, 100, 100) }.layers[0] as ImageLayer
         assertEquals(90f, layer.transform.rotation)
         assertNear(collage.slots[0].height, layer.transform.width)
         assertNear(1f, layer.crop.bottom)

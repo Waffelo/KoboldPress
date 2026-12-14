@@ -187,3 +187,6 @@ These cannot be answered from m4mmon's notes. Status queries and connecting are 
 | Meaning of unknown fields (START_SESSION p[0], PRINT_READY p[4-5], SETTING p[4], p[8-10]) | Not needed now | No |
 
 Log the timestamp of every STATUS change during the first real print into `docs/` so the animation can match it.
+
+As seen by the owner: the sheet starts to come out about 29 s after tapping Print, long after the first
+25 % report, and it leaves the printer with the top of the picture first.

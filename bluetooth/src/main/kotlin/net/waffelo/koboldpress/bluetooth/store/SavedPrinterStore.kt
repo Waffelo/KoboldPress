@@ -45,6 +45,15 @@ class SavedPrinterStore(
         epochMs: Long,
     ) = update { it.updateLastSeen(address, battery, firmware, epochMs) }
 
+    suspend fun setSheets(
+        address: String,
+        sheets: Int?,
+    ) = update { it.setSheets(address, sheets) }
+
+    suspend fun useSheet(address: String) = update { it.useSheet(address) }
+
+    suspend fun paperEmpty(address: String) = update { it.paperEmpty(address) }
+
     /** Wipes every saved printer; the way out when [update] refuses an unparseable stored list. */
     suspend fun reset() {
         dataStore.edit { it.clear() }

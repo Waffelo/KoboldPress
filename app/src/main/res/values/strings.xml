@@ -196,4 +196,65 @@
     <string name="editor_ratio_2_3" translatable="false">2:3</string>
     <string name="editor_ratio_3_2" translatable="false">3:2</string>
     <string name="editor_ratio_4_3" translatable="false">4:3</string>
+    <string name="print_copies">Copies</string>
+    <string name="print_copy">Copy %1$d of %2$d</string>
+    <string name="export_png">Save PNG</string>
+    <string name="export_jpeg">Save JPEG</string>
+    <string name="export_share">Share</string>
+    <string name="export_failed">Could not export the image.</string>
+    <plurals name="print_button_copies">
+        <item quantity="one">Print</item>
+        <item quantity="other">Print %d copies</item>
+    </plurals>
+    <string name="editor_add_text">Add text</string>
+    <string name="editor_edit_text">Edit text</string>
+    <string name="text_label">Text</string>
+    <string name="text_font">Font</string>
+    <string name="text_my_fonts">My fonts</string>
+    <string name="text_import_font">Import font</string>
+    <string name="text_import_failed">This file is not a usable TTF or OTF font.</string>
+    <string name="text_color">Color</string>
+    <string name="text_outline">Outline</string>
+    <string name="text_outline_none">None</string>
+    <string name="text_shadow">Shadow</string>
+    <string name="text_align_left">Left</string>
+    <string name="text_align_center">Center</string>
+    <string name="text_align_right">Right</string>
+    <string name="label_per_sheet">Labels per sheet</string>
+    <string name="label_copies">Same on every label</string>
+    <string name="label_number">Label %1$d</string>
+    <string name="label_code_none">No code</string>
+    <string name="label_code_wifi">Wi-Fi</string>
+    <string name="label_code_value">Text or link for the code</string>
+    <string name="label_wifi_name">Network name</string>
+    <string name="label_wifi_password">Password</string>
+    <string name="label_small_text">The text may be too small to read.</string>
+    <string name="label_small_code">The code may be too small to scan.</string>
+    <string name="label_create">Create label sheet</string>
+    <string name="text_bold">Bold</string>
+    <string name="text_italic">Italic</string>
+    <string name="print_animation">The sheet coming out of the printer</string>
+    <string name="print_preparing">Preparing the picture…</string>
+    <string name="print_again">Re-print?</string>
+    <string name="print_stop">Stop after this sheet</string>
+    <string name="label_text_style">Text style</string>
+    <string name="label_text_place">Text position</string>
+    <string name="label_place_auto">Automatic</string>
+    <string name="label_place_above">Above</string>
+    <string name="label_place_below">Below</string>
+    <string name="label_place_left">Left</string>
+    <string name="label_place_right">Right</string>
+    <string name="label_code_size">Code size</string>
+    <string name="label_size_small">Small</string>
+    <string name="label_size_medium">Medium</string>
+    <string name="label_size_large">Large</string>
+    <string name="label_bad_code">This code type cannot hold that value.</string>
+    <string name="paper_title">Paper</string>
+    <string name="paper_untracked">Not counted</string>
+    <string name="paper_loaded">Loaded a new pack of:</string>
+    <string name="paper_stop">Stop counting</string>
+    <plurals name="paper_left">
+        <item quantity="one">%d sheet left</item>
+        <item quantity="other">%d sheets left</item>
+    </plurals>
 </resources>

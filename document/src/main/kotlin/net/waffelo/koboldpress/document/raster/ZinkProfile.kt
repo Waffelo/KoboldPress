@@ -8,31 +8,40 @@ import kotlin.math.roundToInt
 
 /**
  * Correction for ZINK paper, which crushes shadows and washes out colour. [gamma] below 1 lifts the shadows,
- * [saturation] and [contrast] are factors, [sharpen] is the unsharp mask amount. All tunable in one place.
+ * [saturation] and [contrast] are factors, [sharpen] is the unsharp mask amount. [warmth] lifts the red
+ * midtones and lowers the blue ones; black and white stay as they are. All tunable in one place.
  */
 data class ZinkProfile(
     val gamma: Float,
     val saturation: Float,
     val contrast: Float,
     val sharpen: Float,
+    val warmth: Float = 0f,
 ) {
     fun apply(source: Raster): Raster {
-        val curve =
-            IntArray(256) {
-                val lifted = 255f * (it / 255f).pow(gamma)
-                ((lifted - MID) * contrast + MID).roundToInt().coerceIn(0, 255)
-            }
-        val toned = Raster(source.width, source.height, IntArray(source.argb.size) { tone(source.argb[it], curve) })
+        val red = curve(gamma / (1f + warmth))
+        val green = curve(gamma)
+        val blue = curve(gamma * (1f + warmth))
+        val pixels = IntArray(source.argb.size) { tone(source.argb[it], red, green, blue) }
+        val toned = Raster(source.width, source.height, pixels)
         return if (sharpen > 0f) unsharp(toned) else toned
     }
 
+    private fun curve(power: Float) =
+        IntArray(256) {
+            val lifted = 255f * (it / 255f).pow(power)
+            ((lifted - MID) * contrast + MID).roundToInt().coerceIn(0, 255)
+        }
+
     private fun tone(
         argb: Int,
-        curve: IntArray,
+        red: IntArray,
+        green: IntArray,
+        blue: IntArray,
     ): Int {
-        val r = curve[argb shr 16 and 0xFF]
-        val g = curve[argb shr 8 and 0xFF]
-        val b = curve[argb and 0xFF]
+        val r = red[argb shr 16 and 0xFF]
+        val g = green[argb shr 8 and 0xFF]
+        val b = blue[argb and 0xFF]
         val grey = 0.299f * r + 0.587f * g + 0.114f * b
         return rgb(
             (grey + (r - grey) * saturation).roundToInt(),
@@ -134,8 +143,12 @@ data class ZinkProfile(
     }
 
     companion object {
-        /** Tone and sharpening from m4mmon's tool, plus the slight saturation and contrast the spec asks for. */
-        val Default = ZinkProfile(gamma = 0.85f, saturation = 1.08f, contrast = 1.03f, sharpen = 0.5f)
+        /**
+         * Tone and sharpening from m4mmon's tool, plus the slight saturation and contrast the spec asks for.
+         * The warmth counters the cold look of the first real prints.
+         */
+        val Default =
+            ZinkProfile(gamma = 0.85f, saturation = 1.08f, contrast = 1.03f, sharpen = 0.5f, warmth = 0.08f)
 
         private const val MID = 127.5f
         private const val RADIUS = 3

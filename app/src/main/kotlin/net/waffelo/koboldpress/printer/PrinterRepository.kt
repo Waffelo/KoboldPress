@@ -13,6 +13,11 @@ import net.waffelo.koboldpress.protocol.PrinterSnapshot
 /** Why a connection attempt or an open link failed, in terms the UI can explain. */
 enum class PrinterError { PermissionMissing, BluetoothOff, Unreachable, Timeout, Dropped, Unknown }
 
+data class CopyProgress(
+    val number: Int,
+    val total: Int,
+)
+
 /** State of the single link to the default printer. */
 sealed interface Connection {
     data object Disconnected : Connection
@@ -31,6 +36,7 @@ sealed interface Connection {
 enum class PairOutcome { Ok, Rejected, TimedOut, Failed }
 
 /** Owns the saved printers and the one RFCOMM link. Each method is safe to call from any coroutine. */
+@Suppress("TooManyFunctions") // one per thing the app can ask of the printer
 interface PrinterRepository {
     /** The default saved printer, or null. */
     val printer: Flow<SavedPrinter?>
@@ -42,12 +48,21 @@ interface PrinterRepository {
     /** The current or last print job, null if there is none. */
     val printState: StateFlow<PrintState?>
 
+    /** Which copy is printing, null for a single copy. */
+    val printCopy: StateFlow<CopyProgress?>
+
     /**
      * Prints on the default printer over a fresh link. **Uses a sheet.** The job runs in the app scope, so it
      * survives leaving the screen; [prepare] makes the JPEG inside the job, so leaving cannot drop it either.
      * @return false, and nothing happens, while another job runs.
      */
-    fun startPrint(prepare: () -> ByteArray): Boolean
+    fun startPrint(
+        copies: Int = 1,
+        prepare: () -> ByteArray,
+    ): Boolean
+
+    /** Lets the sheet in the printer finish and prints no further copies. */
+    fun stopCopies()
 
     /** Forgets the result of a finished job. */
     fun clearPrint()
@@ -77,6 +92,9 @@ interface PrinterRepository {
 
     /** Closes the link in the background; the returned job completes when it is closed. */
     fun disconnect(): Job
+
+    /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
+    suspend fun setSheets(sheets: Int?)
 
     /** Disconnects and removes the default printer and its system association. */
     suspend fun forget()

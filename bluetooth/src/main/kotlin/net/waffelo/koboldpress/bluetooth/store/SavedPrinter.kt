@@ -12,6 +12,8 @@ data class SavedPrinter(
     val lastBatteryPercent: Int? = null,
     val lastFirmware: String? = null,
     val lastSeenEpochMs: Long? = null,
+    /** Sheets left in the loaded pack, or null if the user does not keep count. */
+    val sheetsLeft: Int? = null,
     val stickerOffsetXmm: Float = 0f,
     val stickerOffsetYmm: Float = 0f,
 ) {

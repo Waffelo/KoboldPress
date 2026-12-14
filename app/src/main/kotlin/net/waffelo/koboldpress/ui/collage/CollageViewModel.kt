@@ -21,8 +21,10 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.document.collage.Collage
 import net.waffelo.koboldpress.document.jpeg.JpegEncoder
 import net.waffelo.koboldpress.document.raster.PrinterRaster
+import net.waffelo.koboldpress.document.raster.Raster
 import net.waffelo.koboldpress.document.raster.ZinkProfile
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.isRunning
@@ -37,6 +39,7 @@ data class CollageUiState(
     val printer: SavedPrinter? = null,
     val connection: Connection = Connection.Disconnected,
     val print: PrintState? = null,
+    val copy: CopyProgress? = null,
 ) {
     val printing: Boolean get() = print.isRunning()
     val complete: Boolean get() = collage.shown.all { it.photo != null }
@@ -56,8 +59,14 @@ class CollageViewModel(
     private var pending = 0
 
     val state: StateFlow<CollageUiState> =
-        combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
-            own.copy(printer = printer, connection = connection, print = print)
+        combine(
+            local,
+            repo.printer,
+            repo.connection,
+            repo.printState,
+            repo.printCopy,
+        ) { own, printer, connection, print, copy ->
+            own.copy(printer = printer, connection = connection, print = print, copy = copy)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, CollageUiState())
 
     init {
@@ -66,10 +75,6 @@ class CollageViewModel(
 
     fun onStart() {
         viewModelScope.launch { repo.connect() }
-    }
-
-    fun onStop() {
-        repo.disconnect()
     }
 
     fun add(uris: List<String>) = load(uris.take(Collage.MAX)) { collage, loaded -> collage.add(loaded) }
@@ -115,14 +120,18 @@ class CollageViewModel(
     }
 
     /** The repository refuses a second job, so a double tap prints once. */
-    fun print() {
+    fun print(copies: Int = 1) {
         val own = local.value
         if (own.busy || !own.complete || state.value.printer == null) return
-        repo.startPrint {
-            val page = photos.page(own.collage)
-            val corrected = if (own.autoCorrect) ZinkProfile.Default.apply(page) else page
-            JpegEncoder.encode(PrinterRaster.prepare(corrected))
-        }
+        repo.startPrint(copies) { JpegEncoder.encode(PrinterRaster.prepare(page(own))) }
+    }
+
+    fun stopCopies() = repo.stopCopies()
+
+    /** The page as it will print. Blocking. */
+    fun page(own: CollageUiState = local.value): Raster {
+        val page = photos.page(own.collage)
+        return if (own.autoCorrect) ZinkProfile.Default.apply(page) else page
     }
 
     companion object {

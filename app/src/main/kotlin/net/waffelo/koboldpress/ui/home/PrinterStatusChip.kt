@@ -192,7 +192,7 @@ private fun PrinterChipState.label(): String =
         }
 
         is PrinterChipState.Disconnected -> {
-            lastBatteryPercent?.let { stringResource(R.string.printer_chip_connected, name, it) } ?: name
+            name
         }
 
         is PrinterChipState.Connecting -> {

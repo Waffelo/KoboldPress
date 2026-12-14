@@ -62,7 +62,7 @@ fun Transform.corners(): List<Point> =
 fun Document.layerAt(
     x: Float,
     y: Float,
-): ImageLayer? = layers.lastOrNull { !it.hidden && it.transform.contains(x, y) }
+): Layer? = layers.lastOrNull { !it.hidden && it.transform.contains(x, y) }
 
 /** Drags [corner] to [to]; the opposite corner stays put. */
 fun Transform.resize(

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,12 +31,17 @@ import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
+import net.waffelo.koboldpress.protocol.BlockingReason
 import net.waffelo.koboldpress.protocol.PrintFailure
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterClient
 import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
 import java.io.IOException
+
+private const val REOPEN_GAP_MS = 1_500L
+private const val RECONNECT_TRIES = 3
+private const val RECONNECT_DELAY_MS = 3_000L
 
 /**
  * The real repository. A [PrinterClient] is single-use, so every connection gets a new transport, client
@@ -52,6 +59,7 @@ class BluetoothPrinterRepository(
     private class Session(
         val client: PrinterClient,
         val scope: CoroutineScope,
+        val address: String,
     )
 
     private val appContext = context.applicationContext
@@ -68,38 +76,79 @@ class BluetoothPrinterRepository(
     override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
     private var printJob: Job? = null
 
-    override fun startPrint(prepare: () -> ByteArray): Boolean {
+    @Volatile
+    private var stopRequested = false
+
+    /** When the last link was closed, in [SystemClock.elapsedRealtime] milliseconds. */
+    private var closedAt = 0L
+
+    private val _printCopy = MutableStateFlow<CopyProgress?>(null)
+    override val printCopy: StateFlow<CopyProgress?> = _printCopy.asStateFlow()
+
+    override fun startPrint(
+        copies: Int,
+        prepare: () -> ByteArray,
+    ): Boolean {
         if (printJob?.isActive == true) return false
-        _printState.value = PrintState.Checking
+        stopRequested = false
+        _printState.value = PrintState.Preparing
         printJob =
             scope.launch {
                 val jpeg = prepare()
-                mutex.withLock { runPrint(jpeg) }
+                _printState.value = PrintState.Checking
+                mutex.withLock {
+                    printCopies(copies, _printState, _printCopy, { stopRequested }) { first, emit ->
+                        runPrint(jpeg, first, emit)
+                    }
+                }
             }
         return true
     }
 
-    override fun clearPrint() {
-        if (printJob?.isActive != true) _printState.value = null
+    override fun stopCopies() {
+        stopRequested = true
+        // The shown total drops to the current copy, which also takes the stop button away.
+        _printCopy.value = _printCopy.value?.let { it.copy(total = it.number) }
     }
 
-    private suspend fun runPrint(jpeg: ByteArray) {
+    override fun clearPrint() {
+        if (printJob?.isActive == true) return
+        _printState.value = null
+        _printCopy.value = null
+    }
+
+    private suspend fun runPrint(
+        jpeg: ByteArray,
+        first: Boolean,
+        emit: (PrintState) -> Unit,
+    ) {
         closeSession()
         openSession()
+        // Right after a print the printer may not answer yet. Nothing has been sent, so trying again is safe.
+        var retries = if (first) 0 else RECONNECT_TRIES
+        while (session == null && retries-- > 0 && !stopRequested) {
+            delay(RECONNECT_DELAY_MS)
+            openSession()
+        }
+        // Stopped while reconnecting: nothing has been sent for this copy.
+        if (!first && stopRequested) return
         val client = session?.client
         if (client == null) {
-            _printState.value = PrintState.Failed(PrintFailure.LinkLost, false)
+            emit(PrintState.Failed(PrintFailure.LinkLost, false))
             return
         }
         try {
-            client.print(jpeg).collect { _printState.value = it }
+            client.print(jpeg).collect {
+                countSheet(it)
+                emit(it)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (
             // The state carries all the user needs; nothing may resend, so the sheet counts as used.
             @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
         ) {
-            _printState.value = PrintState.Failed(PrintFailure.LinkLost, true)
+            emit(PrintState.Failed(PrintFailure.LinkLost, true))
         }
         // The printer drops the link after a print anyway.
         closeSession()
@@ -150,8 +199,27 @@ class BluetoothPrinterRepository(
 
     override suspend fun connect() {
         mutex.withLock {
-            closeSession()
-            openSession()
+            if (!reuseSession()) {
+                closeSession()
+                openSession()
+            }
+        }
+    }
+
+    /** True if the link to the default printer is up and answers; [mutex] must be held. */
+    private suspend fun reuseSession(): Boolean {
+        val current = _connection.value as? Connection.Connected
+        val live = session?.takeIf { it.address == printer.first()?.address && it.client.isConnected.value }
+        if (current == null || live == null) return false
+        return try {
+            _connection.value = Connection.Connected(current.snapshot.copy(status = live.client.status()))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+        ) {
+            false
         }
     }
 
@@ -163,6 +231,8 @@ class BluetoothPrinterRepository(
             return
         }
         _connection.value = Connection.Connecting
+        // Reopened at once, the socket connects but the printer never answers.
+        delay(closedAt + REOPEN_GAP_MS - SystemClock.elapsedRealtime())
         val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         var client: PrinterClient? = null
         try {
@@ -171,7 +241,7 @@ class BluetoothPrinterRepository(
             client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = frameLog)
             client.connect()
             val snapshot = client.snapshot()
-            session = Session(client, sessionScope)
+            session = Session(client, sessionScope, saved.address)
             _connection.value = Connection.Connected(snapshot)
             watchLink(client, sessionScope)
             guardedStore {
@@ -181,6 +251,7 @@ class BluetoothPrinterRepository(
                     snapshot.settings.firmware,
                     System.currentTimeMillis(),
                 )
+                if (snapshot.status.flags.noPaper) store.paperEmpty(saved.address)
             }
         } catch (e: CancellationException) {
             close(client, sessionScope)
@@ -263,6 +334,21 @@ class BluetoothPrinterRepository(
             }
         }
 
+    override suspend fun setSheets(sheets: Int?) {
+        val saved = printer.first() ?: return
+        guardedStore { store.setSheets(saved.address, sheets) }
+    }
+
+    /** Keeps the paper count in step with what a print reported. */
+    private suspend fun countSheet(state: PrintState) {
+        val saved = printer.first() ?: return
+        if (state == PrintState.Done) {
+            guardedStore { store.useSheet(saved.address) }
+        } else if (state is PrintState.Failed && state.reason == PrintFailure.Blocked(BlockingReason.OutOfPaper)) {
+            guardedStore { store.paperEmpty(saved.address) }
+        }
+    }
+
     override suspend fun forget() {
         val saved = printer.first() ?: return
         disconnect().join()
@@ -291,6 +377,7 @@ class BluetoothPrinterRepository(
     ) = withContext(NonCancellable) {
         client?.close()
         sessionScope.cancel()
+        if (client != null) closedAt = SystemClock.elapsedRealtime()
     }
 
     private suspend fun guardedStore(block: suspend () -> Unit) = guardStoreWrite({ _storeCorrupt.value = true }, block)
