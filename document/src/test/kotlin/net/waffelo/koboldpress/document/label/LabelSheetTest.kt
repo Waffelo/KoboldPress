@@ -59,4 +59,42 @@ class LabelSheetTest {
         assertEquals("""WIFI:T:WPA;P:a\;b;S:my\:net;;""", wifiPayload("my:net", "a;b"))
         assertEquals("WIFI:T:nopass;S:open;;", wifiPayload("open", ""))
     }
+
+    @Test
+    fun `text can sit above or below the code`() {
+        val label = listOf(LabelContent("a", "x"))
+
+        fun gap(place: TextPlace): Float {
+            val layers = labelSheet(label, LabelLook(place = place)) { 4f }.document.layers
+            return layers
+                .filterIsInstance<TextLayer>()
+                .single()
+                .transform.cy -
+                layers
+                    .filterIsInstance<ImageLayer>()
+                    .single()
+                    .transform.cy
+        }
+
+        assertTrue(gap(TextPlace.Above) < 0)
+        assertTrue(gap(TextPlace.Below) > 0)
+    }
+
+    @Test
+    fun `a long line is broken so that the letters grow`() {
+        val sheet =
+            labelSheet(List(2) { LabelContent("spare screws and washers") }) {
+                it.text.lines().maxOf(String::length) /
+                    2f /
+                    it.text.lines().size
+            }
+
+        assertTrue(
+            '\n' in
+                sheet.document.layers
+                    .filterIsInstance<TextLayer>()
+                    .first()
+                    .style.text,
+        )
+    }
 }

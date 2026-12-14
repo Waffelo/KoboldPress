@@ -1,5 +1,7 @@
 package net.waffelo.koboldpress.ui.editor
 
+import android.graphics.Bitmap
+import android.graphics.Typeface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
@@ -81,11 +83,14 @@ private val ALIGNMENTS =
 @Composable
 internal fun TextSheet(
     initial: TextStyle,
-    photos: EditorPhotos,
+    typefaceOf: (String) -> Typeface,
+    bitmapOf: (String) -> Bitmap,
     /** The page as it would look with a style. */
     preview: (TextStyle) -> Document,
     onDone: (TextStyle) -> Unit,
     onDismiss: () -> Unit,
+    /** False to change only the look, of texts written elsewhere. */
+    editText: Boolean = true,
 ) {
     var style by remember { mutableStateOf(initial) }
     ModalBottomSheet(
@@ -96,25 +101,28 @@ internal fun TextSheet(
         val page = remember(style) { preview(style) }
         PagePreview(
             page,
-            photos::typeface,
-            photos::bitmap,
+            typefaceOf,
+            bitmapOf,
             Modifier.height(PREVIEW_HEIGHT).align(Alignment.CenterHorizontally),
+            smooth = !editText,
         )
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = style.text,
-                onValueChange = { style = style.copy(text = it) },
-                label = { Text(stringResource(R.string.text_label)) },
-                textStyle =
-                    MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = remember(style.font) { FontFamily(photos.typeface(style.font)) },
-                    ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            FontChoice(style.font, photos) { style = style.copy(font = it) }
+            if (editText) {
+                OutlinedTextField(
+                    value = style.text,
+                    onValueChange = { style = style.copy(text = it) },
+                    label = { Text(stringResource(R.string.text_label)) },
+                    textStyle =
+                        MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = remember(style.font) { FontFamily(typefaceOf(style.font)) },
+                        ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            FontChoice(style.font, typefaceOf) { style = style.copy(font = it) }
             Text(stringResource(R.string.text_color))
             ColorRow(style.color) { style = style.copy(color = it) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -136,7 +144,7 @@ internal fun TextSheet(
                     onDone(style)
                     onDismiss()
                 },
-                enabled = style.text.isNotBlank(),
+                enabled = !editText || style.text.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.editor_done)) }
         }
@@ -175,7 +183,7 @@ private fun Weight(
 @Composable
 private fun FontChoice(
     selected: String,
-    photos: EditorPhotos,
+    typefaceOf: (String) -> Typeface,
     onPick: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -200,7 +208,7 @@ private fun FontChoice(
         font: String,
         name: String,
     ) {
-        val family = remember(font) { FontFamily(photos.typeface(font)) }
+        val family = remember(font) { FontFamily(typefaceOf(font)) }
         FilterChip(
             selected = selected == font,
             onClick = { onPick(font) },

@@ -36,20 +36,39 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.document.editor.Document
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.document.label.CodeKind
 import net.waffelo.koboldpress.document.label.LABEL_COUNTS
 import net.waffelo.koboldpress.document.label.LabelContent
+import net.waffelo.koboldpress.document.label.LabelLook
 import net.waffelo.koboldpress.document.label.labelSheet
 import net.waffelo.koboldpress.document.label.wifiPayload
 import net.waffelo.koboldpress.render.Fonts
 import net.waffelo.koboldpress.render.textAspect
 import net.waffelo.koboldpress.ui.components.PagePreview
 import net.waffelo.koboldpress.ui.editor.HandOff
+import net.waffelo.koboldpress.ui.editor.TextSheet
 
 private const val MAX_LINES = 3
 private val PREVIEW_HEIGHT = 220.dp
 
-private enum class Code { None, Qr, Barcode, Wifi }
+private enum class Code { None, Value, Wifi }
+
+private val KINDS =
+    listOf(
+        CodeKind.Qr to "QR",
+        CodeKind.DataMatrix to "Data Matrix",
+        CodeKind.Aztec to "Aztec",
+        CodeKind.Pdf417 to "PDF417",
+        CodeKind.Code128 to "Code 128",
+        CodeKind.Code39 to "Code 39",
+        CodeKind.Ean13 to "EAN-13",
+        CodeKind.Ean8 to "EAN-8",
+        CodeKind.UpcA to "UPC-A",
+        CodeKind.Itf to "ITF",
+        CodeKind.Codabar to "Codabar",
+    )
 
 /** What one label's fields hold. */
 private data class Form(
@@ -58,20 +77,24 @@ private data class Form(
     val value: String = "",
     val ssid: String = "",
     val password: String = "",
+    val kind: CodeKind = CodeKind.Qr,
 ) {
     fun content(): LabelContent =
         when (code) {
             Code.None -> LabelContent(text)
-            Code.Qr -> LabelContent(text, value)
-            Code.Barcode -> LabelContent(text, value, CodeKind.Code128)
+            Code.Value -> LabelContent(text, value, kind)
             Code.Wifi -> LabelContent(text, if (ssid.isEmpty()) "" else wifiPayload(ssid, password))
         }
 }
 
 private val FormsSaver =
     listSaver<List<Form>, String>(
-        save = { forms -> forms.flatMap { listOf(it.text, it.code.name, it.value, it.ssid, it.password) } },
-        restore = { saved -> saved.chunked(5).map { Form(it[0], Code.valueOf(it[1]), it[2], it[3], it[4]) } },
+        save = { forms ->
+            forms.flatMap { listOf(it.text, it.code.name, it.value, it.ssid, it.password, it.kind.name) }
+        },
+        restore = { saved ->
+            saved.chunked(6).map { Form(it[0], Code.valueOf(it[1]), it[2], it[3], it[4], CodeKind.valueOf(it[5])) }
+        },
     )
 
 /** Fills in a label sheet; [onCreate] takes it to the editor. */
@@ -88,8 +111,12 @@ fun LabelScreen(
     var forms by rememberSaveable(stateSaver = FormsSaver) {
         mutableStateOf(List(LABEL_COUNTS.last()) { Form() })
     }
+    var look by rememberSaveable(stateSaver = LookSaver) { mutableStateOf(LabelLook()) }
+    var styling by rememberSaveable { mutableStateOf(false) }
     val labels = List(count) { forms[if (copies) 0 else it].content() }
-    val sheet = remember(labels) { labelSheet(labels) { textAspect(it, fonts.typeface(it.font)) } }
+
+    fun sheetWith(changed: LabelLook) = labelSheet(labels, changed) { textAspect(it, fonts.typeface(it.font)) }
+    val sheet = remember(labels, look) { sheetWith(look) }
 
     Scaffold(
         topBar = {
@@ -106,6 +133,10 @@ fun LabelScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             // The preview stays in sight while the fields scroll.
             val drawn = remember(sheet) { labelHandOff(sheet) }
+            if (styling) {
+                val preview = { style: TextStyle -> labelHandOff(sheetWith(look.copy(style = style))).document }
+                StyleSheet(look, fonts, drawn, preview, { look = it }) { styling = false }
+            }
             PagePreview(
                 drawn.document,
                 fonts::typeface,
@@ -118,15 +149,8 @@ fun LabelScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Sheet(count, copies, { count = it }, { copies = it })
-                repeat(if (copies) 1 else count) { index ->
-                    if (!copies && count > 1) {
-                        Text(
-                            stringResource(R.string.label_number, index + 1),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                    }
-                    Fields(forms[index]) { changed -> forms = forms.toMutableList().also { it[index] = changed } }
-                }
+                LookOptions(look, { look = it }, { styling = true })
+                LabelForms(if (copies) 1 else count, forms) { forms = it }
                 if (sheet.smallText) Warning(R.string.label_small_text)
                 if (sheet.smallCode) Warning(R.string.label_small_code)
                 if (sheet.badCode) Warning(R.string.label_bad_code)
@@ -137,6 +161,42 @@ fun LabelScreen(
                 ) { Text(stringResource(R.string.label_create)) }
             }
         }
+    }
+}
+
+/** The look of the text on every label, without the words. */
+@Composable
+private fun StyleSheet(
+    look: LabelLook,
+    fonts: Fonts,
+    drawn: HandOff,
+    preview: (TextStyle) -> Document,
+    onChange: (LabelLook) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    TextSheet(
+        initial = look.style,
+        typefaceOf = fonts::typeface,
+        bitmapOf = drawn.bitmaps::getValue,
+        preview = preview,
+        onDone = { onChange(look.copy(style = it)) },
+        onDismiss = onDismiss,
+        editText = false,
+    )
+}
+
+/** The fields of each label that has its own. */
+@Composable
+private fun LabelForms(
+    count: Int,
+    forms: List<Form>,
+    onChange: (List<Form>) -> Unit,
+) {
+    repeat(count) { index ->
+        if (count > 1) {
+            Text(stringResource(R.string.label_number, index + 1), style = MaterialTheme.typography.titleSmall)
+        }
+        Fields(forms[index]) { changed -> onChange(forms.toMutableList().also { it[index] = changed }) }
     }
 }
 
@@ -182,26 +242,13 @@ private fun Fields(
     ) = OutlinedTextField(value, { onChange(change(it)) }, full, label = { Text(stringResource(label)) })
 
     field(form.text, R.string.text_label) { form.copy(text = it.lines().take(MAX_LINES).joinToString("\n")) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(
-            Code.None to R.string.label_code_none,
-            Code.Qr to R.string.label_code_qr,
-            Code.Barcode to R.string.label_code_barcode,
-            Code.Wifi to R.string.label_code_wifi,
-        ).forEach { (code, label) ->
-            FilterChip(
-                selected = form.code == code,
-                onClick = { onChange(form.copy(code = code)) },
-                label = { Text(stringResource(label)) },
-            )
-        }
-    }
+    CodeChoice(form, onChange)
     when (form.code) {
         Code.None -> {
             Unit
         }
 
-        Code.Qr, Code.Barcode -> {
+        Code.Value -> {
             field(form.value, R.string.label_code_value) { form.copy(value = it) }
         }
 
@@ -209,5 +256,31 @@ private fun Fields(
             field(form.ssid, R.string.label_wifi_name) { form.copy(ssid = it) }
             field(form.password, R.string.label_wifi_password) { form.copy(password = it) }
         }
+    }
+}
+
+@Composable
+private fun CodeChoice(
+    form: Form,
+    onChange: (Form) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = form.code == Code.None,
+            onClick = { onChange(form.copy(code = Code.None)) },
+            label = { Text(stringResource(R.string.label_code_none)) },
+        )
+        KINDS.forEach { (kind, name) ->
+            FilterChip(
+                selected = form.code == Code.Value && form.kind == kind,
+                onClick = { onChange(form.copy(code = Code.Value, kind = kind)) },
+                label = { Text(name) },
+            )
+        }
+        FilterChip(
+            selected = form.code == Code.Wifi,
+            onClick = { onChange(form.copy(code = Code.Wifi)) },
+            label = { Text(stringResource(R.string.label_code_wifi)) },
+        )
     }
 }

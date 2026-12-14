@@ -144,7 +144,7 @@ private fun chipState(
         }
 
         Connection.Disconnected -> {
-            PrinterChipState.Disconnected(name, saved.lastBatteryPercent)
+            PrinterChipState.Disconnected(name)
         }
     }
 }
