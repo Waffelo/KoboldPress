@@ -37,3 +37,12 @@ it here.
 | `ic_battery_charging_full` | battery_charging_full | Printer chip: charging |
 | `ic_error` | error | Printer chip: error |
 | `ic_arrow_back` | arrow_back | Back navigation |
+| `ic_undo` | undo | Editor: undo |
+| `ic_redo` | redo | Editor: redo |
+| `ic_layers` | layers | Editor: layers sheet |
+| `ic_grid_on` | grid_on | Editor: snapping |
+
+## App icon
+
+The launcher icon is drawn in `icons/koboldpress-launcher.svg`. `python3 icons/convert.py` turns it into
+the `ic_launcher_background`, `_foreground` and `_monochrome` drawables; don't edit those by hand.
