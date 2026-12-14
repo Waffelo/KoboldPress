@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,7 @@ import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
 import java.io.IOException
 
+private const val REOPEN_GAP_MS = 1_500L
 private const val RECONNECT_TRIES = 3
 private const val RECONNECT_DELAY_MS = 3_000L
 
@@ -57,6 +59,7 @@ class BluetoothPrinterRepository(
     private class Session(
         val client: PrinterClient,
         val scope: CoroutineScope,
+        val address: String,
     )
 
     private val appContext = context.applicationContext
@@ -72,6 +75,9 @@ class BluetoothPrinterRepository(
     private val _printState = MutableStateFlow<PrintState?>(null)
     override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
     private var printJob: Job? = null
+
+    /** When the last link was closed, in [SystemClock.elapsedRealtime] milliseconds. */
+    private var closedAt = 0L
 
     private val _printCopy = MutableStateFlow<CopyProgress?>(null)
     override val printCopy: StateFlow<CopyProgress?> = _printCopy.asStateFlow()
@@ -179,8 +185,27 @@ class BluetoothPrinterRepository(
 
     override suspend fun connect() {
         mutex.withLock {
-            closeSession()
-            openSession()
+            if (!reuseSession()) {
+                closeSession()
+                openSession()
+            }
+        }
+    }
+
+    /** True if the link to the default printer is up and answers; [mutex] must be held. */
+    private suspend fun reuseSession(): Boolean {
+        val current = _connection.value as? Connection.Connected
+        val live = session?.takeIf { it.address == printer.first()?.address && it.client.isConnected.value }
+        if (current == null || live == null) return false
+        return try {
+            _connection.value = Connection.Connected(current.snapshot.copy(status = live.client.status()))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
+        ) {
+            false
         }
     }
 
@@ -192,6 +217,8 @@ class BluetoothPrinterRepository(
             return
         }
         _connection.value = Connection.Connecting
+        // Reopened at once, the socket connects but the printer never answers.
+        delay(closedAt + REOPEN_GAP_MS - SystemClock.elapsedRealtime())
         val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         var client: PrinterClient? = null
         try {
@@ -200,7 +227,7 @@ class BluetoothPrinterRepository(
             client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = frameLog)
             client.connect()
             val snapshot = client.snapshot()
-            session = Session(client, sessionScope)
+            session = Session(client, sessionScope, saved.address)
             _connection.value = Connection.Connected(snapshot)
             watchLink(client, sessionScope)
             guardedStore {
@@ -336,6 +363,7 @@ class BluetoothPrinterRepository(
     ) = withContext(NonCancellable) {
         client?.close()
         sessionScope.cancel()
+        if (client != null) closedAt = SystemClock.elapsedRealtime()
     }
 
     private suspend fun guardedStore(block: suspend () -> Unit) = guardStoreWrite({ _storeCorrupt.value = true }, block)

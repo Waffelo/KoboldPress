@@ -32,6 +32,12 @@ import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
 class MainActivity : ComponentActivity() {
+    /** The printer takes one connection at a time, so it is given up when the app is left. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) (application as KoboldPressApp).container.printers.disconnect()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         receive(intent)

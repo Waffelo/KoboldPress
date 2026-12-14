@@ -72,7 +72,7 @@ fun EditorScreen(
         mutableStateOf(if (state.document.layers.isEmpty()) Sheet.Source else Sheet.None)
     }
     var adjusting by rememberSaveable { mutableStateOf(false) }
-    ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
+    ConnectWhileStarted(state.printer?.address, viewModel::onStart)
     KeepScreenOn(state.printing)
     BackHandler(enabled = state.crop != null || (adjusting && state.layer != null)) {
         if (state.crop != null) viewModel.cancelCrop() else adjusting = false

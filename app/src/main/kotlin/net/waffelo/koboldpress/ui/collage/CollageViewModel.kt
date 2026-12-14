@@ -77,10 +77,6 @@ class CollageViewModel(
         viewModelScope.launch { repo.connect() }
     }
 
-    fun onStop() {
-        repo.disconnect()
-    }
-
     fun add(uris: List<String>) = load(uris.take(Collage.MAX)) { collage, loaded -> collage.add(loaded) }
 
     fun replace(

@@ -110,7 +110,7 @@ fun CollageScreen(
             if (slot == ADD_PHOTOS) pickers.many(fromFiles) else pickers.one(slot, fromFiles)
         }
     }
-    ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
+    ConnectWhileStarted(state.printer?.address, viewModel::onStart)
     if (state.printer != null) KeepConnected(state.connection, state.printing, viewModel::onStart)
     KeepScreenOn(state.printing)
 

@@ -202,6 +202,18 @@ class PrinterViewModelTest {
         }
 
     @Test
+    fun `leaving the screen keeps the link`() =
+        runTest {
+            repo.connectResult = Connection.Connected(snapshot)
+            val vm = vm()
+            vm.onStart()
+            runCurrent()
+            vm.onHidden()
+            advanceTimeBy(30.seconds)
+            assertEquals(0, repo.disconnects)
+        }
+
+    @Test
     fun `onStop closes the link and onStart afterwards connects again`() =
         runTest {
             val vm = vm()

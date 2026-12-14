@@ -130,11 +130,6 @@ class EditorViewModel(
         viewModelScope.launch { repo.connect() }
     }
 
-    /** A running print keeps the link; it closes afterwards. */
-    fun onStop() {
-        repo.disconnect()
-    }
-
     /** Read from the repository: the combined state may not have caught up with a tap on Print yet. */
     private val locked: Boolean get() = repo.printState.value.isRunning()
 

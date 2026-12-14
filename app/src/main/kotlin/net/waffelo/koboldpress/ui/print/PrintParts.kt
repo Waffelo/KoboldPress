@@ -32,20 +32,21 @@ internal const val IMAGE_MIME = "image/*"
 private const val PERCENT = 100
 private const val RECONNECT_MS = 4_000L
 
-/** The printer link is open while a screen that prints is visible. */
+/**
+ * Asks for the printer link whenever a screen that prints comes into view. No screen closes it: during a
+ * change of screens the old one would cut the link the new one had just opened.
+ */
 @Composable
 internal fun ConnectWhileStarted(
     address: String?,
     onStart: () -> Unit,
-    onStop: () -> Unit,
 ) {
     LifecycleStartEffect(address) {
         if (address != null) onStart()
-        onStopOrDispose { if (address != null) onStop() }
+        onStopOrDispose {}
     }
 }
 
-/** The printer drops an idle link. While printing is on offer, this brings it back. */
 @Composable
 internal fun KeepConnected(
     connection: Connection,
