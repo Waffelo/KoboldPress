@@ -39,6 +39,7 @@ import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
 import net.waffelo.koboldpress.document.raster.ZinkProfile
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.isRunning
@@ -79,6 +80,7 @@ data class EditorUiState(
     val printer: SavedPrinter? = null,
     val connection: Connection = Connection.Disconnected,
     val print: PrintState? = null,
+    val copy: CopyProgress? = null,
 ) {
     val document: Document get() = draft ?: history.present
     val layer: ImageLayer? get() = selected?.let(document::layer)
@@ -105,8 +107,14 @@ class EditorViewModel(
     private var raw: Transform? = null
 
     val state: StateFlow<EditorUiState> =
-        combine(local, repo.printer, repo.connection, repo.printState) { own, printer, connection, print ->
-            own.copy(printer = printer, connection = connection, print = print)
+        combine(
+            local,
+            repo.printer,
+            repo.connection,
+            repo.printState,
+            repo.printCopy,
+        ) { own, printer, connection, print, copy ->
+            own.copy(printer = printer, connection = connection, print = print, copy = copy)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, local.value)
 
     init {
@@ -355,10 +363,10 @@ class EditorViewModel(
     }
 
     /** Sends the previewed page. The repository refuses a second job, so a double tap prints once. */
-    fun print() {
+    fun print(copies: Int = 1) {
         val page = local.value.preview ?: return
         if (local.value.busy || local.value.rendering || state.value.printer == null) return
-        repo.startPrint { JpegEncoder.encode(PrinterRaster.prepare(page)) }
+        repo.startPrint(copies) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
     }
 
     private companion object {

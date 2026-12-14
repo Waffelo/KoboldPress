@@ -191,4 +191,14 @@
     <string name="color_green">Grün</string>
     <string name="color_blue">Blau</string>
     <string name="color_pink">Rosa</string>
+    <string name="print_copies">Exemplare</string>
+    <string name="print_copy">Exemplar %1$d von %2$d</string>
+    <string name="export_png">Als PNG speichern</string>
+    <string name="export_jpeg">Als JPEG speichern</string>
+    <string name="export_share">Teilen</string>
+    <string name="export_failed">Das Bild konnte nicht exportiert werden.</string>
+    <plurals name="print_button_copies">
+        <item quantity="one">Drucken</item>
+        <item quantity="other">%d Exemplare drucken</item>
+    </plurals>
 </resources>

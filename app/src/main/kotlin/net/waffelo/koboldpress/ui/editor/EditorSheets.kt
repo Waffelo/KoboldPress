@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.ui.print.ExportButtons
+import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
 import kotlin.math.roundToInt
@@ -225,11 +227,9 @@ internal fun PrintSheet(
                 )
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
-            PrintProgress(state.print, state.connection)
-            Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
-                Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.print_button))
-            }
+            PrintProgress(state.print, state.connection, state.copy)
+            PrintButton(state.canPrint, viewModel::print)
+            ExportButtons(state.preview != null) { checkNotNull(state.preview) }
         }
     }
 }

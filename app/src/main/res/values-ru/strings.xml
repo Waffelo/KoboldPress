@@ -192,4 +192,16 @@
     <string name="color_green">Зелёный</string>
     <string name="color_blue">Синий</string>
     <string name="color_pink">Розовый</string>
+    <string name="print_copies">Копии</string>
+    <string name="print_copy">Копия %1$d из %2$d</string>
+    <string name="export_png">Сохранить PNG</string>
+    <string name="export_jpeg">Сохранить JPEG</string>
+    <string name="export_share">Поделиться</string>
+    <string name="export_failed">Не удалось экспортировать изображение.</string>
+    <plurals name="print_button_copies">
+        <item quantity="one">Печатать %d копию</item>
+        <item quantity="few">Печатать %d копии</item>
+        <item quantity="many">Печатать %d копий</item>
+        <item quantity="other">Печатать %d копии</item>
+    </plurals>
 </resources>

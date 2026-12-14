@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,9 @@ import net.waffelo.koboldpress.protocol.PrinterClient
 import net.waffelo.koboldpress.protocol.PrinterErrorException
 import net.waffelo.koboldpress.protocol.PrinterProtocolException
 import java.io.IOException
+
+private const val RECONNECT_TRIES = 3
+private const val RECONNECT_DELAY_MS = 3_000L
 
 /**
  * The real repository. A [PrinterClient] is single-use, so every connection gets a new transport, client
@@ -68,38 +72,58 @@ class BluetoothPrinterRepository(
     override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
     private var printJob: Job? = null
 
-    override fun startPrint(prepare: () -> ByteArray): Boolean {
+    private val _printCopy = MutableStateFlow<CopyProgress?>(null)
+    override val printCopy: StateFlow<CopyProgress?> = _printCopy.asStateFlow()
+
+    override fun startPrint(
+        copies: Int,
+        prepare: () -> ByteArray,
+    ): Boolean {
         if (printJob?.isActive == true) return false
         _printState.value = PrintState.Checking
         printJob =
             scope.launch {
                 val jpeg = prepare()
-                mutex.withLock { runPrint(jpeg) }
+                mutex.withLock {
+                    printCopies(copies, _printState, _printCopy) { first, emit -> runPrint(jpeg, first, emit) }
+                }
             }
         return true
     }
 
     override fun clearPrint() {
-        if (printJob?.isActive != true) _printState.value = null
+        if (printJob?.isActive == true) return
+        _printState.value = null
+        _printCopy.value = null
     }
 
-    private suspend fun runPrint(jpeg: ByteArray) {
+    private suspend fun runPrint(
+        jpeg: ByteArray,
+        first: Boolean,
+        emit: (PrintState) -> Unit,
+    ) {
         closeSession()
         openSession()
+        // Right after a print the printer may not answer yet. Nothing has been sent, so trying again is safe.
+        var retries = if (first) 0 else RECONNECT_TRIES
+        while (session == null && retries-- > 0) {
+            delay(RECONNECT_DELAY_MS)
+            openSession()
+        }
         val client = session?.client
         if (client == null) {
-            _printState.value = PrintState.Failed(PrintFailure.LinkLost, false)
+            emit(PrintState.Failed(PrintFailure.LinkLost, false))
             return
         }
         try {
-            client.print(jpeg).collect { _printState.value = it }
+            client.print(jpeg).collect(emit)
         } catch (e: CancellationException) {
             throw e
         } catch (
             // The state carries all the user needs; nothing may resend, so the sheet counts as used.
             @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
         ) {
-            _printState.value = PrintState.Failed(PrintFailure.LinkLost, true)
+            emit(PrintState.Failed(PrintFailure.LinkLost, true))
         }
         // The printer drops the link after a print anyway.
         closeSession()

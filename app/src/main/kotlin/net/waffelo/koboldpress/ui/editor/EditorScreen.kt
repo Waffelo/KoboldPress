@@ -104,7 +104,7 @@ fun EditorScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Page(state, viewModel, Modifier.weight(1f).fillMaxWidth())
-            if (sheet != Sheet.Print && state.printing) PrintProgress(state.print, state.connection)
+            if (sheet != Sheet.Print && state.printing) PrintProgress(state.print, state.connection, state.copy)
             val crop = state.crop
             val layer = state.layer
             if (crop != null) {

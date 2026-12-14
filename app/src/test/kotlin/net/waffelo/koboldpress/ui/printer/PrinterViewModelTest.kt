@@ -21,6 +21,7 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
 import net.waffelo.koboldpress.bluetooth.transport.PrinterUnreachableException
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.printer.PairOutcome
 import net.waffelo.koboldpress.printer.PrinterError
 import net.waffelo.koboldpress.printer.PrinterRepository
@@ -75,7 +76,14 @@ internal class FakeRepository : PrinterRepository {
     override val printState = MutableStateFlow<PrintState?>(null)
     var printed: List<ByteArray> = emptyList()
 
-    override fun startPrint(prepare: () -> ByteArray): Boolean {
+    override val printCopy = MutableStateFlow<CopyProgress?>(null)
+    var copies = 0
+
+    override fun startPrint(
+        copies: Int,
+        prepare: () -> ByteArray,
+    ): Boolean {
+        this.copies = copies
         if (printState.value == PrintState.Checking) return false
         printed = printed + prepare()
         printState.value = PrintState.Checking

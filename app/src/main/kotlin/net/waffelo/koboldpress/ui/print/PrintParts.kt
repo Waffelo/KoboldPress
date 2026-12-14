@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.CopyProgress
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.printer.paperLabelRes
@@ -86,8 +87,10 @@ internal fun PrinterLine(
 internal fun PrintProgress(
     print: PrintState?,
     connection: Connection,
+    copy: CopyProgress?,
 ) {
     val full = Modifier.fillMaxWidth()
+    if (copy != null && print != null) Text(stringResource(R.string.print_copy, copy.number, copy.total))
     when (print) {
         null -> {
             Unit

@@ -57,8 +57,10 @@ import net.waffelo.koboldpress.document.collage.layouts
 import net.waffelo.koboldpress.document.collage.slots
 import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
+import net.waffelo.koboldpress.ui.print.ExportButtons
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
 import net.waffelo.koboldpress.ui.print.KeepScreenOn
+import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
 
@@ -136,12 +138,10 @@ fun CollageScreen(
             ) { Text(stringResource(R.string.collage_edit)) }
             Options(state, viewModel)
             PrinterLine(state.printer, state.connection, onOpenPrinter)
-            PrintProgress(state.print, state.connection)
+            PrintProgress(state.print, state.connection, state.copy)
             if (!state.complete) Text(stringResource(R.string.collage_incomplete))
-            Button(onClick = viewModel::print, enabled = state.canPrint, modifier = Modifier.fillMaxWidth()) {
-                Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
-                Text(stringResource(R.string.print_button))
-            }
+            PrintButton(state.canPrint, viewModel::print)
+            ExportButtons(state.complete && !state.busy) { viewModel.page() }
         }
     }
 }
