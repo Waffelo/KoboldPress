@@ -119,6 +119,7 @@ internal fun PrintProgress(
     print: PrintState?,
     connection: Connection,
     copy: CopyProgress?,
+    onStop: () -> Unit,
 ) {
     val full = Modifier.fillMaxWidth()
     if (copy != null && print != null) Text(stringResource(R.string.print_copy, copy.number, copy.total))
@@ -157,6 +158,22 @@ internal fun PrintProgress(
             val color = MaterialTheme.colorScheme.error
             Text(stringResource(print.reason.messageRes(connection)), color = color)
             if (print.sheetMayBeUsed) Text(stringResource(R.string.print_sheet_maybe_used), color = color)
+        }
+    }
+    StopCopies(print, copy, onStop)
+}
+
+/** Offered while further copies are still to come. */
+@Composable
+private fun StopCopies(
+    print: PrintState?,
+    copy: CopyProgress?,
+    onStop: () -> Unit,
+) {
+    val running = print != null && print != PrintState.Done && print !is PrintState.Failed
+    if (running && copy != null && copy.number < copy.total) {
+        OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.print_stop))
         }
     }
 }

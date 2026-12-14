@@ -165,7 +165,7 @@ private fun ColumnScope.PrintSection(
 ) {
     PrinterLine(state.printer, state.connection, onOpenPrinter)
     PrintPicture(state, viewModel)
-    PrintProgress(state.print, state.connection, state.copy)
+    PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
     if (!state.complete) Text(stringResource(R.string.collage_incomplete))
     if (!state.printing) {
         PrintButton(

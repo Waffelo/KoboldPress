@@ -126,6 +126,8 @@ class CollageViewModel(
         repo.startPrint(copies) { JpegEncoder.encode(PrinterRaster.prepare(page(own))) }
     }
 
+    fun stopCopies() = repo.stopCopies()
+
     /** The page as it will print. Blocking. */
     fun page(own: CollageUiState = local.value): Raster {
         val page = photos.page(own.collage)

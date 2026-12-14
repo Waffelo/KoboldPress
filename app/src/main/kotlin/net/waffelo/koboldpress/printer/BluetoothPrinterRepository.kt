@@ -76,6 +76,9 @@ class BluetoothPrinterRepository(
     override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
     private var printJob: Job? = null
 
+    @Volatile
+    private var stopRequested = false
+
     /** When the last link was closed, in [SystemClock.elapsedRealtime] milliseconds. */
     private var closedAt = 0L
 
@@ -87,16 +90,25 @@ class BluetoothPrinterRepository(
         prepare: () -> ByteArray,
     ): Boolean {
         if (printJob?.isActive == true) return false
+        stopRequested = false
         _printState.value = PrintState.Preparing
         printJob =
             scope.launch {
                 val jpeg = prepare()
                 _printState.value = PrintState.Checking
                 mutex.withLock {
-                    printCopies(copies, _printState, _printCopy) { first, emit -> runPrint(jpeg, first, emit) }
+                    printCopies(copies, _printState, _printCopy, { stopRequested }) { first, emit ->
+                        runPrint(jpeg, first, emit)
+                    }
                 }
             }
         return true
+    }
+
+    override fun stopCopies() {
+        stopRequested = true
+        // The shown total drops to the current copy, which also takes the stop button away.
+        _printCopy.value = _printCopy.value?.let { it.copy(total = it.number) }
     }
 
     override fun clearPrint() {
@@ -114,10 +126,12 @@ class BluetoothPrinterRepository(
         openSession()
         // Right after a print the printer may not answer yet. Nothing has been sent, so trying again is safe.
         var retries = if (first) 0 else RECONNECT_TRIES
-        while (session == null && retries-- > 0) {
+        while (session == null && retries-- > 0 && !stopRequested) {
             delay(RECONNECT_DELAY_MS)
             openSession()
         }
+        // Stopped while reconnecting: nothing has been sent for this copy.
+        if (!first && stopRequested) return
         val client = session?.client
         if (client == null) {
             emit(PrintState.Failed(PrintFailure.LinkLost, false))

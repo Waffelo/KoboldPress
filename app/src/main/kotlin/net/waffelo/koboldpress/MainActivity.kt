@@ -26,6 +26,7 @@ import net.waffelo.koboldpress.ui.editor.handOff
 import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.home.PrinterChipState
 import net.waffelo.koboldpress.ui.label.LabelScreen
+import net.waffelo.koboldpress.ui.print.isRunning
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
@@ -53,8 +54,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as KoboldPressApp).container
         val printers = container.printers
-        // A recreated activity still carries the intent it was started with.
-        if (savedInstanceState == null) receive(intent)
+        // A recreated activity, or one reopened from Recents, still carries the intent it was started with.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) receive(intent)
         setContent {
             KoboldPressTheme {
                 val saved by printers.printer.collectAsStateWithLifecycle(initialValue = null)
@@ -70,7 +72,7 @@ class MainActivity : ComponentActivity() {
                     printContent = { onBack, onOpenPrinter ->
                         val editor = viewModel { application.editorViewModel(container) }
                         TakeShared(container, editor::add)
-                        EditorScreen(editor, onBack, onOpenPrinter)
+                        EditorScreen(editor, onBack, onOpenPrinter, sharePending = shared.isNotEmpty())
                     },
                     collageContent = { onBack, onOpenPrinter, onOpenEditor ->
                         val collage: CollageViewModel =
@@ -108,8 +110,11 @@ private fun TakeShared(
     add: (List<String>) -> Unit,
 ) {
     val shared by container.shared.collectAsStateWithLifecycle()
-    LaunchedEffect(shared) {
-        if (shared.isNotEmpty()) {
+    val print by container.printers.printState.collectAsStateWithLifecycle()
+    // Both screens refuse photos while printing, so they wait until the job ends.
+    val printing = print.isRunning()
+    LaunchedEffect(shared, printing) {
+        if (shared.isNotEmpty() && !printing) {
             add(shared)
             container.shared.value = emptyList()
         }

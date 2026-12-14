@@ -234,6 +234,7 @@
     <string name="print_animation">Hárok vychádzajúci z tlačiarne</string>
     <string name="print_preparing">Pripravuje sa obrázok…</string>
     <string name="print_again">Vytlačiť znova?</string>
+    <string name="print_stop">Zastaviť po tomto liste</string>
     <string name="label_text_style">Štýl textu</string>
     <string name="label_text_place">Umiestnenie textu</string>
     <string name="label_place_auto">Automaticky</string>

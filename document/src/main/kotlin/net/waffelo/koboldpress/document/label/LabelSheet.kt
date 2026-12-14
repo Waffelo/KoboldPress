@@ -24,6 +24,7 @@ private const val EDGE_MARGIN = 1.5f
 private const val MIN_MARGIN = 0.8f
 private const val MARGIN_SHARE = 0.1f
 private const val MAX_WRAP = 3
+private const val MAX_WRAPPED_WORDS = 20
 private const val MIN_LINE_MM = 2.5f
 private const val MIN_MODULE_MM = 0.4f
 private const val HALF = 0.5f
@@ -213,7 +214,8 @@ private class LabelBuilder(
 /** The text as typed and, if it is one line, every way to break it between words into up to three. */
 private fun breaks(text: String): List<String> {
     val words = text.split(' ').filter { it.isNotEmpty() }
-    if ('\n' in text) return listOf(text)
+    // Every break is measured, so a pasted paragraph is left as it is.
+    if ('\n' in text || words.size > MAX_WRAPPED_WORDS) return listOf(text)
 
     fun split(
         from: Int,

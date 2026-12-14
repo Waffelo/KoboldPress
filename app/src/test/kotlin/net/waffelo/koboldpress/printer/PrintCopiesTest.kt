@@ -34,4 +34,29 @@ class PrintCopiesTest {
             assertEquals(1, sent)
             assertEquals<PrintState?>(failed, state.value)
         }
+
+    @Test
+    fun `stopping lets the current sheet finish and prints no more`() =
+        runTest {
+            var sent = 0
+            var stop = false
+            printCopies(3, state, copy, { stop }) { _, emit ->
+                sent++
+                stop = true
+                emit(PrintState.Done)
+            }
+            assertEquals(1, sent)
+            assertEquals<PrintState?>(PrintState.Done, state.value)
+        }
+
+    @Test
+    fun `stopping between copies ends the job as done`() =
+        runTest {
+            var stop = false
+            printCopies(3, state, copy, { stop }) { _, emit ->
+                emit(PrintState.Done)
+                stop = true
+            }
+            assertEquals<PrintState?>(PrintState.Done, state.value)
+        }
 }

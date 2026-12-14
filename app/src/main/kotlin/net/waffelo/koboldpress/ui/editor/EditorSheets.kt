@@ -255,7 +255,7 @@ internal fun PrintSheet(
                 )
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
-            PrintProgress(state.print, state.connection, state.copy)
+            PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
             if (!state.printing) {
                 PrintButton(
                     state.canPrint,
@@ -264,7 +264,8 @@ internal fun PrintSheet(
                     viewModel::print,
                 )
             }
-            ExportButtons(state.preview != null) { checkNotNull(state.preview) }
+            // The preview is gone if the activity was recreated behind the file picker.
+            ExportButtons(state.preview != null) { state.preview ?: viewModel.exportPage() }
         }
     }
 }

@@ -31,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.TextAlignment
@@ -82,6 +85,9 @@ private val ALIGNMENTS =
         TextAlignment.Right to R.string.text_align_right,
     )
 
+private val StyleSaver =
+    Saver<TextStyle, String>(save = { Json.encodeToString(it) }, restore = { Json.decodeFromString<TextStyle>(it) })
+
 /** Words and look of one text layer. Done applies them as one undo step. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -96,7 +102,7 @@ internal fun TextSheet(
     /** False to change only the look, of texts written elsewhere. */
     editText: Boolean = true,
 ) {
-    var style by remember { mutableStateOf(initial) }
+    var style by rememberSaveable(stateSaver = StyleSaver) { mutableStateOf(initial) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

@@ -234,6 +234,7 @@
     <string name="print_animation">Лист выходит из принтера</string>
     <string name="print_preparing">Подготовка изображения…</string>
     <string name="print_again">Напечатать снова?</string>
+    <string name="print_stop">Остановить после этого листа</string>
     <string name="label_text_style">Стиль текста</string>
     <string name="label_text_place">Положение текста</string>
     <string name="label_place_auto">Автоматически</string>

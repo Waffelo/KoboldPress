@@ -40,9 +40,12 @@ class Fonts(
     fun import(uri: Uri): String? {
         val name = fileName(uri) ?: return null
         val target = File(directory.apply { mkdirs() }, name)
-        val usable = runCatching { copy(uri, target) }.isSuccess && load(target) != null
+        // A font of the same name stays untouched unless the new file turns out to be good.
+        val temp = File(context.cacheDir, "font-import")
+        val usable =
+            runCatching { copy(uri, temp) }.isSuccess && load(temp) != null && temp.renameTo(target)
+        temp.delete()
         cache.remove(IMPORTED + name)
-        if (!usable) target.delete()
         return (IMPORTED + name).takeIf { usable }
     }
 

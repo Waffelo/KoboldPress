@@ -11,11 +11,20 @@ internal suspend fun printCopies(
     copies: Int,
     state: MutableStateFlow<PrintState?>,
     copy: MutableStateFlow<CopyProgress?>,
+    stopped: () -> Boolean = { false },
     one: suspend (first: Boolean, emit: (PrintState) -> Unit) -> Unit,
 ) {
     for (number in 1..copies) {
         copy.value = CopyProgress(number, copies).takeIf { copies > 1 }
-        one(number == 1) { state.value = if (it == PrintState.Done && number < copies) PrintState.Checking else it }
+        one(number == 1) {
+            val more = number < copies && !stopped()
+            state.value = if (it == PrintState.Done && more) PrintState.Checking else it
+        }
         if (state.value is PrintState.Failed) return
+        if (stopped()) {
+            copy.value = null
+            state.value = PrintState.Done
+            return
+        }
     }
 }

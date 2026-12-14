@@ -83,6 +83,8 @@ internal class FakeRepository : PrinterRepository {
         saved.value = saved.value?.copy(sheetsLeft = sheets)
     }
 
+    override fun stopCopies() = Unit
+
     override fun startPrint(
         copies: Int,
         prepare: () -> ByteArray,

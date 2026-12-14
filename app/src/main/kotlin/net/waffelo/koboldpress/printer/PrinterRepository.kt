@@ -61,6 +61,9 @@ interface PrinterRepository {
         prepare: () -> ByteArray,
     ): Boolean
 
+    /** Lets the sheet in the printer finish and prints no further copies. */
+    fun stopCopies()
+
     /** Forgets the result of a finished job. */
     fun clearPrint()
 

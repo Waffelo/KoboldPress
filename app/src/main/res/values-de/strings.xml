@@ -231,6 +231,7 @@
     <string name="print_animation">Das Blatt kommt aus dem Drucker</string>
     <string name="print_preparing">Bild wird vorbereitet…</string>
     <string name="print_again">Erneut drucken?</string>
+    <string name="print_stop">Nach diesem Blatt stoppen</string>
     <string name="label_text_style">Textstil</string>
     <string name="label_text_place">Textposition</string>
     <string name="label_place_auto">Automatisch</string>

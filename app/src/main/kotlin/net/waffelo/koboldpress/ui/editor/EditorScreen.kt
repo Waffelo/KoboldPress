@@ -65,11 +65,13 @@ fun EditorScreen(
     onBack: () -> Unit,
     onOpenPrinter: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shared photos are about to arrive, so there is no need to ask for a source. */
+    sharePending: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Opens the photo source by itself on a blank page.
     var sheet by rememberSaveable {
-        mutableStateOf(if (state.document.layers.isEmpty()) Sheet.Source else Sheet.None)
+        mutableStateOf(if (state.document.layers.isEmpty() && !sharePending) Sheet.Source else Sheet.None)
     }
     var adjusting by rememberSaveable { mutableStateOf(false) }
     ConnectWhileStarted(state.printer?.address, viewModel::onStart)
@@ -108,7 +110,7 @@ fun EditorScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Page(state, viewModel, { sheet = Sheet.EditText }, Modifier.weight(1f).fillMaxWidth())
-            if (sheet != Sheet.Print && state.printing) PrintProgress(state.print, state.connection, state.copy)
+            if (sheet != Sheet.Print && state.printing) BackgroundPrint(state, viewModel)
             val crop = state.crop
             val layer = state.layer
             if (crop != null) {
@@ -266,4 +268,13 @@ private fun Sheets(
             PrintSheet(state, viewModel, onOpenPrinter, close)
         }
     }
+}
+
+/** A job that keeps running after its print sheet was closed. */
+@Composable
+private fun BackgroundPrint(
+    state: EditorUiState,
+    viewModel: EditorViewModel,
+) {
+    PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
 }

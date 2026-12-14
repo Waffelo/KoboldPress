@@ -7,6 +7,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -49,11 +50,15 @@ fun KoboldPressNavDisplay(
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
-    // The editor and the collage take the photos themselves.
-    if (sharePending && backStack.lastOrNull() != PrintRoute && backStack.lastOrNull() != CollageRoute) {
-        ShareSheet(onDropShare) { route ->
-            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-            backStack.add(route)
+    if (sharePending) {
+        // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
+        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute }
+        if (taker == null) {
+            ShareSheet(onDropShare) { backStack.add(it) }
+        } else if (taker != backStack.last()) {
+            LaunchedEffect(Unit) {
+                while (backStack.last() != taker) backStack.removeAt(backStack.lastIndex)
+            }
         }
     }
     NavDisplay(

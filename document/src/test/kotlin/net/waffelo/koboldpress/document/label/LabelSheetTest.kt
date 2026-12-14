@@ -97,4 +97,14 @@ class LabelSheetTest {
                     .style.text,
         )
     }
+
+    @Test
+    fun `a pasted paragraph is not tried in every wrapping`() {
+        var measured = 0
+        labelSheet(listOf(LabelContent(List(200) { "word" }.joinToString(" ")))) {
+            measured++
+            4f
+        }
+        assertTrue(measured < 10, "measured $measured times")
+    }
 }

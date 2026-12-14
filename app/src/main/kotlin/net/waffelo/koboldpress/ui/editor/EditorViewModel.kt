@@ -408,17 +408,26 @@ class EditorViewModel(
                 val page =
                     working.withLock {
                         withContext(worker) {
-                            runCatching {
-                                val drawn = photos.page(wanted.history.present)
-                                ensureActive()
-                                if (wanted.autoCorrect) ZinkProfile.Default.apply(drawn) else drawn
-                            }
+                            runCatching { draw(wanted.history.present, wanted.autoCorrect) }
                         }
                     }
                 ensureActive()
                 local.update { it.copy(preview = page.getOrNull(), rendering = false, loadFailed = page.isFailure) }
             }
     }
+
+    /** The page as it would print, drawn now. Blocking. */
+    fun exportPage(): Raster = local.value.let { draw(it.history.present, it.autoCorrect) }
+
+    private fun draw(
+        document: Document,
+        autoCorrect: Boolean,
+    ): Raster {
+        val drawn = photos.page(document)
+        return if (autoCorrect) ZinkProfile.Default.apply(drawn) else drawn
+    }
+
+    fun stopCopies() = repo.stopCopies()
 
     /** Sends the previewed page. The repository refuses a second job, so a double tap prints once. */
     fun print(copies: Int = 1) {
