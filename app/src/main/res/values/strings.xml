@@ -279,4 +279,9 @@
         <item quantity="one">%d sheet in the queue</item>
         <item quantity="other">%d sheets in the queue</item>
     </plurals>
+    <string name="notification_channel">Printing</string>
+    <string name="notification_stopped">Printing stopped</string>
+    <string name="notification_load_paper">Load paper, then resume.</string>
+    <string name="notification_check">Open the queue to retry.</string>
+    <string name="queue_added">Added to the queue</string>
 </resources>

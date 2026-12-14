@@ -281,4 +281,9 @@
         <item quantity="many">%d листов в очереди</item>
         <item quantity="other">%d листа в очереди</item>
     </plurals>
+    <string name="notification_channel">Печать</string>
+    <string name="notification_stopped">Печать остановлена</string>
+    <string name="notification_load_paper">Вставьте бумагу и продолжите.</string>
+    <string name="notification_check">Откройте очередь, чтобы повторить.</string>
+    <string name="queue_added">Добавлено в очередь</string>
 </resources>

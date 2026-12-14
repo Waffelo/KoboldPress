@@ -274,4 +274,9 @@
         <item quantity="one">%d Blatt in der Warteschlange</item>
         <item quantity="other">%d Blätter in der Warteschlange</item>
     </plurals>
+    <string name="notification_channel">Drucken</string>
+    <string name="notification_stopped">Druck angehalten</string>
+    <string name="notification_load_paper">Papier einlegen und fortsetzen.</string>
+    <string name="notification_check">Zum Wiederholen die Warteschlange öffnen.</string>
+    <string name="queue_added">Zur Warteschlange hinzugefügt</string>
 </resources>

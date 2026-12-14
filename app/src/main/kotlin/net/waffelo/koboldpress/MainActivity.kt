@@ -1,11 +1,15 @@
 package net.waffelo.koboldpress
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +22,7 @@ import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
+import net.waffelo.koboldpress.printer.PrintQueue
 import net.waffelo.koboldpress.ui.collage.CollageScreen
 import net.waffelo.koboldpress.ui.collage.CollageViewModel
 import net.waffelo.koboldpress.ui.editor.AndroidEditorPhotos
@@ -69,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 val index by container.queue.store.index.collectAsStateWithLifecycle()
+                AskForNotifications(container.queue)
                 KoboldPressNavDisplay(
                     homeState =
                         HomeUiState(
@@ -110,6 +116,17 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+}
+
+/** The progress notification needs a permission from Android 13; asked at the first print. */
+@Composable
+private fun AskForNotifications(queue: PrintQueue) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val ask = rememberLauncherForActivityResult(RequestPermission()) {}
+    val running by queue.running.collectAsStateWithLifecycle()
+    LaunchedEffect(running) {
+        if (running) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 

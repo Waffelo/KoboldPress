@@ -281,4 +281,9 @@
         <item quantity="many">%d listu ve frontě</item>
         <item quantity="other">%d listů ve frontě</item>
     </plurals>
+    <string name="notification_channel">Tisk</string>
+    <string name="notification_stopped">Tisk zastaven</string>
+    <string name="notification_load_paper">Vložte papír a pokračujte.</string>
+    <string name="notification_check">Otevřete frontu a zkuste to znovu.</string>
+    <string name="queue_added">Přidáno do fronty</string>
 </resources>

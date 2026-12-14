@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.graphics.scale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
@@ -68,7 +69,7 @@ internal fun uprightPage(file: File): Raster {
     val sheet = BitmapFactory.decodeFile(file.path) ?: throw IOException("Cannot read $file")
     val turn = Matrix().apply { postRotate(HALF_TURN) }
     val upright = Bitmap.createBitmap(sheet, CONTENT_LEFT, CONTENT_TOP, CONTENT_WIDTH, CONTENT_HEIGHT, turn, false)
-    val page = Bitmap.createScaledBitmap(upright, PrinterRaster.PAGE_WIDTH, PrinterRaster.PAGE_HEIGHT, true)
+    val page = upright.scale(PrinterRaster.PAGE_WIDTH, PrinterRaster.PAGE_HEIGHT)
     val pixels = IntArray(page.width * page.height)
     page.getPixels(pixels, 0, page.width, 0, 0, page.width, page.height)
     return Raster(page.width, page.height, pixels)

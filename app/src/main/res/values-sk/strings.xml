@@ -281,4 +281,9 @@
         <item quantity="many">%d listu v rade</item>
         <item quantity="other">%d listov v rade</item>
     </plurals>
+    <string name="notification_channel">Tlač</string>
+    <string name="notification_stopped">Tlač zastavená</string>
+    <string name="notification_load_paper">Vložte papier a pokračujte.</string>
+    <string name="notification_check">Otvorte rad a skúste to znova.</string>
+    <string name="queue_added">Pridané do radu</string>
 </resources>

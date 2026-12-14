@@ -60,6 +60,7 @@ internal fun PrintButton(
     onQueue: (copies: Int) -> Unit,
 ) {
     var copies by rememberSaveable { mutableIntStateOf(1) }
+    val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.print_copies))
         OutlinedButton(onClick = { copies-- }, enabled = copies > 1) { Text("−") }
@@ -95,6 +96,7 @@ internal fun PrintButton(
             SplitButtonDefaults.TrailingButton(
                 onClick = {
                     onQueue(copies)
+                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
                     copies = 1
                 },
                 enabled = canQueue,
