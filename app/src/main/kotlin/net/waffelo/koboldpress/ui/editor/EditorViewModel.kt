@@ -166,13 +166,42 @@ class EditorViewModel(
         }
     }
 
+    /**
+     * [document] with the text layer [id] restyled, or with a new text when [id] is null. A restyled
+     * text keeps its line height, so that more words make the box wider, not the letters smaller.
+     */
+    fun withText(
+        document: Document,
+        id: Int?,
+        style: TextStyle,
+    ): Document {
+        val layer = id?.let(document::layer) as? TextLayer
+        return when {
+            style.text.isBlank() || style == layer?.style -> {
+                document
+            }
+
+            id == null -> {
+                val aspect = photos.textAspect(style)
+                val natural = LINE_MM * style.lines
+                val height = natural * minOf(1f, PAGE_WIDTH * MAX_TEXT_SHARE / (natural * aspect))
+                document.addText(style, height * aspect, height)
+            }
+
+            layer == null -> {
+                document
+            }
+
+            else -> {
+                val height = layer.transform.height / layer.style.lines * style.lines
+                document.setText(id, style, height * photos.textAspect(style), height)
+            }
+        }
+    }
+
     fun addText(style: TextStyle) {
         if (style.text.isBlank() || locked) return
-        val aspect = photos.textAspect(style)
-        var height = LINE_MM * style.lines
-        val shrink = minOf(1f, PAGE_WIDTH * MAX_TEXT_SHARE / (height * aspect))
-        height *= shrink
-        edit { it.addText(style, height * aspect, height) }
+        edit { withText(it, null, style) }
         local.update {
             it.copy(
                 selected =
@@ -183,17 +212,12 @@ class EditorViewModel(
         }
     }
 
-    /** Keeps the line height the text had, so that more words make the box wider, not the letters smaller. */
     fun setText(
         id: Int,
         style: TextStyle,
     ) {
-        val layer =
-            local.value.history.present
-                .layer(id) as? TextLayer ?: return
-        if (style.text.isBlank() || style == layer.style) return
-        val height = layer.transform.height / layer.style.lines * style.lines
-        edit { it.setText(id, style, height * photos.textAspect(style), height) }
+        val present = local.value.history.present
+        if (withText(present, id, style) != present) edit { withText(it, id, style) }
     }
 
     private val TextStyle.lines: Int get() = text.count { it == '\n' } + 1

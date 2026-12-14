@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,9 +39,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.TextAlignment
 import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.render.Fonts
+import net.waffelo.koboldpress.ui.components.PagePreview
 
 private val BUNDLED =
     listOf(
@@ -64,6 +67,8 @@ private val BUNDLED =
         "RuslanDisplay" to "Ruslan Display",
     )
 
+private val PREVIEW_HEIGHT = 240.dp
+
 private val ALIGNMENTS =
     listOf(
         TextAlignment.Left to R.string.text_align_left,
@@ -77,6 +82,8 @@ private val ALIGNMENTS =
 internal fun TextSheet(
     initial: TextStyle,
     photos: EditorPhotos,
+    /** The page as it would look with a style. */
+    preview: (TextStyle) -> Document,
     onDone: (TextStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -85,6 +92,14 @@ internal fun TextSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        // Above the scrolling part, so that it stays in sight while colours are picked.
+        val page = remember(style) { preview(style) }
+        PagePreview(
+            page,
+            photos::typeface,
+            photos::bitmap,
+            Modifier.height(PREVIEW_HEIGHT).align(Alignment.CenterHorizontally),
+        )
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

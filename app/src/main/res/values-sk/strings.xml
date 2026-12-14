@@ -235,4 +235,6 @@
     <string name="text_bold">Tučné</string>
     <string name="text_italic">Kurzíva</string>
     <string name="print_animation">Hárok vychádzajúci z tlačiarne</string>
+    <string name="print_preparing">Pripravuje sa obrázok…</string>
+    <string name="print_again">Vytlačiť znova?</string>
 </resources>

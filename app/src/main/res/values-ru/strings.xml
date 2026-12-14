@@ -235,4 +235,6 @@
     <string name="text_bold">Жирный</string>
     <string name="text_italic">Курсив</string>
     <string name="print_animation">Лист выходит из принтера</string>
+    <string name="print_preparing">Подготовка изображения…</string>
+    <string name="print_again">Напечатать снова?</string>
 </resources>

@@ -126,6 +126,11 @@ internal fun PrintProgress(
             Unit
         }
 
+        PrintState.Preparing -> {
+            LinearWavyProgressIndicator(full)
+            Text(stringResource(R.string.print_preparing))
+        }
+
         PrintState.Checking -> {
             LinearWavyProgressIndicator(full)
             Text(stringResource(R.string.print_checking))

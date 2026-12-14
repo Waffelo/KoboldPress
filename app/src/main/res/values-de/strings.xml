@@ -232,4 +232,6 @@
     <string name="text_bold">Fett</string>
     <string name="text_italic">Kursiv</string>
     <string name="print_animation">Das Blatt kommt aus dem Drucker</string>
+    <string name="print_preparing">Bild wird vorbereitet…</string>
+    <string name="print_again">Erneut drucken?</string>
 </resources>

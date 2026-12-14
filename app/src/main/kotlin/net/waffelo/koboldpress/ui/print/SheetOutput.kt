@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,8 @@ private const val NAME = "koboldpress"
 @Composable
 internal fun PrintButton(
     enabled: Boolean,
+    /** The same sheet has just printed. */
+    again: Boolean,
     onPrint: (copies: Int) -> Unit,
 ) {
     var copies by rememberSaveable { mutableIntStateOf(1) }
@@ -64,7 +67,11 @@ internal fun PrintButton(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
-        Text(pluralStringResource(R.plurals.print_button_copies, copies, copies))
+        if (again && copies == 1) {
+            Text(stringResource(R.string.print_again), fontWeight = FontWeight.Bold)
+        } else {
+            Text(pluralStringResource(R.plurals.print_button_copies, copies, copies))
+        }
     }
 }
 

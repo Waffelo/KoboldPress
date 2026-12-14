@@ -80,10 +80,11 @@ class BluetoothPrinterRepository(
         prepare: () -> ByteArray,
     ): Boolean {
         if (printJob?.isActive == true) return false
-        _printState.value = PrintState.Checking
+        _printState.value = PrintState.Preparing
         printJob =
             scope.launch {
                 val jpeg = prepare()
+                _printState.value = PrintState.Checking
                 mutex.withLock {
                     printCopies(copies, _printState, _printCopy) { first, emit -> runPrint(jpeg, first, emit) }
                 }

@@ -230,12 +230,16 @@ private fun Sheets(
         }
 
         Sheet.Text -> {
-            TextSheet(TextStyle(), viewModel.photos, viewModel::addText, close)
+            val preview = { style: TextStyle -> viewModel.withText(state.history.present, null, style) }
+            TextSheet(TextStyle(), viewModel.photos, preview, viewModel::addText, close)
         }
 
         Sheet.EditText -> {
             val layer = state.layer as? TextLayer
-            if (layer != null) TextSheet(layer.style, viewModel.photos, { viewModel.setText(layer.id, it) }, close)
+            if (layer != null) {
+                val preview = { style: TextStyle -> viewModel.withText(state.history.present, layer.id, style) }
+                TextSheet(layer.style, viewModel.photos, preview, { viewModel.setText(layer.id, it) }, close)
+            }
         }
 
         Sheet.Layers -> {

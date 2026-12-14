@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,9 +43,11 @@ import net.waffelo.koboldpress.document.label.labelSheet
 import net.waffelo.koboldpress.document.label.wifiPayload
 import net.waffelo.koboldpress.render.Fonts
 import net.waffelo.koboldpress.render.textAspect
+import net.waffelo.koboldpress.ui.components.PagePreview
 import net.waffelo.koboldpress.ui.editor.HandOff
 
 private const val MAX_LINES = 3
+private val PREVIEW_HEIGHT = 220.dp
 
 private enum class Code { None, Qr, Barcode, Wifi }
 
@@ -100,29 +103,39 @@ fun LabelScreen(
             )
         },
     ) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Sheet(count, copies, { count = it }, { copies = it })
-            repeat(if (copies) 1 else count) { index ->
-                if (!copies && count > 1) {
-                    Text(stringResource(R.string.label_number, index + 1), style = MaterialTheme.typography.titleSmall)
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            // The preview stays in sight while the fields scroll.
+            val drawn = remember(sheet) { labelHandOff(sheet) }
+            PagePreview(
+                drawn.document,
+                fonts::typeface,
+                drawn.bitmaps::getValue,
+                Modifier.height(PREVIEW_HEIGHT).align(Alignment.CenterHorizontally),
+                smooth = true,
+            )
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Sheet(count, copies, { count = it }, { copies = it })
+                repeat(if (copies) 1 else count) { index ->
+                    if (!copies && count > 1) {
+                        Text(
+                            stringResource(R.string.label_number, index + 1),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                    Fields(forms[index]) { changed -> forms = forms.toMutableList().also { it[index] = changed } }
                 }
-                Fields(forms[index]) { changed -> forms = forms.toMutableList().also { it[index] = changed } }
+                if (sheet.smallText) Warning(R.string.label_small_text)
+                if (sheet.smallCode) Warning(R.string.label_small_code)
+                if (sheet.badCode) Warning(R.string.label_bad_code)
+                Button(
+                    onClick = { onCreate(drawn) },
+                    enabled = !sheet.badCode && labels.any { it.text.isNotBlank() || it.code.isNotEmpty() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.label_create)) }
             }
-            if (sheet.smallText) Warning(R.string.label_small_text)
-            if (sheet.smallCode) Warning(R.string.label_small_code)
-            if (sheet.badCode) Warning(R.string.label_bad_code)
-            Button(
-                onClick = { onCreate(labelHandOff(sheet)) },
-                enabled = !sheet.badCode && labels.any { it.text.isNotBlank() || it.code.isNotEmpty() },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.label_create)) }
         }
     }
 }
