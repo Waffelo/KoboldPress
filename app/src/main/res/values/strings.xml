@@ -220,4 +220,18 @@
     <string name="text_align_left">Left</string>
     <string name="text_align_center">Center</string>
     <string name="text_align_right">Right</string>
+    <string name="label_per_sheet">Labels per sheet</string>
+    <string name="label_copies">Same on every label</string>
+    <string name="label_number">Label %1$d</string>
+    <string name="label_code_none">No code</string>
+    <string name="label_code_qr">QR code</string>
+    <string name="label_code_barcode">Barcode</string>
+    <string name="label_code_wifi">Wi-Fi</string>
+    <string name="label_code_value">Text or link for the code</string>
+    <string name="label_wifi_name">Network name</string>
+    <string name="label_wifi_password">Password</string>
+    <string name="label_small_text">The text may be too small to read.</string>
+    <string name="label_small_code">The code may be too small to scan.</string>
+    <string name="label_bad_code">A barcode cannot hold these characters.</string>
+    <string name="label_create">Create label sheet</string>
 </resources>

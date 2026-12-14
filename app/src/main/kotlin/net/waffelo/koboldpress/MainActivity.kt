@@ -25,6 +25,7 @@ import net.waffelo.koboldpress.ui.editor.EditorViewModel
 import net.waffelo.koboldpress.ui.editor.handOff
 import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.home.PrinterChipState
+import net.waffelo.koboldpress.ui.label.LabelScreen
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
@@ -79,6 +80,12 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     },
+                    labelContent = { onBack, onOpenEditor ->
+                        LabelScreen(onBack) {
+                            container.handOff = it
+                            onOpenEditor()
+                        }
+                    },
                     printerContent = { onBack ->
                         PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
                     },
@@ -110,6 +117,7 @@ private fun Context.editorViewModel(container: AppContainer): EditorViewModel {
         container.printers,
         AndroidEditorPhotos(applicationContext, handOff?.bitmaps.orEmpty()),
         initial = handOff?.document ?: Document(),
+        autoCorrect = handOff?.autoCorrect ?: true,
     )
 }
 

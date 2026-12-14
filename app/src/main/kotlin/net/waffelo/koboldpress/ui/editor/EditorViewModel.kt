@@ -99,8 +99,9 @@ class EditorViewModel(
     val photos: EditorPhotos,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
     initial: Document = Document(),
+    autoCorrect: Boolean = true,
 ) : ViewModel() {
-    private val local = MutableStateFlow(EditorUiState(history = History(initial)))
+    private val local = MutableStateFlow(EditorUiState(history = History(initial), autoCorrect = autoCorrect))
     private var renderJob: Job? = null
 
     /** One render or load at a time: they are memory hungry and cannot be cancelled halfway. */

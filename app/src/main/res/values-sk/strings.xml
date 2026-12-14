@@ -218,4 +218,18 @@
     <string name="text_align_left">Vľavo</string>
     <string name="text_align_center">Na stred</string>
     <string name="text_align_right">Vpravo</string>
+    <string name="label_per_sheet">Štítkov na hárok</string>
+    <string name="label_copies">Rovnaké na všetkých štítkoch</string>
+    <string name="label_number">Štítok %1$d</string>
+    <string name="label_code_none">Bez kódu</string>
+    <string name="label_code_qr">QR kód</string>
+    <string name="label_code_barcode">Čiarový kód</string>
+    <string name="label_code_wifi">Wi-Fi</string>
+    <string name="label_code_value">Text alebo odkaz do kódu</string>
+    <string name="label_wifi_name">Názov siete</string>
+    <string name="label_wifi_password">Heslo</string>
+    <string name="label_small_text">Text môže byť na čítanie príliš malý.</string>
+    <string name="label_small_code">Kód môže byť na skenovanie príliš malý.</string>
+    <string name="label_bad_code">Čiarový kód tieto znaky nepodporuje.</string>
+    <string name="label_create">Vytvoriť hárok štítkov</string>
 </resources>

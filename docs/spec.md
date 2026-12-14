@@ -335,7 +335,7 @@ Each milestone ends with a working, installable build.
 | M1 | Protocol + status | `protocol` module with unit tests (golden frames captured from the Python tool); app pairs, connects and shows battery, paper and firmware. **No paper used** |
 | M2 | First print | Pick one photo → Fill/Fit → print. Compare the output with m4mmon's tool and the emulator first, then print one real sheet and log the STATUS timings. Add a debug-only fake printer transport that plays back recorded timings |
 | M3 | Editor core | Document model, layers, move/resize/rotate/crop, undo/redo, snap guides, adjust sliders |
-| M4 | Import | Photo picker, file picker, share target, paste, SVG and PDF import |
+| M4 | Import | Photo picker, file picker, share target (paste, SVG and PDF import: not scheduled) |
 | M5 | Collage | Templates, slots, swap, detach to freeform, add/remove photos |
 | M6 | Text | Bundled and imported fonts, outline, shadow, color, alignment |
 | M7 | Round stickers | Two-circle layout, curved text, calibration sheet and offsets |
