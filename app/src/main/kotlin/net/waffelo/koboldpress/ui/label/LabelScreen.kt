@@ -2,11 +2,16 @@ package net.waffelo.koboldpress.ui.label
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +57,7 @@ import net.waffelo.koboldpress.ui.editor.TextSheet
 
 private const val MAX_LINES = 3
 private val PREVIEW_HEIGHT = 220.dp
+private val TYPING_HEIGHT = 110.dp
 
 private enum class Code { None, Value, Wifi }
 
@@ -98,7 +104,7 @@ private val FormsSaver =
     )
 
 /** Fills in a label sheet; [onCreate] takes it to the editor. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LabelScreen(
     onBack: () -> Unit,
@@ -119,18 +125,15 @@ fun LabelScreen(
     val sheet = remember(labels, look) { sheetWith(look) }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.feature_label_maker_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
-                    }
-                },
-            )
-        },
+        topBar = { LabelTopBar(onBack) },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(
+            Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .fillMaxSize(),
+        ) {
             // The preview stays in sight while the fields scroll.
             val drawn = remember(sheet) { labelHandOff(sheet) }
             if (styling) {
@@ -141,11 +144,18 @@ fun LabelScreen(
                 drawn.document,
                 fonts::typeface,
                 drawn.bitmaps::getValue,
-                Modifier.height(PREVIEW_HEIGHT).align(Alignment.CenterHorizontally),
+                Modifier
+                    .height(
+                        if (WindowInsets.isImeVisible) TYPING_HEIGHT else PREVIEW_HEIGHT,
+                    ).align(Alignment.CenterHorizontally),
                 smooth = true,
             )
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Sheet(count, copies, { count = it }, { copies = it })
@@ -154,14 +164,27 @@ fun LabelScreen(
                 if (sheet.smallText) Warning(R.string.label_small_text)
                 if (sheet.smallCode) Warning(R.string.label_small_code)
                 if (sheet.badCode) Warning(R.string.label_bad_code)
-                Button(
-                    onClick = { onCreate(drawn) },
-                    enabled = !sheet.badCode && labels.any { it.text.isNotBlank() || it.code.isNotEmpty() },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.label_create)) }
             }
+            Button(
+                onClick = { onCreate(drawn) },
+                enabled = !sheet.badCode && labels.any { it.text.isNotBlank() || it.code.isNotEmpty() },
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+            ) { Text(stringResource(R.string.label_create)) }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LabelTopBar(onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.feature_label_maker_title)) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
+            }
+        },
+    )
 }
 
 /** The look of the text on every label, without the words. */

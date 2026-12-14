@@ -6,10 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,6 +73,7 @@ private val BUNDLED =
     )
 
 private val PREVIEW_HEIGHT = 240.dp
+private val TYPING_HEIGHT = 120.dp
 
 private val ALIGNMENTS =
     listOf(
@@ -79,7 +83,7 @@ private val ALIGNMENTS =
     )
 
 /** Words and look of one text layer. Done applies them as one undo step. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun TextSheet(
     initial: TextStyle,
@@ -103,25 +107,21 @@ internal fun TextSheet(
             page,
             typefaceOf,
             bitmapOf,
-            Modifier.height(PREVIEW_HEIGHT).align(Alignment.CenterHorizontally),
+            Modifier
+                .height(
+                    if (WindowInsets.isImeVisible) TYPING_HEIGHT else PREVIEW_HEIGHT,
+                ).align(Alignment.CenterHorizontally),
             smooth = !editText,
         )
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (editText) {
-                OutlinedTextField(
-                    value = style.text,
-                    onValueChange = { style = style.copy(text = it) },
-                    label = { Text(stringResource(R.string.text_label)) },
-                    textStyle =
-                        MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = remember(style.font) { FontFamily(typefaceOf(style.font)) },
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            if (editText) TextInput(style, typefaceOf) { style = it }
             FontChoice(style.font, typefaceOf) { style = style.copy(font = it) }
             Text(stringResource(R.string.text_color))
             ColorRow(style.color) { style = style.copy(color = it) }
@@ -139,16 +139,35 @@ internal fun TextSheet(
                 Switch(checked = style.shadow, onCheckedChange = { style = style.copy(shadow = it) })
             }
             Weight(style) { style = it }
-            Button(
-                onClick = {
-                    onDone(style)
-                    onDismiss()
-                },
-                enabled = !editText || style.text.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.editor_done)) }
         }
+        Button(
+            onClick = {
+                onDone(style)
+                onDismiss()
+            },
+            enabled = !editText || style.text.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+        ) { Text(stringResource(R.string.editor_done)) }
     }
+}
+
+/** The words, typed in the chosen font. */
+@Composable
+private fun TextInput(
+    style: TextStyle,
+    typefaceOf: (String) -> Typeface,
+    onChange: (TextStyle) -> Unit,
+) {
+    OutlinedTextField(
+        value = style.text,
+        onValueChange = { onChange(style.copy(text = it)) },
+        label = { Text(stringResource(R.string.text_label)) },
+        textStyle =
+            MaterialTheme.typography.titleLarge.copy(
+                fontFamily = remember(style.font) { FontFamily(typefaceOf(style.font)) },
+            ),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** Bold, italic and alignment. */
