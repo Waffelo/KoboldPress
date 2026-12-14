@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.withTranslation
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
 import net.waffelo.koboldpress.document.editor.PAGE_HEIGHT
@@ -76,11 +77,10 @@ internal fun EditorCanvas(
             val pageSize = Size(PAGE_WIDTH * frame.scale, PAGE_HEIGHT * frame.scale)
             drawIntoCanvas {
                 val canvas = it.nativeCanvas
-                canvas.save()
-                canvas.translate(frame.origin.x, frame.origin.y)
-                canvas.clipRect(0f, 0f, pageSize.width, pageSize.height)
-                drawDocument(canvas, latest.document, frame.scale, bitmapOf = viewModel.photos::bitmap)
-                canvas.restore()
+                canvas.withTranslation(frame.origin.x, frame.origin.y) {
+                    clipRect(0f, 0f, pageSize.width, pageSize.height)
+                    drawDocument(this, latest.document, frame.scale, bitmapOf = viewModel.photos::bitmap)
+                }
             }
             drawSafeArea(frame)
             drawGuides(state, frame, guide)
