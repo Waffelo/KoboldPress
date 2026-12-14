@@ -257,4 +257,26 @@
         <item quantity="one">%d sheet left</item>
         <item quantity="other">%d sheets left</item>
     </plurals>
+    <string name="queue_title">Print queue</string>
+    <string name="queue_start">Start printing</string>
+    <string name="queue_pause">Pause after this sheet</string>
+    <string name="queue_empty">The queue is empty.</string>
+    <string name="queue_waiting">Waiting</string>
+    <string name="queue_failed">Failed. A sheet may be used.</string>
+    <string name="queue_retry">Retry</string>
+    <string name="queue_remove">Remove</string>
+    <string name="queue_add">Add to queue</string>
+    <string name="history_empty">No prints yet.</string>
+    <string name="history_reprint">Print again</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_options">Options</string>
+    <string name="history_keep_last">Keep the last %d</string>
+    <string name="history_keep_all">Keep everything</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_confirm">Delete every sheet in the history?</string>
+    <string name="history_cancel">Cancel</string>
+    <plurals name="queue_waiting_count">
+        <item quantity="one">%d sheet in the queue</item>
+        <item quantity="other">%d sheets in the queue</item>
+    </plurals>
 </resources>

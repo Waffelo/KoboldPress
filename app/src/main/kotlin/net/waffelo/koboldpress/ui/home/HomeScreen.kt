@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +58,8 @@ import net.waffelo.koboldpress.navigation.Feature
 @Immutable
 data class HomeUiState(
     val printer: PrinterChipState = PrinterChipState.NoPrinter,
+    /** Sheets waiting in the queue. */
+    val queued: Int = 0,
 )
 
 /** What the user can do on the home screen. */
@@ -65,6 +69,8 @@ sealed interface HomeAction {
     ) : HomeAction
 
     data object OpenPrinter : HomeAction
+
+    data object OpenQueue : HomeAction
 }
 
 private val ContentMaxWidth = 1040.dp
@@ -139,7 +145,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                     verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 ) {
-                    homeContent(columns, onAction)
+                    homeContent(columns, state.queued, onAction)
                 }
             }
         }
@@ -188,8 +194,16 @@ private fun HomeTopBar(
 
 private fun LazyGridScope.homeContent(
     columns: Int,
+    queued: Int,
     onAction: (HomeAction) -> Unit,
 ) {
+    if (queued > 0) {
+        item(key = "queue", span = { GridItemSpan(maxLineSpan) }) {
+            FilledTonalButton(onClick = { onAction(HomeAction.OpenQueue) }, modifier = Modifier.fillMaxWidth()) {
+                Text(pluralStringResource(R.plurals.queue_waiting_count, queued, queued))
+            }
+        }
+    }
     sectionHeader(R.string.home_section_create)
     itemsIndexed(Feature.modes, key = { _, feature -> feature.name }) { index, feature ->
         ModeCard(

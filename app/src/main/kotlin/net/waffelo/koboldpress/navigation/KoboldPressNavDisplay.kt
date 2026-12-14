@@ -34,6 +34,8 @@ import net.waffelo.koboldpress.ui.home.HomeUiState
  * @param printContent the editor.
  * @param collageContent the collage screen.
  * @param labelContent the label form.
+ * @param queueContent the print queue.
+ * @param historyContent the printed sheets.
  * @param sharePending photos from another app are waiting; asks where to put them.
  * @param onDropShare the user declined.
  */
@@ -44,6 +46,8 @@ fun KoboldPressNavDisplay(
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     labelContent: @Composable (onBack: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
+    queueContent: @Composable (onBack: () -> Unit) -> Unit,
+    historyContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     sharePending: Boolean = false,
     onDropShare: () -> Unit = {},
@@ -91,6 +95,8 @@ fun KoboldPressNavDisplay(
                         if (backStack.lastOrNull() == LabelRoute) backStack.add(PrintRoute)
                     }
                 }
+                entry<QueueRoute> { queueContent(goBack) }
+                entry<HistoryRoute> { historyContent(goBack) }
                 entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
             },
     )
@@ -125,9 +131,14 @@ private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
                     Feature.Print -> PrintRoute
                     Feature.Collage -> CollageRoute
                     Feature.LabelMaker -> LabelRoute
+                    Feature.History -> HistoryRoute
                     else -> ComingSoonRoute(action.feature)
                 },
             )
+        }
+
+        HomeAction.OpenQueue -> {
+            add(QueueRoute)
         }
 
         HomeAction.OpenPrinter -> {

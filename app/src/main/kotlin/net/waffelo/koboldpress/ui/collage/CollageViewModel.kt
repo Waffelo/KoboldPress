@@ -126,6 +126,12 @@ class CollageViewModel(
         repo.startPrint(copies, "Collage") { JpegEncoder.encode(PrinterRaster.prepare(page(own))) }
     }
 
+    fun addToQueue(copies: Int) {
+        val own = local.value
+        if (own.busy || !own.complete) return
+        repo.addToQueue(copies, "Collage") { JpegEncoder.encode(PrinterRaster.prepare(page(own))) }
+    }
+
     fun stopCopies() = repo.stopCopies()
 
     /** The page as it will print. Blocking. */

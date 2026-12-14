@@ -257,4 +257,28 @@
         <item quantity="many">Zostáva %d hárka</item>
         <item quantity="other">Zostáva %d hárkov</item>
     </plurals>
+    <string name="queue_title">Tlačový rad</string>
+    <string name="queue_start">Spustiť tlač</string>
+    <string name="queue_pause">Pozastaviť po tomto liste</string>
+    <string name="queue_empty">Rad je prázdny.</string>
+    <string name="queue_waiting">Čaká</string>
+    <string name="queue_failed">Zlyhalo. List sa mohol spotrebovať.</string>
+    <string name="queue_retry">Skúsiť znova</string>
+    <string name="queue_remove">Odstrániť</string>
+    <string name="queue_add">Pridať do radu</string>
+    <string name="history_empty">Zatiaľ žiadne výtlačky.</string>
+    <string name="history_reprint">Vytlačiť znova</string>
+    <string name="history_delete">Vymazať</string>
+    <string name="history_options">Možnosti</string>
+    <string name="history_keep_last">Ponechať posledných %d</string>
+    <string name="history_keep_all">Ponechať všetko</string>
+    <string name="history_clear">Vymazať históriu</string>
+    <string name="history_clear_confirm">Vymazať všetky listy v histórii?</string>
+    <string name="history_cancel">Zrušiť</string>
+    <plurals name="queue_waiting_count">
+        <item quantity="one">%d list v rade</item>
+        <item quantity="few">%d listy v rade</item>
+        <item quantity="many">%d listu v rade</item>
+        <item quantity="other">%d listov v rade</item>
+    </plurals>
 </resources>

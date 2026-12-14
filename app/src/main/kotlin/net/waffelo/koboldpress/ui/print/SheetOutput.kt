@@ -10,12 +10,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ private const val JPEG_QUALITY = 95
 private const val NAME = "koboldpress"
 
 /** Print with a number of copies. The count goes back to one after each print: a copy costs a sheet. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PrintButton(
     enabled: Boolean,
@@ -53,6 +55,9 @@ internal fun PrintButton(
     /** Sheets left in the pack, or null if not counted. */
     sheetsLeft: Int?,
     onPrint: (copies: Int) -> Unit,
+    /** The sheet can be queued, even while another one prints. */
+    canQueue: Boolean,
+    onQueue: (copies: Int) -> Unit,
 ) {
     var copies by rememberSaveable { mutableIntStateOf(1) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -69,21 +74,35 @@ internal fun PrintButton(
             color = if (short) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Button(
-        onClick = {
-            onPrint(copies)
-            copies = 1
+    SplitButtonLayout(
+        leadingButton = {
+            SplitButtonDefaults.LeadingButton(
+                onClick = {
+                    onPrint(copies)
+                    copies = 1
+                },
+                enabled = enabled,
+            ) {
+                Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
+                if (again && copies == 1) {
+                    Text(stringResource(R.string.print_again), fontWeight = FontWeight.Bold)
+                } else {
+                    Text(pluralStringResource(R.plurals.print_button_copies, copies, copies))
+                }
+            }
         },
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Icon(painterResource(R.drawable.ic_print), null, Modifier.padding(end = 8.dp))
-        if (again && copies == 1) {
-            Text(stringResource(R.string.print_again), fontWeight = FontWeight.Bold)
-        } else {
-            Text(pluralStringResource(R.plurals.print_button_copies, copies, copies))
-        }
-    }
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                onClick = {
+                    onQueue(copies)
+                    copies = 1
+                },
+                enabled = canQueue,
+            ) {
+                Icon(painterResource(R.drawable.ic_add), stringResource(R.string.queue_add))
+            }
+        },
+    )
 }
 
 /** Saves or shares the sheet as it would print. [page] may block. */

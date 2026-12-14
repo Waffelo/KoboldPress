@@ -257,4 +257,28 @@
         <item quantity="many">Осталось %d листов</item>
         <item quantity="other">Осталось %d листа</item>
     </plurals>
+    <string name="queue_title">Очередь печати</string>
+    <string name="queue_start">Начать печать</string>
+    <string name="queue_pause">Пауза после этого листа</string>
+    <string name="queue_empty">Очередь пуста.</string>
+    <string name="queue_waiting">Ожидает</string>
+    <string name="queue_failed">Ошибка. Лист мог быть израсходован.</string>
+    <string name="queue_retry">Повторить</string>
+    <string name="queue_remove">Убрать</string>
+    <string name="queue_add">Добавить в очередь</string>
+    <string name="history_empty">Пока нет отпечатков.</string>
+    <string name="history_reprint">Напечатать снова</string>
+    <string name="history_delete">Удалить</string>
+    <string name="history_options">Параметры</string>
+    <string name="history_keep_last">Хранить последние %d</string>
+    <string name="history_keep_all">Хранить всё</string>
+    <string name="history_clear">Очистить историю</string>
+    <string name="history_clear_confirm">Удалить все листы из истории?</string>
+    <string name="history_cancel">Отмена</string>
+    <plurals name="queue_waiting_count">
+        <item quantity="one">%d лист в очереди</item>
+        <item quantity="few">%d листа в очереди</item>
+        <item quantity="many">%d листов в очереди</item>
+        <item quantity="other">%d листа в очереди</item>
+    </plurals>
 </resources>

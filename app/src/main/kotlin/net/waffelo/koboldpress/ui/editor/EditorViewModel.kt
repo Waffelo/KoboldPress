@@ -436,6 +436,12 @@ class EditorViewModel(
         repo.startPrint(copies) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
     }
 
+    fun addToQueue(copies: Int) {
+        val page = local.value.preview ?: return
+        if (local.value.busy || local.value.rendering) return
+        repo.addToQueue(copies) { JpegEncoder.encode(PrinterRaster.prepare(page)) }
+    }
+
     private companion object {
         const val LINE_MM = 8f
         const val MAX_TEXT_SHARE = 0.9f

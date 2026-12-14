@@ -17,6 +17,7 @@ import net.waffelo.koboldpress.di.AppContainer
 import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
+import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.ui.collage.CollageScreen
 import net.waffelo.koboldpress.ui.collage.CollageViewModel
 import net.waffelo.koboldpress.ui.editor.AndroidEditorPhotos
@@ -25,6 +26,8 @@ import net.waffelo.koboldpress.ui.editor.EditorViewModel
 import net.waffelo.koboldpress.ui.editor.handOff
 import net.waffelo.koboldpress.ui.home.HomeUiState
 import net.waffelo.koboldpress.ui.home.PrinterChipState
+import net.waffelo.koboldpress.ui.jobs.HistoryScreen
+import net.waffelo.koboldpress.ui.jobs.QueueScreen
 import net.waffelo.koboldpress.ui.label.LabelScreen
 import net.waffelo.koboldpress.ui.print.isRunning
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
@@ -65,8 +68,15 @@ class MainActivity : ComponentActivity() {
                 val resources = LocalResources.current
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
+                val index by container.queue.store.index.collectAsStateWithLifecycle()
                 KoboldPressNavDisplay(
-                    homeState = HomeUiState(printer = chip),
+                    homeState =
+                        HomeUiState(
+                            printer = chip,
+                            queued = index.jobs.count { it.status != JobStatus.Done },
+                        ),
+                    queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
+                    historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
                     sharePending = shared.isNotEmpty(),
                     onDropShare = { container.shared.value = emptyList() },
                     printContent = { onBack, onOpenPrinter ->

@@ -257,4 +257,28 @@
         <item quantity="many">Zbývá %d listu</item>
         <item quantity="other">Zbývá %d listů</item>
     </plurals>
+    <string name="queue_title">Tisková fronta</string>
+    <string name="queue_start">Spustit tisk</string>
+    <string name="queue_pause">Pozastavit po tomto listu</string>
+    <string name="queue_empty">Fronta je prázdná.</string>
+    <string name="queue_waiting">Čeká</string>
+    <string name="queue_failed">Selhalo. List mohl být spotřebován.</string>
+    <string name="queue_retry">Zkusit znovu</string>
+    <string name="queue_remove">Odebrat</string>
+    <string name="queue_add">Přidat do fronty</string>
+    <string name="history_empty">Zatím žádné výtisky.</string>
+    <string name="history_reprint">Vytisknout znovu</string>
+    <string name="history_delete">Smazat</string>
+    <string name="history_options">Možnosti</string>
+    <string name="history_keep_last">Ponechat posledních %d</string>
+    <string name="history_keep_all">Ponechat vše</string>
+    <string name="history_clear">Vymazat historii</string>
+    <string name="history_clear_confirm">Smazat všechny listy v historii?</string>
+    <string name="history_cancel">Zrušit</string>
+    <plurals name="queue_waiting_count">
+        <item quantity="one">%d list ve frontě</item>
+        <item quantity="few">%d listy ve frontě</item>
+        <item quantity="many">%d listu ve frontě</item>
+        <item quantity="other">%d listů ve frontě</item>
+    </plurals>
 </resources>

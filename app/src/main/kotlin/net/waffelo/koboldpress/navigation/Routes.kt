@@ -43,6 +43,14 @@ data object CollageRoute : NavKey
 @Serializable
 data object LabelRoute : NavKey
 
+/** Sheets waiting to print. */
+@Serializable
+data object QueueRoute : NavKey
+
+/** Sheets already printed. */
+@Serializable
+data object HistoryRoute : NavKey
+
 /** Placeholder for a [Feature] that arrives in a later milestone. */
 @Serializable
 data class ComingSoonRoute(

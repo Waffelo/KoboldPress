@@ -167,14 +167,14 @@ private fun ColumnScope.PrintSection(
     PrintPicture(state, viewModel)
     PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
     if (!state.complete) Text(stringResource(R.string.collage_incomplete))
-    if (!state.printing) {
-        PrintButton(
-            state.canPrint,
-            state.print == PrintState.Done,
-            state.printer?.sheetsLeft,
-            viewModel::print,
-        )
-    }
+    PrintButton(
+        state.canPrint && !state.printing,
+        state.print == PrintState.Done,
+        state.printer?.sheetsLeft,
+        viewModel::print,
+        state.complete && !state.busy && state.printer != null,
+        viewModel::addToQueue,
+    )
     ExportButtons(state.complete && !state.busy) { viewModel.page() }
 }
 
