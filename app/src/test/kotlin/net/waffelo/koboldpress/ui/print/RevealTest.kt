@@ -30,4 +30,11 @@ class RevealTest {
     fun `runs to the end once the printer reports all of it`() {
         assertEquals(1f, run(0.75f, 1f, 3))
     }
+
+    @Test
+    fun `the sheet stays inside at first and comes fully out only when done`() {
+        assertEquals(0f, sheetOut(0.5f, done = false))
+        assertTrue(sheetOut(1f, done = false) < 1f)
+        assertEquals(1f, sheetOut(1f, done = true))
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -50,6 +51,7 @@ private const val BODY_HEIGHT = 0.2f
 private const val SHEET_HEIGHT = 0.72f
 private const val SHEET_RATIO = 1.5f
 private const val TILT = 4f
+private const val HALF_TURN = 180f
 private const val PULSE_MS = 700
 private const val CYAN = 0xFF7FD8E8
 
@@ -87,7 +89,9 @@ internal fun PrintAnimation(
     }
     val pop = remember { Animatable(0f) }
     val haptics = LocalHapticFeedback.current
-    val out = print == PrintState.Done && shown >= 1f
+    val done = print == PrintState.Done
+    val out = done && shown >= 1f
+    val fed by animateFloatAsState(sheetOut(shown, done), label = "fed")
     LaunchedEffect(out) {
         if (out) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -112,9 +116,14 @@ internal fun PrintAnimation(
         val gone = size.height * (1f - SHEET_HEIGHT) - top
         drawBody(top, body, dark, light.copy(alpha = if (out) 1f else pulse))
         // The sheet slides down out of the slot: its bottom edge appears first.
-        val y = top - sheet.height * (1f - shown) + gone * pop.value
+        val y = top - sheet.height * (1f - fed) + gone * pop.value
         rotate(TILT * pop.value, Offset(size.width / 2, y + sheet.height / 2)) {
-            clipRect(top = if (out) 0f else top) { drawSheet(picture, Offset(left, y), sheet, shown) }
+            clipRect(top = if (out) 0f else top) {
+                // The printer feeds the picture out top first. It turns upright as it comes free.
+                rotate(HALF_TURN * (1f - pop.value), Offset(size.width / 2, y + sheet.height / 2)) {
+                    drawSheet(picture, Offset(left, y), sheet, shown)
+                }
+            }
         }
         if (print is PrintState.Sending) drawData(top, light, pulse)
     }
