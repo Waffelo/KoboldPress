@@ -9,10 +9,17 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.printer.Connection
@@ -23,6 +30,7 @@ import net.waffelo.koboldpress.ui.printer.paperLabelRes
 
 internal const val IMAGE_MIME = "image/*"
 private const val PERCENT = 100
+private const val RECONNECT_MS = 4_000L
 
 /** The printer link is open while a screen that prints is visible. */
 @Composable
@@ -34,6 +42,28 @@ internal fun ConnectWhileStarted(
     LifecycleStartEffect(address) {
         if (address != null) onStart()
         onStopOrDispose { if (address != null) onStop() }
+    }
+}
+
+/** The printer drops an idle link. While printing is on offer, this brings it back. */
+@Composable
+internal fun KeepConnected(
+    connection: Connection,
+    printing: Boolean,
+    connect: () -> Unit,
+) {
+    val idle by rememberUpdatedState(
+        !printing && (connection is Connection.Failed || connection == Connection.Disconnected),
+    )
+    val retry by rememberUpdatedState(connect)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(RECONNECT_MS)
+                if (idle) retry()
+            }
+        }
     }
 }
 

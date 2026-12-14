@@ -232,4 +232,7 @@
     <string name="label_small_code">Kód může být na skenování příliš malý.</string>
     <string name="label_bad_code">Čárový kód tyto znaky neumí.</string>
     <string name="label_create">Vytvořit list štítků</string>
+    <string name="text_bold">Tučné</string>
+    <string name="text_italic">Kurzíva</string>
+    <string name="print_animation">List vyjíždějící z tiskárny</string>
 </resources>

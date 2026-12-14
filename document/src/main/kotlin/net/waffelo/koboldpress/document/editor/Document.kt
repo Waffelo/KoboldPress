@@ -84,6 +84,8 @@ data class TextStyle(
     val color: Int = BLACK,
     val outline: Int? = null,
     val shadow: Boolean = false,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
     val align: TextAlignment = TextAlignment.Center,
 )
 

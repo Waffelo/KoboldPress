@@ -232,4 +232,7 @@
     <string name="label_small_code">Код может быть слишком мелким для сканирования.</string>
     <string name="label_bad_code">Штрихкод не может содержать эти символы.</string>
     <string name="label_create">Создать лист этикеток</string>
+    <string name="text_bold">Жирный</string>
+    <string name="text_italic">Курсив</string>
+    <string name="print_animation">Лист выходит из принтера</string>
 </resources>

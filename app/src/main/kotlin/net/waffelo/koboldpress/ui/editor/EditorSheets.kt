@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -55,10 +57,13 @@ import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
 import net.waffelo.koboldpress.document.editor.Layer
 import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.ExportButtons
+import net.waffelo.koboldpress.ui.print.PrintAnimation
 import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
+import net.waffelo.koboldpress.ui.print.animationsOn
 import kotlin.math.roundToInt
 
 private const val SHEET_RATIO = 2f / 3f
@@ -221,6 +226,8 @@ internal fun PrintSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.height(360.dp).aspectRatio(SHEET_RATIO), contentAlignment = Alignment.Center) {
+                val print = state.print
+                val animate = animationsOn() && (state.printing || print == PrintState.Done)
                 state.preview?.let { page ->
                     val image =
                         remember(page) {
@@ -228,7 +235,11 @@ internal fun PrintSheet(
                                 .createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888)
                                 .asImageBitmap()
                         }
-                    Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
+                    if (animate && print != null) {
+                        key(state.copy?.number) { PrintAnimation(image, print, Modifier.fillMaxHeight()) }
+                    } else {
+                        Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
+                    }
                 }
                 if (state.rendering) LoadingIndicator()
                 if (state.loadFailed) {

@@ -50,9 +50,11 @@ private val HANDLE_RADIUS = 7.dp
 internal fun EditorCanvas(
     state: EditorUiState,
     viewModel: EditorViewModel,
+    onEditText: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val latest by rememberUpdatedState(state)
+    val edit by rememberUpdatedState(onEditText)
     var menu by remember { mutableStateOf<Offset?>(null) }
     val haptics = LocalHapticFeedback.current
     val guides = state.snapped?.let { it.vertical to it.horizontal }
@@ -78,7 +80,7 @@ internal fun EditorCanvas(
     Box(modifier.semantics { contentDescription = description }) {
         Canvas(
             Modifier.fillMaxSize().pointerInput(Unit) {
-                editorGestures(viewModel, { latest }) { menu = it }
+                editorGestures(viewModel, { latest }, { menu = it }, { edit() })
             },
         ) {
             val frame = frame(size.width, size.height, PAGE_PADDING.toPx())

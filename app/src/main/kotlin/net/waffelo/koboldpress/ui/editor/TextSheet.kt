@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,6 +51,17 @@ private val BUNDLED =
         "Rubik" to "Rubik",
         "Caveat" to "Caveat",
         "PressStart2P" to "Press Start 2P",
+        "Montserrat" to "Montserrat",
+        "Oswald" to "Oswald",
+        "PlayfairDisplay" to "Playfair Display",
+        "Unbounded" to "Unbounded",
+        "Pangolin" to "Pangolin",
+        "Lobster" to "Lobster",
+        "Pacifico" to "Pacifico",
+        "MarckScript" to "Marck Script",
+        "AmaticSC" to "Amatic SC",
+        "RussoOne" to "Russo One",
+        "RuslanDisplay" to "Ruslan Display",
     )
 
 private val ALIGNMENTS =
@@ -102,15 +115,7 @@ internal fun TextSheet(
                 Text(stringResource(R.string.text_shadow))
                 Switch(checked = style.shadow, onCheckedChange = { style = style.copy(shadow = it) })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ALIGNMENTS.forEach { (align, label) ->
-                    FilterChip(
-                        selected = style.align == align,
-                        onClick = { style = style.copy(align = align) },
-                        label = { Text(stringResource(label)) },
-                    )
-                }
-            }
+            Weight(style) { style = it }
             Button(
                 onClick = {
                     onDone(style)
@@ -119,6 +124,35 @@ internal fun TextSheet(
                 enabled = style.text.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.editor_done)) }
+        }
+    }
+}
+
+/** Bold, italic and alignment. */
+@Composable
+private fun Weight(
+    style: TextStyle,
+    onChange: (TextStyle) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = style.bold,
+            onClick = { onChange(style.copy(bold = !style.bold)) },
+            label = { Text(stringResource(R.string.text_bold), fontWeight = FontWeight.Bold) },
+        )
+        FilterChip(
+            selected = style.italic,
+            onClick = { onChange(style.copy(italic = !style.italic)) },
+            label = { Text(stringResource(R.string.text_italic), fontStyle = FontStyle.Italic) },
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ALIGNMENTS.forEach { (align, label) ->
+            FilterChip(
+                selected = style.align == align,
+                onClick = { onChange(style.copy(align = align)) },
+                label = { Text(stringResource(label)) },
+            )
         }
     }
 }

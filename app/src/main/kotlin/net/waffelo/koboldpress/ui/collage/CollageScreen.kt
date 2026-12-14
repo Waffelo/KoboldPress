@@ -1,5 +1,6 @@
 package net.waffelo.koboldpress.ui.collage
 
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
@@ -36,34 +37,45 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.PageSize
 import net.waffelo.koboldpress.document.collage.Collage
 import net.waffelo.koboldpress.document.collage.Layout
 import net.waffelo.koboldpress.document.collage.layouts
 import net.waffelo.koboldpress.document.collage.slots
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
 import net.waffelo.koboldpress.ui.print.ExportButtons
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
+import net.waffelo.koboldpress.ui.print.KeepConnected
 import net.waffelo.koboldpress.ui.print.KeepScreenOn
+import net.waffelo.koboldpress.ui.print.PrintAnimation
 import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
 import net.waffelo.koboldpress.ui.print.PrinterLine
+import net.waffelo.koboldpress.ui.print.animationsOn
 
+private val ANIMATION_HEIGHT = 320.dp
 private const val SHEET_RATIO = 2f / 3f
 private const val THUMB_GAP = 3f
 private const val ADD_PHOTOS = -1
@@ -98,6 +110,7 @@ fun CollageScreen(
         }
     }
     ConnectWhileStarted(state.printer?.address, viewModel::onStart, viewModel::onStop)
+    if (state.printer != null) KeepConnected(state.connection, state.printing, viewModel::onStart)
     KeepScreenOn(state.printing)
 
     Scaffold(
@@ -138,6 +151,7 @@ fun CollageScreen(
             ) { Text(stringResource(R.string.collage_edit)) }
             Options(state, viewModel)
             PrinterLine(state.printer, state.connection, onOpenPrinter)
+            PrintPicture(state, viewModel)
             PrintProgress(state.print, state.connection, state.copy)
             if (!state.complete) Text(stringResource(R.string.collage_incomplete))
             PrintButton(state.canPrint, viewModel::print)
@@ -290,4 +304,22 @@ private fun Options(
             enabled = !state.printing,
         )
     }
+}
+
+/** The print animation, under the print button's screen while a sheet is on its way. */
+@Composable
+private fun PrintPicture(
+    state: CollageUiState,
+    viewModel: CollageViewModel,
+) {
+    val print = state.print ?: return
+    if (!animationsOn() || !(state.printing || print == PrintState.Done)) return
+    val picture by produceState<ImageBitmap?>(null) {
+        value =
+            withContext(Dispatchers.Default) {
+                val page = viewModel.page()
+                Bitmap.createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888).asImageBitmap()
+            }
+    }
+    picture?.let { key(state.copy?.number) { PrintAnimation(it, print, Modifier.height(ANIMATION_HEIGHT)) } }
 }

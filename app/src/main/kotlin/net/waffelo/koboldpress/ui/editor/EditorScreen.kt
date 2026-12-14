@@ -50,6 +50,7 @@ import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
+import net.waffelo.koboldpress.ui.print.KeepConnected
 import net.waffelo.koboldpress.ui.print.KeepScreenOn
 import net.waffelo.koboldpress.ui.print.PrintProgress
 
@@ -106,7 +107,7 @@ fun EditorScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Page(state, viewModel, Modifier.weight(1f).fillMaxWidth())
+            Page(state, viewModel, { sheet = Sheet.EditText }, Modifier.weight(1f).fillMaxWidth())
             if (sheet != Sheet.Print && state.printing) PrintProgress(state.print, state.connection, state.copy)
             val crop = state.crop
             val layer = state.layer
@@ -132,6 +133,7 @@ fun EditorScreen(
 private fun Page(
     state: EditorUiState,
     viewModel: EditorViewModel,
+    onEditText: () -> Unit,
     modifier: Modifier,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -140,7 +142,7 @@ private fun Page(
         if (crop != null && source != null) {
             CropCanvas(crop, viewModel, source, Modifier.fillMaxSize())
         } else {
-            EditorCanvas(state, viewModel, Modifier.fillMaxSize())
+            EditorCanvas(state, viewModel, onEditText, Modifier.fillMaxSize())
         }
         if (state.busy) LoadingIndicator()
         if (state.loadFailed) {
@@ -247,6 +249,7 @@ private fun Sheets(
         }
 
         Sheet.Print -> {
+            if (state.printer != null) KeepConnected(state.connection, state.printing, viewModel::onStart)
             PrintSheet(state, viewModel, onOpenPrinter, close)
         }
     }

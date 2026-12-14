@@ -229,4 +229,7 @@
     <string name="label_small_code">Der Code ist vielleicht zu klein zum Scannen.</string>
     <string name="label_bad_code">Ein Strichcode kann diese Zeichen nicht enthalten.</string>
     <string name="label_create">Etikettenblatt erstellen</string>
+    <string name="text_bold">Fett</string>
+    <string name="text_italic">Kursiv</string>
+    <string name="print_animation">Das Blatt kommt aus dem Drucker</string>
 </resources>

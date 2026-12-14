@@ -13,6 +13,9 @@ private const val PAD = 15f
 private const val OUTLINE = 12f
 private const val SHADOW_OFFSET = 5f
 private const val SHADOW_BLUR = 6f
+
+// Bold and italic are drawn by the renderer, so that they work with every font, imported ones too.
+private const val SLANT = -0.22f
 private const val SHADOW_COLOR = 0x80000000.toInt()
 
 private class TextLayout(
@@ -23,6 +26,8 @@ private class TextLayout(
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             this.typeface = typeface
             textSize = SIZE
+            isFakeBoldText = style.bold
+            textSkewX = if (style.italic) SLANT else 0f
             strokeJoin = Paint.Join.ROUND
             textAlign =
                 when (style.align) {
@@ -32,7 +37,11 @@ private class TextLayout(
                 }
         }
     val lines = style.text.split('\n')
-    val width = lines.maxOf { paint.measureText(it) } + 2 * PAD
+
+    // Slanted letters lean out of their measured width.
+    private val lean = if (style.italic) -SLANT * SIZE else 0f
+    val pad = PAD + lean / 2
+    val width = lines.maxOf { paint.measureText(it) } + 2 * pad
     val height = lines.size * paint.fontSpacing + 2 * PAD
 }
 
@@ -55,9 +64,9 @@ internal fun drawText(
     val scale = minOf(width / layout.width, height / layout.height)
     val x =
         when (style.align) {
-            TextAlignment.Left -> PAD - layout.width / 2
+            TextAlignment.Left -> layout.pad - layout.width / 2
             TextAlignment.Center -> 0f
-            TextAlignment.Right -> layout.width / 2 - PAD
+            TextAlignment.Right -> layout.width / 2 - layout.pad
         }
     val first = PAD - layout.height / 2 - paint.fontMetrics.ascent
 

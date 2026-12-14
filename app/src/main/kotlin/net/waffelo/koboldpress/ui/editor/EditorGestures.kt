@@ -19,6 +19,7 @@ import net.waffelo.koboldpress.document.editor.Layer
 import net.waffelo.koboldpress.document.editor.PAGE_HEIGHT
 import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
 import net.waffelo.koboldpress.document.editor.Point
+import net.waffelo.koboldpress.document.editor.TextLayer
 import net.waffelo.koboldpress.document.editor.contains
 import net.waffelo.koboldpress.document.editor.corners
 import net.waffelo.koboldpress.document.editor.layerAt
@@ -98,6 +99,7 @@ internal suspend fun PointerInputScope.editorGestures(
     viewModel: EditorViewModel,
     state: () -> EditorUiState,
     onMenu: (Offset) -> Unit,
+    onEditText: () -> Unit,
 ) = awaitEachGesture {
     val down = awaitFirstDown()
     val frame = frame(size.width.toFloat(), size.height.toFloat(), PAGE_PADDING.toPx())
@@ -113,7 +115,7 @@ internal suspend fun PointerInputScope.editorGestures(
             rest.changes.forEach { it.consume() }
         } while (rest.changes.any { it.pressed })
     } else {
-        follow(Fingers(grab, frame, viewModel, state, at))
+        follow(Fingers(grab, frame, viewModel, state, at, onEditText))
         viewModel.endGesture()
     }
 }
@@ -149,6 +151,7 @@ private class Fingers(
     private val viewModel: EditorViewModel,
     private val state: () -> EditorUiState,
     private val start: Point,
+    private val onEditText: () -> Unit,
 ) {
     private var dragging = false
     private var pinching = false
@@ -197,6 +200,13 @@ private class Fingers(
     }
 
     fun lifted() {
-        if (!dragging && !pinching && !grab.handle) viewModel.select(state().topmostAt(start))
+        if (dragging || pinching || grab.handle) return
+        val hit = state().topmostAt(start)
+        // A tap on the already selected text opens it for editing.
+        if (hit != null && hit == state().selected && state().layer is TextLayer) {
+            onEditText()
+        } else {
+            viewModel.select(hit)
+        }
     }
 }
