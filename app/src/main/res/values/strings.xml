@@ -206,4 +206,18 @@
         <item quantity="one">Print</item>
         <item quantity="other">Print %d copies</item>
     </plurals>
+    <string name="editor_add_text">Add text</string>
+    <string name="editor_edit_text">Edit text</string>
+    <string name="text_label">Text</string>
+    <string name="text_font">Font</string>
+    <string name="text_my_fonts">My fonts</string>
+    <string name="text_import_font">Import font</string>
+    <string name="text_import_failed">This file is not a usable TTF or OTF font.</string>
+    <string name="text_color">Color</string>
+    <string name="text_outline">Outline</string>
+    <string name="text_outline_none">None</string>
+    <string name="text_shadow">Shadow</string>
+    <string name="text_align_left">Left</string>
+    <string name="text_align_center">Center</string>
+    <string name="text_align_right">Right</string>
 </resources>

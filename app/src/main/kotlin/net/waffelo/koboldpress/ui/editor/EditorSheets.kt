@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
+import net.waffelo.koboldpress.document.editor.TextLayer
 import net.waffelo.koboldpress.ui.print.ExportButtons
 import net.waffelo.koboldpress.ui.print.PrintButton
 import net.waffelo.koboldpress.ui.print.PrintProgress
@@ -84,21 +86,31 @@ internal fun BackgroundSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(stringResource(R.string.editor_background), Modifier.padding(horizontal = 24.dp))
-        FlowRow(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BACKGROUNDS.forEach { (value, label) ->
-                val name = stringResource(label)
-                val selected = color == value.toInt()
-                val outline = MaterialTheme.colorScheme.run { if (selected) primary else outlineVariant }
-                Box(
-                    Modifier
-                        .padding(bottom = 12.dp)
-                        .size(48.dp)
-                        .background(Color(value), CircleShape)
-                        .border(if (selected) 4.dp else 1.dp, outline, CircleShape)
-                        .selectable(selected, role = Role.RadioButton) { onPick(value.toInt()) }
-                        .semantics { contentDescription = name },
-                )
-            }
+        ColorRow(color, Modifier.padding(16.dp)) { onPick(it) }
+    }
+}
+
+/** The fixed colours, as round swatches. */
+@Composable
+internal fun ColorRow(
+    selected: Int?,
+    modifier: Modifier = Modifier,
+    onPick: (Int) -> Unit,
+) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        BACKGROUNDS.forEach { (value, label) ->
+            val name = stringResource(label)
+            val on = selected == value.toInt()
+            val outline = MaterialTheme.colorScheme.run { if (on) primary else outlineVariant }
+            Box(
+                Modifier
+                    .padding(bottom = 12.dp)
+                    .size(48.dp)
+                    .background(Color(value), CircleShape)
+                    .border(if (on) 4.dp else 1.dp, outline, CircleShape)
+                    .selectable(on, role = Role.RadioButton) { onPick(value.toInt()) }
+                    .semantics { contentDescription = name },
+            )
         }
     }
 }
@@ -125,7 +137,7 @@ internal fun LayersSheet(
 
 @Composable
 private fun LayerRow(
-    layer: ImageLayer,
+    layer: Layer,
     number: Int,
     state: EditorUiState,
     viewModel: EditorViewModel,
@@ -160,14 +172,19 @@ private fun LayerRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(
-            viewModel.photos.bitmap(layer.source).asImageBitmap(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(56.dp),
-        )
+        if (layer is ImageLayer) {
+            Image(
+                viewModel.photos.bitmap(layer.source).asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(56.dp),
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_title), null, Modifier.size(56.dp))
+        }
         Column {
-            Text(stringResource(R.string.collage_photo, number))
+            val name = (layer as? TextLayer)?.style?.text ?: stringResource(R.string.collage_photo, number)
+            Text(name, maxLines = 1)
             Row {
                 TextButton(onClick = { viewModel.edit { it.setHidden(layer.id, !layer.hidden) } }, enabled = enabled) {
                     Text(stringResource(if (layer.hidden) R.string.editor_show else R.string.editor_hide))

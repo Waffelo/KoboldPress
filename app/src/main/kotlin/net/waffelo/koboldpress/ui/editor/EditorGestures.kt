@@ -15,7 +15,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import net.waffelo.koboldpress.document.editor.Corner
-import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
 import net.waffelo.koboldpress.document.editor.PAGE_HEIGHT
 import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
 import net.waffelo.koboldpress.document.editor.Point
@@ -49,7 +49,7 @@ internal fun frame(
 }
 
 internal fun rotateHandle(
-    layer: ImageLayer,
+    layer: Layer,
     frame: PageFrame,
     distance: Float,
 ): Offset {
@@ -70,7 +70,7 @@ private data class Grab(
 private fun PointerInputScope.grab(
     position: Offset,
     frame: PageFrame,
-    layer: ImageLayer?,
+    layer: Layer?,
 ): Grab {
     val movable = layer?.takeUnless { it.hidden || it.locked } ?: return Grab()
     val touch = TOUCH_RADIUS.toPx()

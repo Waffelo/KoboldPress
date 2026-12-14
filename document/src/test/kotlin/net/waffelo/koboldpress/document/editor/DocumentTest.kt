@@ -42,7 +42,7 @@ class DocumentTest {
         assertEquals(listOf(2), two.delete(1).ids())
         val copied = two.duplicate(1)
         assertEquals(listOf(1, 3, 2), copied.ids())
-        assertEquals("a", copied.layers[1].source)
+        assertEquals("a", (copied.layers[1] as ImageLayer).source)
         assertEquals(listOf(2, 1), two.move(1, 1).ids())
         assertEquals(two, two.move(2, 1))
         assertTrue(two.setLocked(1, true).layers[0].locked)

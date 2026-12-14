@@ -7,6 +7,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import androidx.core.graphics.withTranslation
@@ -14,6 +15,7 @@ import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.ImageLayer
 import net.waffelo.koboldpress.document.editor.PAGE_HEIGHT
 import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
+import net.waffelo.koboldpress.document.editor.TextLayer
 import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
 import kotlin.math.roundToInt
@@ -26,12 +28,18 @@ fun drawDocument(
     document: Document,
     scale: Float,
     smooth: Boolean = false,
+    typefaceOf: (String) -> Typeface,
     bitmapOf: (String) -> Bitmap,
 ) {
     val background = Paint()
     background.color = document.background
     canvas.drawRect(0f, 0f, PAGE_WIDTH * scale, PAGE_HEIGHT * scale, background)
-    document.layers.filterNot { it.hidden }.forEach { drawLayer(canvas, it, scale, smooth, bitmapOf(it.source)) }
+    document.layers.filterNot { it.hidden }.forEach { layer ->
+        when (layer) {
+            is ImageLayer -> drawLayer(canvas, layer, scale, smooth, bitmapOf(layer.source))
+            is TextLayer -> drawTextLayer(canvas, layer, scale, typefaceOf(layer.style.font))
+        }
+    }
 }
 
 private fun drawLayer(
@@ -62,6 +70,19 @@ private fun drawLayer(
     }
 }
 
+private fun drawTextLayer(
+    canvas: Canvas,
+    layer: TextLayer,
+    scale: Float,
+    typeface: Typeface,
+) {
+    val t = layer.transform
+    canvas.withTranslation(t.cx * scale, t.cy * scale) {
+        rotate(t.rotation)
+        drawText(this, layer.style, typeface, t.width * scale, t.height * scale)
+    }
+}
+
 /** Bilinear filtering aliases below half size, so halve the photo until it is drawn above that. */
 private fun shrink(
     photo: Bitmap,
@@ -84,6 +105,7 @@ private fun shrink(
 /** The document on a 1280x1920 page. */
 fun composeDocument(
     document: Document,
+    typefaceOf: (String) -> Typeface,
     bitmapOf: (String) -> Bitmap,
 ): Raster {
     val width = PrinterRaster.PAGE_WIDTH
@@ -91,7 +113,7 @@ fun composeDocument(
     val page = createBitmap(width, height)
     val canvas = Canvas(page)
     canvas.drawColor(Color.WHITE)
-    drawDocument(canvas, document, width / PAGE_WIDTH, smooth = true, bitmapOf)
+    drawDocument(canvas, document, width / PAGE_WIDTH, smooth = true, typefaceOf, bitmapOf)
     val pixels = IntArray(width * height)
     page.getPixels(pixels, 0, width, 0, 0, width, height)
     page.recycle()

@@ -44,6 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.waffelo.koboldpress.R
+import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.ui.components.SourceSheet
 import net.waffelo.koboldpress.ui.print.ConnectWhileStarted
 import net.waffelo.koboldpress.ui.print.IMAGE_MIME
@@ -52,7 +55,7 @@ import net.waffelo.koboldpress.ui.print.PrintProgress
 
 private const val MAX_PICK = 10
 
-private enum class Sheet { None, Source, Layers, Background, Print }
+private enum class Sheet { None, Source, Layers, Background, Text, EditText, Print }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,10 +114,10 @@ fun EditorScreen(
                 CropActions(crop, viewModel)
             } else {
                 if (layer != null) {
-                    if (adjusting) {
+                    if (adjusting && layer is ImageLayer) {
                         AdjustPanel(layer, viewModel) { adjusting = false }
                     } else {
-                        LayerActions(layer, state, viewModel) { adjusting = true }
+                        LayerActions(layer, state, viewModel, { adjusting = true }) { sheet = Sheet.EditText }
                     }
                 }
                 Toolbar(state, viewModel) { sheet = it }
@@ -133,7 +136,7 @@ private fun Page(
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
         val crop = state.crop
-        val source = crop?.let { state.document.layer(it.layer)?.source }
+        val source = crop?.let { (state.document.layer(it.layer) as? ImageLayer)?.source }
         if (crop != null && source != null) {
             CropCanvas(crop, viewModel, source, Modifier.fillMaxSize())
         } else {
@@ -168,6 +171,9 @@ private fun Toolbar(
         }
         IconButton(onClick = { onSheet(Sheet.Source) }, enabled = enabled) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.collage_add))
+        }
+        IconButton(onClick = { onSheet(Sheet.Text) }, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_title), stringResource(R.string.editor_add_text))
         }
         IconButton(onClick = { onSheet(Sheet.Layers) }) {
             Icon(painterResource(R.drawable.ic_layers), stringResource(R.string.editor_layers))
@@ -219,6 +225,15 @@ private fun Sheets(
                     gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
                 }
             }
+        }
+
+        Sheet.Text -> {
+            TextSheet(TextStyle(), viewModel.photos, viewModel::addText, close)
+        }
+
+        Sheet.EditText -> {
+            val layer = state.layer as? TextLayer
+            if (layer != null) TextSheet(layer.style, viewModel.photos, { viewModel.setText(layer.id, it) }, close)
         }
 
         Sheet.Layers -> {

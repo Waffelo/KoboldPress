@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.withTranslation
 import net.waffelo.koboldpress.R
-import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
 import net.waffelo.koboldpress.document.editor.PAGE_HEIGHT
 import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
 import net.waffelo.koboldpress.document.editor.Point
@@ -87,7 +87,13 @@ internal fun EditorCanvas(
                 val canvas = it.nativeCanvas
                 canvas.withTranslation(frame.origin.x, frame.origin.y) {
                     clipRect(0f, 0f, pageSize.width, pageSize.height)
-                    drawDocument(this, latest.document, frame.scale, bitmapOf = viewModel.photos::bitmap)
+                    drawDocument(
+                        this,
+                        latest.document,
+                        frame.scale,
+                        typefaceOf = viewModel.photos::typeface,
+                        bitmapOf = viewModel.photos::bitmap,
+                    )
                 }
             }
             drawSafeArea(frame)
@@ -128,7 +134,7 @@ private fun DrawScope.drawGuides(
 }
 
 private fun DrawScope.drawSelection(
-    layer: ImageLayer,
+    layer: Layer,
     frame: PageFrame,
     color: Color,
 ) {
@@ -147,7 +153,7 @@ private fun DrawScope.drawSelection(
 
 @Composable
 private fun LayerMenu(
-    layer: ImageLayer?,
+    layer: Layer?,
     viewModel: EditorViewModel,
     onClose: () -> Unit,
 ) {

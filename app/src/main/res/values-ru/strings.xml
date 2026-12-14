@@ -204,4 +204,18 @@
         <item quantity="many">Печатать %d копий</item>
         <item quantity="other">Печатать %d копии</item>
     </plurals>
+    <string name="editor_add_text">Добавить текст</string>
+    <string name="editor_edit_text">Изменить текст</string>
+    <string name="text_label">Текст</string>
+    <string name="text_font">Шрифт</string>
+    <string name="text_my_fonts">Мои шрифты</string>
+    <string name="text_import_font">Импортировать шрифт</string>
+    <string name="text_import_failed">Этот файл не является пригодным шрифтом TTF или OTF.</string>
+    <string name="text_color">Цвет</string>
+    <string name="text_outline">Контур</string>
+    <string name="text_outline_none">Нет</string>
+    <string name="text_shadow">Тень</string>
+    <string name="text_align_left">По левому краю</string>
+    <string name="text_align_center">По центру</string>
+    <string name="text_align_right">По правому краю</string>
 </resources>

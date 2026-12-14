@@ -204,4 +204,18 @@
         <item quantity="many">Vytlačiť %d kópie</item>
         <item quantity="other">Vytlačiť %d kópií</item>
     </plurals>
+    <string name="editor_add_text">Pridať text</string>
+    <string name="editor_edit_text">Upraviť text</string>
+    <string name="text_label">Text</string>
+    <string name="text_font">Písmo</string>
+    <string name="text_my_fonts">Moje písma</string>
+    <string name="text_import_font">Importovať písmo</string>
+    <string name="text_import_failed">Tento súbor nie je použiteľné písmo TTF ani OTF.</string>
+    <string name="text_color">Farba</string>
+    <string name="text_outline">Obrys</string>
+    <string name="text_outline_none">Žiadny</string>
+    <string name="text_shadow">Tieň</string>
+    <string name="text_align_left">Vľavo</string>
+    <string name="text_align_center">Na stred</string>
+    <string name="text_align_right">Vpravo</string>
 </resources>

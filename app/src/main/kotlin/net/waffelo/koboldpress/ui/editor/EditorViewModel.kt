@@ -23,8 +23,12 @@ import net.waffelo.koboldpress.document.editor.Crop
 import net.waffelo.koboldpress.document.editor.Document
 import net.waffelo.koboldpress.document.editor.History
 import net.waffelo.koboldpress.document.editor.ImageLayer
+import net.waffelo.koboldpress.document.editor.Layer
+import net.waffelo.koboldpress.document.editor.PAGE_WIDTH
 import net.waffelo.koboldpress.document.editor.Point
 import net.waffelo.koboldpress.document.editor.Snapped
+import net.waffelo.koboldpress.document.editor.TextLayer
+import net.waffelo.koboldpress.document.editor.TextStyle
 import net.waffelo.koboldpress.document.editor.Transform
 import net.waffelo.koboldpress.document.editor.aspectCrop
 import net.waffelo.koboldpress.document.editor.drag
@@ -83,7 +87,7 @@ data class EditorUiState(
     val copy: CopyProgress? = null,
 ) {
     val document: Document get() = draft ?: history.present
-    val layer: ImageLayer? get() = selected?.let(document::layer)
+    val layer: Layer? get() = selected?.let(document::layer)
     val printing: Boolean get() = print.isRunning()
     val canPrint: Boolean get() = preview != null && printer != null && !busy && !rendering && !printing
 }
@@ -161,6 +165,38 @@ class EditorViewModel(
         }
     }
 
+    fun addText(style: TextStyle) {
+        if (style.text.isBlank() || locked) return
+        val aspect = photos.textAspect(style)
+        var height = LINE_MM * style.lines
+        val shrink = minOf(1f, PAGE_WIDTH * MAX_TEXT_SHARE / (height * aspect))
+        height *= shrink
+        edit { it.addText(style, height * aspect, height) }
+        local.update {
+            it.copy(
+                selected =
+                    it.history.present.layers
+                        .lastOrNull()
+                        ?.id,
+            )
+        }
+    }
+
+    /** Keeps the line height the text had, so that more words make the box wider, not the letters smaller. */
+    fun setText(
+        id: Int,
+        style: TextStyle,
+    ) {
+        val layer =
+            local.value.history.present
+                .layer(id) as? TextLayer ?: return
+        if (style.text.isBlank() || style == layer.style) return
+        val height = layer.transform.height / layer.style.lines * style.lines
+        edit { it.setText(id, style, height * photos.textAspect(style), height) }
+    }
+
+    private val TextStyle.lines: Int get() = text.count { it == '\n' } + 1
+
     fun select(id: Int?) = local.update { it.copy(selected = id) }
 
     /** One finished edit, one undo step. */
@@ -200,7 +236,7 @@ class EditorViewModel(
     ) = local.update { it.copy(draft = document, snapped = snapped) }
 
     /** The layer a gesture may change. */
-    private fun movable(): ImageLayer? =
+    private fun movable(): Layer? =
         local.value.run { selected?.let(history.present::layer) }?.takeUnless { it.locked || locked }
 
     /** One step of a move, pinch or twist, in millimetres and degrees. */
@@ -232,7 +268,9 @@ class EditorViewModel(
     ) {
         val layer = movable() ?: return
         raw = null
-        val next = layer.transform.resize(corner, Point(x, y), local.value.keepAspect)
+        // Text keeps its proportions: the letters are never stretched.
+        val keep = local.value.keepAspect || layer is TextLayer
+        val next = layer.transform.resize(corner, Point(x, y), keep)
         show(
             local.value.history.present
                 .setTransform(layer.id, next),
@@ -284,7 +322,7 @@ class EditorViewModel(
     fun toggleKeepAspect() = local.update { it.copy(keepAspect = !it.keepAspect) }
 
     fun startCrop() {
-        val layer = movable() ?: return
+        val layer = movable() as? ImageLayer ?: return
         val t = layer.transform
         val turns = Math.round(t.rotation / QUARTER).mod(QUARTERS)
         val sideways = turns % 2 == 1
@@ -370,6 +408,8 @@ class EditorViewModel(
     }
 
     private companion object {
+        const val LINE_MM = 8f
+        const val MAX_TEXT_SHARE = 0.9f
         const val FULL_TURN = 360f
         const val QUARTER = 90f
         const val QUARTERS = 4

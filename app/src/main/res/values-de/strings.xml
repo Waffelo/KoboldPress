@@ -201,4 +201,18 @@
         <item quantity="one">Drucken</item>
         <item quantity="other">%d Exemplare drucken</item>
     </plurals>
+    <string name="editor_add_text">Text hinzufügen</string>
+    <string name="editor_edit_text">Text bearbeiten</string>
+    <string name="text_label">Text</string>
+    <string name="text_font">Schriftart</string>
+    <string name="text_my_fonts">Meine Schriften</string>
+    <string name="text_import_font">Schrift importieren</string>
+    <string name="text_import_failed">Diese Datei ist keine nutzbare TTF- oder OTF-Schrift.</string>
+    <string name="text_color">Farbe</string>
+    <string name="text_outline">Umriss</string>
+    <string name="text_outline_none">Keiner</string>
+    <string name="text_shadow">Schatten</string>
+    <string name="text_align_left">Links</string>
+    <string name="text_align_center">Zentriert</string>
+    <string name="text_align_right">Rechts</string>
 </resources>

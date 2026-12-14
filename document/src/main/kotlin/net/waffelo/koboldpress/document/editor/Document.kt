@@ -6,6 +6,7 @@ import net.waffelo.koboldpress.document.PageSize
 const val PAGE_WIDTH = PageSize.WIDTH_MM.toFloat()
 const val PAGE_HEIGHT = PageSize.HEIGHT_MM.toFloat()
 const val WHITE = 0xFFFFFFFF.toInt()
+const val BLACK = 0xFF000000.toInt()
 
 private const val FULL_TURN = 360f
 private const val QUARTER = 90f
@@ -34,19 +35,74 @@ data class Crop(
     val bottom: Float = 1f,
 )
 
+/** Something on the page. */
+@Serializable
+sealed interface Layer {
+    val id: Int
+    val transform: Transform
+    val locked: Boolean
+    val hidden: Boolean
+
+    /** A copy with the parts every layer has changed. */
+    fun with(
+        id: Int = this.id,
+        transform: Transform = this.transform,
+        locked: Boolean = this.locked,
+        hidden: Boolean = this.hidden,
+    ): Layer
+}
+
 /** A photo on the page. [source] names the pixels; [sourceWidth] and [sourceHeight] are its size. */
 @Serializable
 data class ImageLayer(
-    val id: Int,
+    override val id: Int,
     val source: String,
     val sourceWidth: Int,
     val sourceHeight: Int,
-    val transform: Transform,
+    override val transform: Transform,
     val crop: Crop = Crop(),
     val adjustments: Adjustments = Adjustments(),
-    val locked: Boolean = false,
-    val hidden: Boolean = false,
+    override val locked: Boolean = false,
+    override val hidden: Boolean = false,
+) : Layer {
+    override fun with(
+        id: Int,
+        transform: Transform,
+        locked: Boolean,
+        hidden: Boolean,
+    ): Layer = copy(id = id, transform = transform, locked = locked, hidden = hidden)
+}
+
+@Serializable
+enum class TextAlignment { Left, Center, Right }
+
+/** How a text looks. [font] names it for the renderer; [outline] is a colour, or null for none. */
+@Serializable
+data class TextStyle(
+    val text: String = "",
+    val font: String = "NotoSans",
+    val color: Int = BLACK,
+    val outline: Int? = null,
+    val shadow: Boolean = false,
+    val align: TextAlignment = TextAlignment.Center,
 )
+
+/** Text on the page. The renderer scales it into [transform], so resizing never stretches the letters. */
+@Serializable
+data class TextLayer(
+    override val id: Int,
+    val style: TextStyle,
+    override val transform: Transform,
+    override val locked: Boolean = false,
+    override val hidden: Boolean = false,
+) : Layer {
+    override fun with(
+        id: Int,
+        transform: Transform,
+        locked: Boolean,
+        hidden: Boolean,
+    ): Layer = copy(id = id, transform = transform, locked = locked, hidden = hidden)
+}
 
 /** A loaded photo that can be put on a page. */
 data class Photo(
@@ -60,11 +116,11 @@ data class Photo(
 @Suppress("TooManyFunctions") // one per edit command
 data class Document(
     val background: Int = WHITE,
-    val layers: List<ImageLayer> = emptyList(),
+    val layers: List<Layer> = emptyList(),
 ) {
     private val nextId: Int get() = (layers.maxOfOrNull { it.id } ?: 0) + 1
 
-    fun layer(id: Int): ImageLayer? = layers.firstOrNull { it.id == id }
+    fun layer(id: Int): Layer? = layers.firstOrNull { it.id == id }
 
     /** The first photo covers the page; later ones are smaller, stepped so that they don't hide each other. */
     fun addPhoto(
@@ -90,11 +146,35 @@ data class Document(
         return copy(layers = layers + ImageLayer(nextId, source, width, height, transform))
     }
 
+    fun addText(
+        style: TextStyle,
+        width: Float,
+        height: Float,
+    ): Document {
+        val transform = Transform(PAGE_WIDTH / 2, PAGE_HEIGHT / 2, width, height)
+        return copy(layers = layers + TextLayer(nextId, style, transform))
+    }
+
+    /** New words or a new look, at the same place and turn, in a box of the new size. */
+    fun setText(
+        id: Int,
+        style: TextStyle,
+        width: Float,
+        height: Float,
+    ): Document =
+        edit(id) {
+            if (it is TextLayer) {
+                it.copy(style = style, transform = it.transform.copy(width = width, height = height))
+            } else {
+                it
+            }
+        }
+
     /** Centres the layer and sizes it to cover the page ([fill]) or to show all of it. */
     fun fit(
         id: Int,
         fill: Boolean,
-    ): Document = edit(id) { it.copy(transform = placed(it.transform, fill)) }
+    ): Document = edit(id) { it.with(transform = placed(it.transform, fill)) }
 
     fun delete(id: Int): Document = copy(layers = layers.filterNot { it.id == id && !it.locked })
 
@@ -107,7 +187,7 @@ data class Document(
                 cx = original.transform.cx + OFFSET_STEP,
                 cy = original.transform.cy + OFFSET_STEP,
             )
-        val copy = original.copy(id = nextId, transform = moved, locked = false)
+        val copy = original.with(id = nextId, transform = moved, locked = false)
         return copy(layers = layers.subList(0, index + 1) + copy + layers.subList(index + 1, layers.size))
     }
 
@@ -127,22 +207,22 @@ data class Document(
     fun setLocked(
         id: Int,
         locked: Boolean,
-    ): Document = copy(layers = layers.map { if (it.id == id) it.copy(locked = locked) else it })
+    ): Document = copy(layers = layers.map { if (it.id == id) it.with(locked = locked) else it })
 
     fun setHidden(
         id: Int,
         hidden: Boolean,
-    ): Document = copy(layers = layers.map { if (it.id == id) it.copy(hidden = hidden) else it })
+    ): Document = copy(layers = layers.map { if (it.id == id) it.with(hidden = hidden) else it })
 
     fun setTransform(
         id: Int,
         transform: Transform,
-    ): Document = edit(id) { it.copy(transform = transform) }
+    ): Document = edit(id) { it.with(transform = transform) }
 
     fun setRotation(
         id: Int,
         degrees: Float,
-    ): Document = edit(id) { it.copy(transform = it.transform.copy(rotation = degrees.mod(FULL_TURN))) }
+    ): Document = edit(id) { it.with(transform = it.transform.copy(rotation = degrees.mod(FULL_TURN))) }
 
     fun rotate90(
         id: Int,
@@ -160,7 +240,7 @@ data class Document(
         edit(id) {
             val t = it.transform
             val rotation = (-t.rotation).mod(FULL_TURN)
-            it.copy(
+            it.with(
                 transform =
                     if (horizontal) {
                         t.copy(flipH = !t.flipH, rotation = rotation)
@@ -174,16 +254,16 @@ data class Document(
     fun crop(
         id: Int,
         crop: Crop,
-    ): Document = edit(id) { it.cropped(crop) }
+    ): Document = edit(id) { if (it is ImageLayer) it.cropped(crop) else it }
 
     fun adjust(
         id: Int,
         adjustments: Adjustments,
-    ): Document = edit(id) { it.copy(adjustments = adjustments) }
+    ): Document = edit(id) { if (it is ImageLayer) it.copy(adjustments = adjustments) else it }
 
     private fun edit(
         id: Int,
-        change: (ImageLayer) -> ImageLayer,
+        change: (Layer) -> Layer,
     ): Document = copy(layers = layers.map { if (it.id == id && !it.locked) change(it) else it })
 }
 
