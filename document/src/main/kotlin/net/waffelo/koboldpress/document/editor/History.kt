@@ -12,12 +12,9 @@ data class History<T>(
     val canRedo: Boolean get() = future.isNotEmpty()
 
     /** Records one edit. An unchanged value records nothing. */
-    fun commit(next: T): History<T> =
-        if (next == present) this else History(next, (past + present).takeLast(LIMIT))
+    fun commit(next: T): History<T> = if (next == present) this else History(next, (past + present).takeLast(LIMIT))
 
-    fun undo(): History<T> =
-        if (canUndo) History(past.last(), past.dropLast(1), listOf(present) + future) else this
+    fun undo(): History<T> = if (canUndo) History(past.last(), past.dropLast(1), listOf(present) + future) else this
 
-    fun redo(): History<T> =
-        if (canRedo) History(future.first(), past + present, future.drop(1)) else this
+    fun redo(): History<T> = if (canRedo) History(future.first(), past + present, future.drop(1)) else this
 }

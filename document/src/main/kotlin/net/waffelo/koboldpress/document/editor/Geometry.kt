@@ -31,7 +31,7 @@ enum class Corner(
     BottomLeft(-1, 1),
 }
 
-/** [x],[y] as seen in a frame turned by [degrees] clockwise. */
+/** [x], [y] as seen in a frame turned by [degrees] clockwise. */
 internal fun turn(
     x: Float,
     y: Float,

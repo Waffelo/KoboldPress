@@ -118,12 +118,9 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="print_title">Print</string>
     <string name="print_preview">Preview of the printed sheet</string>
-    <string name="print_choose_photo">Choose photo</string>
     <string name="print_fill">Fill</string>
     <string name="print_fit">Fit</string>
-    <string name="print_rotate">Rotate</string>
     <string name="print_autocorrect">Auto-correct for ZINK paper</string>
     <string name="print_button">Print</string>
     <string name="print_checking">Checking the printer…</string>
@@ -133,7 +130,6 @@
     <string name="print_no_cancel">The print can\'t be cancelled now.</string>
     <string name="print_sheet_maybe_used">A sheet may have been used. Check the printer before you print again.</string>
     <string name="print_not_started">The printer didn\'t start printing.</string>
-    <string name="print_load_failed">This photo couldn\'t be opened.</string>
     <string name="print_no_printer">No printer added yet.</string>
     <string name="import_gallery">Recent photos</string>
     <string name="import_files">Files</string>
@@ -154,4 +150,50 @@
     <string name="collage_gap_thin">Thin</string>
     <string name="collage_gap_medium">Medium</string>
     <string name="collage_gap_wide">Wide</string>
+    <string name="editor_title">Edit</string>
+    <string name="editor_canvas">The sheet being edited</string>
+    <string name="editor_crop_area">Crop area</string>
+    <string name="editor_load_failed">Some photos couldn\'t be opened.</string>
+    <string name="editor_empty">No photos yet.</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_layers">Layers</string>
+    <string name="editor_background">Background color</string>
+    <string name="editor_snapping">Snap to guides</string>
+    <string name="editor_crop">Crop</string>
+    <string name="editor_adjust">Adjust</string>
+    <string name="editor_rotate_left">Rotate left</string>
+    <string name="editor_rotate_right">Rotate right</string>
+    <string name="editor_flip_horizontal">Flip horizontally</string>
+    <string name="editor_flip_vertical">Flip vertically</string>
+    <string name="editor_keep_aspect">Keep proportions</string>
+    <string name="editor_duplicate">Duplicate</string>
+    <string name="editor_delete">Delete</string>
+    <string name="editor_forward">Bring forward</string>
+    <string name="editor_backward">Send backward</string>
+    <string name="editor_lock">Lock</string>
+    <string name="editor_unlock">Unlock</string>
+    <string name="editor_hide">Hide</string>
+    <string name="editor_show">Show</string>
+    <string name="editor_done">Done</string>
+    <string name="editor_cancel">Cancel</string>
+    <string name="editor_brightness">Brightness</string>
+    <string name="editor_contrast">Contrast</string>
+    <string name="editor_saturation">Saturation</string>
+    <string name="editor_straighten">Straighten</string>
+    <string name="editor_ratio_free">Free</string>
+    <string name="collage_edit">Edit freely</string>
+    <string name="color_white">White</string>
+    <string name="color_black">Black</string>
+    <string name="color_grey">Grey</string>
+    <string name="color_cream">Cream</string>
+    <string name="color_red">Red</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_pink">Pink</string>
+    <string name="editor_ratio_square" translatable="false">1:1</string>
+    <string name="editor_ratio_2_3" translatable="false">2:3</string>
+    <string name="editor_ratio_3_2" translatable="false">3:2</string>
+    <string name="editor_ratio_4_3" translatable="false">4:3</string>
 </resources>

@@ -36,7 +36,7 @@ fun aspectCrop(
 }
 
 /**
- * Drags [corner] to the fractions [u],[v] of the photo. [ratio] fixes crop height over crop width, in
+ * Drags [corner] to the fractions [u], [v] of the photo. [ratio] fixes crop height over crop width, in
  * fractions; null leaves both free.
  */
 fun Crop.drag(

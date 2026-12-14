@@ -57,6 +57,7 @@ data class Photo(
 
 /** The sheet being edited. Immutable: every command returns a new one. Layers run from bottom to top. */
 @Serializable
+@Suppress("TooManyFunctions") // one per edit command
 data class Document(
     val background: Int = WHITE,
     val layers: List<ImageLayer> = emptyList(),
@@ -191,7 +192,11 @@ private fun placed(
     transform: Transform,
     fill: Boolean,
 ): Transform {
-    val turns = kotlin.math.round(transform.rotation / QUARTER).toInt().mod(4)
+    val turns =
+        kotlin.math
+            .round(transform.rotation / QUARTER)
+            .toInt()
+            .mod(4)
     val sideways = turns % 2 == 1
     val horizontal = PAGE_WIDTH / if (sideways) transform.height else transform.width
     val vertical = PAGE_HEIGHT / if (sideways) transform.width else transform.height

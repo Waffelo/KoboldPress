@@ -31,7 +31,7 @@ data object HomeRoute : NavKey
 @Serializable
 data object PrinterRoute : NavKey
 
-/** Print one photo. */
+/** The editor, where Print starts. */
 @Serializable
 data object PrintRoute : NavKey
 

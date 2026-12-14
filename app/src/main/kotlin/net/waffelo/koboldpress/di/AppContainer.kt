@@ -11,8 +11,7 @@ import net.waffelo.koboldpress.printer.BluetoothPrinterRepository
 import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.ui.collage.AndroidCollagePhotos
 import net.waffelo.koboldpress.ui.collage.CollagePhotos
-import net.waffelo.koboldpress.ui.print.AndroidPageSource
-import net.waffelo.koboldpress.ui.print.PageSource
+import net.waffelo.koboldpress.ui.editor.HandOff
 
 /** Manual DI: the process-wide singletons, created once by [net.waffelo.koboldpress.KoboldPressApp]. */
 class AppContainer(
@@ -20,7 +19,8 @@ class AppContainer(
 ) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val photos: PageSource = AndroidPageSource(context.applicationContext)
+    /** Set by the collage screen for the editor that opens next. */
+    var handOff: HandOff? = null
 
     val collagePhotos: CollagePhotos = AndroidCollagePhotos(context.applicationContext)
 

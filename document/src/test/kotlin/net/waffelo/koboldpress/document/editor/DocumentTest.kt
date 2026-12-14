@@ -60,13 +60,31 @@ class DocumentTest {
 
     @Test
     fun `quarter turns wrap around`() {
-        assertEquals(270f, two.rotate90(1, clockwise = false).layers[0].transform.rotation)
-        assertEquals(0f, two.rotate90(1, false).rotate90(1, true).layers[0].transform.rotation)
+        assertEquals(
+            270f,
+            two
+                .rotate90(1, clockwise = false)
+                .layers[0]
+                .transform.rotation,
+        )
+        assertEquals(
+            0f,
+            two
+                .rotate90(1, false)
+                .rotate90(1, true)
+                .layers[0]
+                .transform.rotation,
+        )
     }
 
     @Test
     fun `flipping mirrors what is on screen`() {
-        val turned = two.setRotation(1, 30f).flip(1, horizontal = true).layers[0].transform
+        val turned =
+            two
+                .setRotation(1, 30f)
+                .flip(1, horizontal = true)
+                .layers[0]
+                .transform
         assertTrue(turned.flipH)
         assertEquals(330f, turned.rotation)
     }

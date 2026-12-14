@@ -21,7 +21,7 @@ import net.waffelo.koboldpress.ui.home.HomeUiState
  *
  * @param homeState what the home screen shows.
  * @param printerContent the printer screen.
- * @param printContent the print screen.
+ * @param printContent the editor.
  * @param collageContent the collage screen.
  */
 @Composable
@@ -29,7 +29,7 @@ fun KoboldPressNavDisplay(
     homeState: HomeUiState,
     printerContent: @Composable (onBack: () -> Unit) -> Unit,
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
-    collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
+    collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
@@ -53,7 +53,12 @@ fun KoboldPressNavDisplay(
                 }
                 entry<PrinterRoute> { printerContent(goBack) }
                 entry<PrintRoute> { printContent(goBack) { backStack.add(PrinterRoute) } }
-                entry<CollageRoute> { collageContent(goBack) { backStack.add(PrinterRoute) } }
+                entry<CollageRoute> {
+                    collageContent(goBack, { backStack.add(PrinterRoute) }) {
+                        // A double tap must not push the editor twice.
+                        if (backStack.lastOrNull() == CollageRoute) backStack.add(PrintRoute)
+                    }
+                }
                 entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
             },
     )

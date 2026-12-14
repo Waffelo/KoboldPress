@@ -82,6 +82,7 @@ fun CollageScreen(
     viewModel: CollageViewModel,
     onBack: () -> Unit,
     onOpenPrinter: () -> Unit,
+    onEdit: (Collage<CollagePhoto>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,6 +130,10 @@ fun CollageScreen(
             }
             Actions(state, viewModel) { choosing = it }
             Text(stringResource(R.string.collage_hint), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { onEdit(state.collage) },
+                enabled = !state.busy && !state.printing && state.collage.shown.any { it.photo != null },
+            ) { Text(stringResource(R.string.collage_edit)) }
             Options(state, viewModel)
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection)
