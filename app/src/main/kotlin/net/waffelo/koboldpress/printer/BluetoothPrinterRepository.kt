@@ -55,6 +55,7 @@ class BluetoothPrinterRepository(
     private val association: PrinterAssociation,
     private val bondMonitor: BondMonitor,
     private val scope: CoroutineScope,
+    jobs: JobStore,
 ) : PrinterRepository {
     private class Session(
         val client: PrinterClient,
@@ -72,50 +73,32 @@ class BluetoothPrinterRepository(
     override val connection: StateFlow<Connection> = _connection.asStateFlow()
     override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
 
-    private val _printState = MutableStateFlow<PrintState?>(null)
-    override val printState: StateFlow<PrintState?> = _printState.asStateFlow()
-    private var printJob: Job? = null
-
-    @Volatile
-    private var stopRequested = false
-
     /** When the last link was closed, in [SystemClock.elapsedRealtime] milliseconds. */
     private var closedAt = 0L
 
-    private val _printCopy = MutableStateFlow<CopyProgress?>(null)
-    override val printCopy: StateFlow<CopyProgress?> = _printCopy.asStateFlow()
+    val queue =
+        PrintQueue(jobs, scope, { printer.first()?.displayName }) { jpeg, first, emit ->
+            mutex.withLock { runPrint(jpeg, first, emit) }
+        }
+
+    override val printState: StateFlow<PrintState?> get() = queue.state
+    override val printCopy: StateFlow<CopyProgress?> get() = queue.copy
 
     override fun startPrint(
         copies: Int,
+        mode: String,
         prepare: () -> ByteArray,
-    ): Boolean {
-        if (printJob?.isActive == true) return false
-        stopRequested = false
-        _printState.value = PrintState.Preparing
-        printJob =
-            scope.launch {
-                val jpeg = prepare()
-                _printState.value = PrintState.Checking
-                mutex.withLock {
-                    printCopies(copies, _printState, _printCopy, { stopRequested }) { first, emit ->
-                        runPrint(jpeg, first, emit)
-                    }
-                }
-            }
-        return true
-    }
+    ): Boolean = queue.printNow(copies, mode, prepare)
 
-    override fun stopCopies() {
-        stopRequested = true
-        // The shown total drops to the current copy, which also takes the stop button away.
-        _printCopy.value = _printCopy.value?.let { it.copy(total = it.number) }
-    }
+    override fun addToQueue(
+        copies: Int,
+        mode: String,
+        prepare: () -> ByteArray,
+    ) = queue.add(copies, mode, prepare)
 
-    override fun clearPrint() {
-        if (printJob?.isActive == true) return
-        _printState.value = null
-        _printCopy.value = null
-    }
+    override fun stopCopies() = queue.stop()
+
+    override fun clearPrint() = queue.clear()
 
     private suspend fun runPrint(
         jpeg: ByteArray,
@@ -126,12 +109,12 @@ class BluetoothPrinterRepository(
         openSession()
         // Right after a print the printer may not answer yet. Nothing has been sent, so trying again is safe.
         var retries = if (first) 0 else RECONNECT_TRIES
-        while (session == null && retries-- > 0 && !stopRequested) {
+        while (session == null && retries-- > 0 && !queue.stopRequested) {
             delay(RECONNECT_DELAY_MS)
             openSession()
         }
         // Stopped while reconnecting: nothing has been sent for this copy.
-        if (!first && stopRequested) return
+        if (!first && queue.stopRequested) return
         val client = session?.client
         if (client == null) {
             emit(PrintState.Failed(PrintFailure.LinkLost, false))

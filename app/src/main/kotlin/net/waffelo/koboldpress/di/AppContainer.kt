@@ -9,6 +9,8 @@ import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
 import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.printer.BluetoothPrinterRepository
+import net.waffelo.koboldpress.printer.JobStore
+import net.waffelo.koboldpress.printer.PrintQueue
 import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.ui.collage.AndroidCollagePhotos
 import net.waffelo.koboldpress.ui.collage.CollagePhotos
@@ -28,12 +30,17 @@ class AppContainer(
 
     val collagePhotos: CollagePhotos = AndroidCollagePhotos(context.applicationContext)
 
-    val printers: PrinterRepository =
+    private val bluetooth =
         BluetoothPrinterRepository(
             context = context,
             store = SavedPrinterStore.create(context),
             association = PrinterAssociation(context),
             bondMonitor = BondMonitor(context),
             scope = appScope,
+            jobs = JobStore(context.filesDir.resolve("jobs")),
         )
+
+    val printers: PrinterRepository = bluetooth
+
+    val queue: PrintQueue = bluetooth.queue
 }

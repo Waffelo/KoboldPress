@@ -58,8 +58,16 @@ interface PrinterRepository {
      */
     fun startPrint(
         copies: Int = 1,
+        mode: String = "Print",
         prepare: () -> ByteArray,
     ): Boolean
+
+    /** Puts sheets in the queue; they print once the queue is resumed. */
+    fun addToQueue(
+        copies: Int = 1,
+        mode: String = "Print",
+        prepare: () -> ByteArray,
+    )
 
     /** Lets the sheet in the printer finish and prints no further copies. */
     fun stopCopies()

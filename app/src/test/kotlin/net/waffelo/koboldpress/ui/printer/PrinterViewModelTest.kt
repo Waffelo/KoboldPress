@@ -87,6 +87,7 @@ internal class FakeRepository : PrinterRepository {
 
     override fun startPrint(
         copies: Int,
+        mode: String,
         prepare: () -> ByteArray,
     ): Boolean {
         this.copies = copies
@@ -95,6 +96,12 @@ internal class FakeRepository : PrinterRepository {
         printState.value = PrintState.Checking
         return true
     }
+
+    override fun addToQueue(
+        copies: Int,
+        mode: String,
+        prepare: () -> ByteArray,
+    ) = Unit
 
     override fun clearPrint() {
         printState.value = null
