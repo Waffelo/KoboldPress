@@ -62,8 +62,19 @@ class PrintQueue(
         copies: Int,
         mode: String,
         prepare: () -> ByteArray,
+    ) = addAll(copies, mode, listOf(prepare), start = false)
+
+    /** Adds the sheets one after another, in order, and then resumes the queue if [start]. */
+    fun addAll(
+        copies: Int,
+        mode: String,
+        sheets: List<() -> ByteArray>,
+        start: Boolean,
     ) {
-        scope.launch { store.add(prepare(), mode, queued = true, copies = copies) }
+        scope.launch {
+            sheets.forEach { store.add(it(), mode, queued = true, copies = copies) }
+            if (start) resume()
+        }
     }
 
     @Synchronized

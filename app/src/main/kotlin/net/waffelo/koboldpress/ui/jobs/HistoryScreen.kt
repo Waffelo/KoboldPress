@@ -113,7 +113,11 @@ private fun SheetRow(
         }
     val mode =
         stringResource(
-            if (job.mode == "Collage") R.string.feature_collage_title else R.string.feature_print_title,
+            when (job.mode) {
+                "Collage" -> R.string.feature_collage_title
+                "Batch" -> R.string.feature_batch_print_title
+                else -> R.string.feature_print_title
+            },
         )
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),

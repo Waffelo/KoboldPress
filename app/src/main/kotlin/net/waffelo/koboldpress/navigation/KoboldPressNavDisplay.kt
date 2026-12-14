@@ -34,6 +34,7 @@ import net.waffelo.koboldpress.ui.home.HomeUiState
  * @param printContent the editor.
  * @param collageContent the collage screen.
  * @param labelContent the label form.
+ * @param batchContent the batch print screen; it opens the queue when done.
  * @param queueContent the print queue.
  * @param historyContent the printed sheets.
  * @param sharePending photos from another app are waiting; asks where to put them.
@@ -46,6 +47,7 @@ fun KoboldPressNavDisplay(
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     labelContent: @Composable (onBack: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
+    batchContent: @Composable (onBack: () -> Unit, onOpenQueue: () -> Unit) -> Unit,
     queueContent: @Composable (onBack: () -> Unit) -> Unit,
     historyContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -56,7 +58,7 @@ fun KoboldPressNavDisplay(
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
     if (sharePending) {
         // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
-        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute }
+        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute || it == BatchRoute }
         if (taker == null) {
             ShareSheet(onDropShare) { backStack.add(it) }
         } else if (taker != backStack.last()) {
@@ -95,6 +97,13 @@ fun KoboldPressNavDisplay(
                         if (backStack.lastOrNull() == LabelRoute) backStack.add(PrintRoute)
                     }
                 }
+                entry<BatchRoute> {
+                    batchContent(goBack) {
+                        if (backStack.lastOrNull() == BatchRoute) {
+                            backStack[backStack.lastIndex] = QueueRoute
+                        }
+                    }
+                }
                 entry<QueueRoute> { queueContent(goBack) }
                 entry<HistoryRoute> { historyContent(goBack) }
                 entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
@@ -110,7 +119,11 @@ private fun ShareSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         val choices =
-            listOf(PrintRoute to R.string.feature_print_title, CollageRoute to R.string.feature_collage_title)
+            listOf(
+                PrintRoute to R.string.feature_print_title,
+                CollageRoute to R.string.feature_collage_title,
+                BatchRoute to R.string.feature_batch_print_title,
+            )
         choices.forEach { (route, name) ->
             ListItem(
                 headlineContent = { Text(stringResource(name)) },
@@ -132,6 +145,7 @@ private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
                     Feature.Collage -> CollageRoute
                     Feature.LabelMaker -> LabelRoute
                     Feature.History -> HistoryRoute
+                    Feature.BatchPrint -> BatchRoute
                     else -> ComingSoonRoute(action.feature)
                 },
             )

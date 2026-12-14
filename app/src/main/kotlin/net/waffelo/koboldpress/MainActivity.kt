@@ -23,6 +23,8 @@ import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.ui.batch.BatchScreen
+import net.waffelo.koboldpress.ui.batch.BatchViewModel
 import net.waffelo.koboldpress.ui.collage.CollageScreen
 import net.waffelo.koboldpress.ui.collage.CollageViewModel
 import net.waffelo.koboldpress.ui.editor.AndroidEditorPhotos
@@ -81,6 +83,14 @@ class MainActivity : ComponentActivity() {
                             printer = chip,
                             queued = index.jobs.count { it.status != JobStatus.Done },
                         ),
+                    batchContent = { onBack, onOpenQueue ->
+                        val batch =
+                            viewModel {
+                                BatchViewModel(container.queue, AndroidEditorPhotos(application.applicationContext))
+                            }
+                        TakeShared(container, batch::add)
+                        BatchScreen(batch, saved?.sheetsLeft, saved != null, onBack, onOpenQueue)
+                    },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
                     sharePending = shared.isNotEmpty(),

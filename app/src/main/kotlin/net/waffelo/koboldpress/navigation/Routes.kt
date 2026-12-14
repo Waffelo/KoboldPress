@@ -43,6 +43,10 @@ data object CollageRoute : NavKey
 @Serializable
 data object LabelRoute : NavKey
 
+/** Several photos, a sheet each. */
+@Serializable
+data object BatchRoute : NavKey
+
 /** Sheets waiting to print. */
 @Serializable
 data object QueueRoute : NavKey

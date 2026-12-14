@@ -286,4 +286,11 @@
     <string name="notification_load_paper">Vložte papier a pokračujte.</string>
     <string name="notification_check">Otvorte rad a skúste to znova.</string>
     <string name="queue_added">Pridané do radu</string>
+    <string name="batch_add">Pridať fotky</string>
+    <plurals name="batch_print_sheets">
+        <item quantity="one">Vytlačiť %d list</item>
+        <item quantity="few">Vytlačiť %d listy</item>
+        <item quantity="many">Vytlačiť %d listu</item>
+        <item quantity="other">Vytlačiť %d listov</item>
+    </plurals>
 </resources>

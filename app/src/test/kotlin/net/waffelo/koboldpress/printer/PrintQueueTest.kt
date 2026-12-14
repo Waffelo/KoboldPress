@@ -83,6 +83,16 @@ class PrintQueueTest {
         }
 
     @Test
+    fun `a batch is queued in order and started`() =
+        runTest {
+            val queue = queue()
+            queue.addAll(1, "Batch", listOf({ byteArrayOf(1) }, { byteArrayOf(2) }), start = true)
+            advanceUntilIdle()
+            assertEquals(2, sent)
+            assertEquals(listOf<Byte>(1, 2), queue.store.index.value.jobs.map { queue.store.file(it.id).readBytes()[0] })
+        }
+
+    @Test
     fun `print now leaves a paused queue alone`() =
         runTest {
             val queue = queue()
