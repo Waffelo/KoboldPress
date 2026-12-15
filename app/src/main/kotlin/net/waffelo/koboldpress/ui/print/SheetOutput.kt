@@ -77,6 +77,8 @@ internal fun PrintButton(
             color = if (short) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    val queue = LocalQueueLink.current
+    val saving = queue?.saving == true
     SplitButtonLayout(
         leadingButton = {
             SplitButtonDefaults.LeadingButton(
@@ -98,16 +100,14 @@ internal fun PrintButton(
             SplitButtonDefaults.TrailingButton(
                 onClick = {
                     onQueue(copies)
-                    Toast.makeText(context, R.string.queue_added, Toast.LENGTH_SHORT).show()
                     copies = 1
                 },
-                enabled = canQueue,
+                enabled = canQueue && !saving,
             ) {
-                Text(stringResource(R.string.queue_add))
+                Text(stringResource(if (saving) R.string.queue_saving else R.string.queue_add))
             }
         },
     )
-    val queue = LocalQueueLink.current
     if (queue != null && queue.waiting > 0) QueueButton(queue.waiting, queue.open)
 }
 

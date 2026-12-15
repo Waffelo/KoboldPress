@@ -21,6 +21,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.printer.PrintJob
 import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.ExportButtons
 import net.waffelo.koboldpress.ui.print.PrintProgress
 
@@ -63,7 +65,8 @@ fun HistoryScreen(
         actions = { HistoryMenu(queue, index.limit, sheets.isNotEmpty()) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            PrintProgress(print, connection, copy, queue::stop)
+            // A finished print needs no message here.
+            PrintProgress(print.takeIf { it != PrintState.Done }, connection, copy, queue::stop)
             if (sheets.isEmpty()) Text(stringResource(R.string.history_empty))
             LazyColumn(Modifier.weight(1f)) {
                 items(sheets, key = { it.id }) { SheetRow(it, queue) { open = it.id } }
@@ -71,7 +74,12 @@ fun HistoryScreen(
         }
     }
     val job = sheets.firstOrNull { it.id == open } ?: return
-    ModalBottomSheet(onDismissRequest = { open = null }) {
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismissRequest = { open = null },
+        // Half open would hide export and delete.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         val file = queue.store.file(job.id)
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
@@ -88,12 +96,40 @@ fun HistoryScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.history_reprint)) }
             Row { ExportButtons(true) { uprightPage(file) } }
-            TextButton(onClick = {
-                queue.remove(job.id)
-                open = null
-            }) { Text(stringResource(R.string.history_delete)) }
+            TextButton(onClick = { deleting = true }) { Text(stringResource(R.string.history_delete)) }
         }
     }
+    if (deleting) {
+        Confirm(
+            R.string.history_delete_confirm,
+            R.string.history_delete,
+            onConfirm = {
+                queue.remove(job.id)
+                open = null
+            },
+            onDismiss = { deleting = false },
+        )
+    }
+}
+
+@Composable
+private fun Confirm(
+    question: Int,
+    action: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(question)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm()
+                onDismiss()
+            }) { Text(stringResource(action)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.history_cancel)) } },
+    )
 }
 
 @Composable
@@ -163,18 +199,11 @@ private fun HistoryMenu(
         )
     }
     if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            text = { Text(stringResource(R.string.history_clear_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    queue.store.remove { it.status == JobStatus.Done }
-                    confirm = false
-                }) { Text(stringResource(R.string.history_clear)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.history_cancel)) }
-            },
+        Confirm(
+            R.string.history_clear_confirm,
+            R.string.history_clear,
+            onConfirm = { queue.store.remove { it.status == JobStatus.Done } },
+            onDismiss = { confirm = false },
         )
     }
 }

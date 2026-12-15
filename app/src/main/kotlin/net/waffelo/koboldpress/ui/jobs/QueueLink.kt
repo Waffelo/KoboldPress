@@ -12,6 +12,8 @@ import net.waffelo.koboldpress.R
 /** How many queued sheets wait, and the way to them. */
 class QueueLink(
     val waiting: Int,
+    /** A sheet is still being made for the queue. */
+    val saving: Boolean,
     val open: () -> Unit,
 )
 
@@ -22,13 +24,14 @@ internal fun QueueButton(
     waiting: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    saving: Boolean = false,
 ) {
     FilledTonalButton(onClick = onClick, modifier = modifier) {
         Text(
-            if (waiting > 0) {
-                pluralStringResource(R.plurals.queue_waiting_count, waiting, waiting)
-            } else {
-                stringResource(R.string.queue_title)
+            when {
+                saving -> stringResource(R.string.queue_saving)
+                waiting > 0 -> pluralStringResource(R.plurals.queue_waiting_count, waiting, waiting)
+                else -> stringResource(R.string.queue_title)
             },
         )
     }

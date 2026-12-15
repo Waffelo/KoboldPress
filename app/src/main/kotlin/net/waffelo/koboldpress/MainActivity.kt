@@ -127,7 +127,10 @@ private fun homeState(
 ): HomeUiState {
     val index by queue.store.index.collectAsStateWithLifecycle()
     val print by queue.state.collectAsStateWithLifecycle()
-    return HomeUiState(chip, index.jobs.count { it.queued && it.status != JobStatus.Done }, print)
+    val saving by queue.saving.collectAsStateWithLifecycle()
+    // The sheet in the printer no longer waits.
+    val waiting = index.jobs.count { it.queued && (it.status == JobStatus.Waiting || it.status == JobStatus.Failed) }
+    return HomeUiState(chip, waiting, print, saving > 0)
 }
 
 /** The progress notification needs a permission from Android 13; asked at the first print. */

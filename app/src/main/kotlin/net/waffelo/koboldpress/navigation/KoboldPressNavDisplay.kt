@@ -70,7 +70,7 @@ fun KoboldPressNavDisplay(
             }
         }
     }
-    CompositionLocalProvider(LocalQueueLink provides backStack.queueLink(homeState.queued)) {
+    CompositionLocalProvider(LocalQueueLink provides backStack.queueLink(homeState.queued, homeState.saving)) {
         NavDisplay(
             backStack = backStack,
             modifier = modifier,
@@ -140,10 +140,12 @@ private fun ShareSheet(
 }
 
 /** For the print buttons, to say what is queued and lead there. */
-private fun NavBackStack<NavKey>.queueLink(waiting: Int) =
-    QueueLink(waiting) {
-        if (lastOrNull() != QueueRoute) add(QueueRoute)
-    }
+private fun NavBackStack<NavKey>.queueLink(
+    waiting: Int,
+    saving: Boolean,
+) = QueueLink(waiting, saving) {
+    if (lastOrNull() != QueueRoute) add(QueueRoute)
+}
 
 /** Navigates only while Home is on top, so a quick double tap can't push the same screen twice. */
 private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {

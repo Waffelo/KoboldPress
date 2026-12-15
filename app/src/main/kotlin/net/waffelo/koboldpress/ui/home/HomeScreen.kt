@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -66,6 +67,7 @@ data class HomeUiState(
     val queued: Int = 0,
     /** The print that is running, or the last one. */
     val print: PrintState? = null,
+    val saving: Boolean = false,
 )
 
 /** What the user can do on the home screen. */
@@ -82,6 +84,8 @@ sealed interface HomeAction {
 private val ContentMaxWidth = 1040.dp
 private val GridSpacing = 12.dp
 private val EdgePadding = 16.dp
+private val FabRing = 32.dp
+private val FabSpace = 96.dp
 
 /** Below this width (after dividing by the font scale) two mode cards side by side get too cramped. */
 private val SingleColumnBelow = 300.dp
@@ -150,12 +154,15 @@ fun HomeScreen(
                             start = EdgePadding,
                             end = EdgePadding,
                             top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                            // Room to scroll the last cards out from under the progress button.
+                            bottom =
+                                innerPadding.calculateBottomPadding() +
+                                    if (state.print.isRunning()) FabSpace else 24.dp,
                         ),
                     horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                     verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 ) {
-                    homeContent(columns, state.queued, onAction)
+                    homeContent(columns, state, onAction)
                 }
             }
         }
@@ -178,9 +185,9 @@ private fun PrintingButton(
         }
     FloatingActionButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         if (fraction == null) {
-            CircularWavyProgressIndicator()
+            CircularWavyProgressIndicator(Modifier.size(FabRing))
         } else {
-            CircularWavyProgressIndicator(progress = { fraction })
+            CircularWavyProgressIndicator(progress = { fraction }, modifier = Modifier.size(FabRing))
         }
     }
 }
@@ -227,12 +234,14 @@ private fun HomeTopBar(
 
 private fun LazyGridScope.homeContent(
     columns: Int,
-    queued: Int,
+    state: HomeUiState,
     onAction: (HomeAction) -> Unit,
 ) {
     item(key = "queue", span = { GridItemSpan(maxLineSpan) }) {
         // The item stays while empty: one inserted above the first visible item would be scrolled out of view.
-        if (queued > 0) QueueButton(queued, { onAction(HomeAction.OpenQueue) }, Modifier.fillMaxWidth())
+        if (state.queued > 0 || state.saving) {
+            QueueButton(state.queued, { onAction(HomeAction.OpenQueue) }, Modifier.fillMaxWidth(), state.saving)
+        }
     }
     sectionHeader(R.string.home_section_create)
     itemsIndexed(Feature.modes, key = { _, feature -> feature.name }) { index, feature ->

@@ -274,6 +274,7 @@
     <string name="history_keep_all">Keep everything</string>
     <string name="history_clear">Clear history</string>
     <string name="history_clear_confirm">Delete every sheet in the history?</string>
+    <string name="history_delete_confirm">Delete this sheet from the history?</string>
     <string name="history_cancel">Cancel</string>
     <plurals name="queue_waiting_count">
         <item quantity="one">%d sheet in the queue</item>
@@ -283,7 +284,7 @@
     <string name="notification_stopped">Printing stopped</string>
     <string name="notification_load_paper">Load paper, then resume.</string>
     <string name="notification_check">Open the queue to retry.</string>
-    <string name="queue_added">Adding to the queue…</string>
+    <string name="queue_saving">Saving…</string>
     <string name="batch_add">Add photos</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">Print %d sheet</item>

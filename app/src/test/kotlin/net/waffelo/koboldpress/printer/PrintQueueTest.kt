@@ -84,8 +84,10 @@ class PrintQueueTest {
             queue.add(1, "Print", jpeg)
             // The service that keeps the process alive follows this.
             assertEquals(true, queue.running.value)
+            assertEquals(1, queue.saving.value)
             advanceUntilIdle()
             assertEquals(false, queue.running.value)
+            assertEquals(0, queue.saving.value)
             assertEquals(listOf(JobStatus.Waiting), queue.statuses())
         }
 

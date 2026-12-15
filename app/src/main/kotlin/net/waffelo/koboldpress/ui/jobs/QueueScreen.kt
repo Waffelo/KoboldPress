@@ -25,6 +25,7 @@ import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.printer.PrintJob
 import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.PrintProgress
 
 /** The sheets still to print, oldest first. */
@@ -45,7 +46,8 @@ fun QueueScreen(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PrintProgress(print, connection, copy, queue::stop)
+            // A finished print needs no message here.
+            PrintProgress(print.takeIf { it != PrintState.Done }, connection, copy, queue::stop)
             if (jobs.isEmpty()) {
                 Text(stringResource(R.string.queue_empty))
             } else if (paused || !running) {

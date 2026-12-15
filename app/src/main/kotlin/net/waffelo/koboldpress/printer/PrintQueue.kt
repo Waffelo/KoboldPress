@@ -33,6 +33,10 @@ class PrintQueue(
     private val mutableOwnCopy = MutableStateFlow<CopyProgress?>(null)
     private val mutablePaused = MutableStateFlow(true)
     private val mutableRunning = MutableStateFlow(false)
+    private val mutableSaving = MutableStateFlow(0)
+
+    /** How many additions to the queue are still being made. */
+    val saving: StateFlow<Int> = mutableSaving.asStateFlow()
 
     /** The current or last run, null if there is none. Done only after its last sheet. */
     val state: StateFlow<PrintState?> = mutableState.asStateFlow()
@@ -115,11 +119,13 @@ class PrintQueue(
             preparing++
             if (start) batchStopped = false
             mutableRunning.value = true
+            mutableSaving.value++
         }
         scope.launch {
             sheets.forEach { add(it(), mode, queued = true, copies = copies) }
             synchronized(this@PrintQueue) {
                 preparing--
+                mutableSaving.value--
                 if (start) {
                     if (!batchStopped) mutablePaused.value = false
                     kick()
