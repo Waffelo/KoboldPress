@@ -285,7 +285,7 @@
     <string name="notification_stopped">Печать остановлена</string>
     <string name="notification_load_paper">Вставьте бумагу и продолжите.</string>
     <string name="notification_check">Откройте очередь, чтобы повторить.</string>
-    <string name="queue_added">Добавлено в очередь</string>
+    <string name="queue_added">Добавление в очередь…</string>
     <string name="batch_add">Добавить фото</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">Напечатать %d лист</item>

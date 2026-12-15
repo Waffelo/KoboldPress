@@ -285,7 +285,7 @@
     <string name="notification_stopped">Tlač zastavená</string>
     <string name="notification_load_paper">Vložte papier a pokračujte.</string>
     <string name="notification_check">Otvorte rad a skúste to znova.</string>
-    <string name="queue_added">Pridané do radu</string>
+    <string name="queue_added">Pridáva sa do frontu…</string>
     <string name="batch_add">Pridať fotky</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">Vytlačiť %d list</item>

@@ -283,7 +283,7 @@
     <string name="notification_stopped">Printing stopped</string>
     <string name="notification_load_paper">Load paper, then resume.</string>
     <string name="notification_check">Open the queue to retry.</string>
-    <string name="queue_added">Added to the queue</string>
+    <string name="queue_added">Adding to the queue…</string>
     <string name="batch_add">Add photos</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">Print %d sheet</item>

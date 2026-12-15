@@ -110,20 +110,21 @@ class PrintQueue(
         sheets: List<() -> ByteArray>,
         start: Boolean,
     ) {
-        if (start) {
-            synchronized(this) {
-                preparing++
-                batchStopped = false
-                mutableRunning.value = true
-            }
+        // Running while the sheets are made, so the service keeps the process alive until they are stored.
+        synchronized(this) {
+            preparing++
+            if (start) batchStopped = false
+            mutableRunning.value = true
         }
         scope.launch {
             sheets.forEach { add(it(), mode, queued = true, copies = copies) }
-            if (start) {
-                synchronized(this@PrintQueue) {
-                    preparing--
+            synchronized(this@PrintQueue) {
+                preparing--
+                if (start) {
                     if (!batchStopped) mutablePaused.value = false
                     kick()
+                } else {
+                    mutableRunning.value = looping || preparing > 0
                 }
             }
         }

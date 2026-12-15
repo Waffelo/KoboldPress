@@ -78,15 +78,9 @@ class MainActivity : ComponentActivity() {
                 val resources = LocalResources.current
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
-                val index by container.queue.store.index
-                    .collectAsStateWithLifecycle()
                 AskForNotifications(container.queue)
                 KoboldPressNavDisplay(
-                    homeState =
-                        HomeUiState(
-                            printer = chip,
-                            queued = index.jobs.count { it.queued && it.status != JobStatus.Done },
-                        ),
+                    homeState = homeState(container.queue, chip),
                     batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
@@ -124,6 +118,16 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun homeState(
+    queue: PrintQueue,
+    chip: PrinterChipState,
+): HomeUiState {
+    val index by queue.store.index.collectAsStateWithLifecycle()
+    val print by queue.state.collectAsStateWithLifecycle()
+    return HomeUiState(chip, index.jobs.count { it.queued && it.status != JobStatus.Done }, print)
 }
 
 /** The progress notification needs a permission from Android 13; asked at the first print. */

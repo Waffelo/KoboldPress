@@ -278,7 +278,7 @@
     <string name="notification_stopped">Druck angehalten</string>
     <string name="notification_load_paper">Papier einlegen und fortsetzen.</string>
     <string name="notification_check">Zum Wiederholen die Warteschlange öffnen.</string>
-    <string name="queue_added">Zur Warteschlange hinzugefügt</string>
+    <string name="queue_added">Wird zur Warteschlange hinzugefügt…</string>
     <string name="batch_add">Fotos hinzufügen</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">%d Blatt drucken</item>

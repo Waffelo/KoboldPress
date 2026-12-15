@@ -285,7 +285,7 @@
     <string name="notification_stopped">Tisk zastaven</string>
     <string name="notification_load_paper">Vložte papír a pokračujte.</string>
     <string name="notification_check">Otevřete frontu a zkuste to znovu.</string>
-    <string name="queue_added">Přidáno do fronty</string>
+    <string name="queue_added">Přidávání do fronty…</string>
     <string name="batch_add">Přidat fotky</string>
     <plurals name="batch_print_sheets">
         <item quantity="one">Vytisknout %d list</item>

@@ -263,7 +263,7 @@ internal fun PrintSheet(
                 state.print == PrintState.Done,
                 state.printer?.sheetsLeft,
                 viewModel::print,
-                state.preview != null && state.printer != null,
+                state.preview != null && state.printer != null && !state.busy && !state.rendering,
                 viewModel::addToQueue,
             )
             // The preview is gone if the activity was recreated behind the file picker.

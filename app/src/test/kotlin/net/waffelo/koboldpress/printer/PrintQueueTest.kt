@@ -78,6 +78,18 @@ class PrintQueueTest {
         }
 
     @Test
+    fun `adding counts as running until the sheet is stored`() =
+        runTest {
+            val queue = queue()
+            queue.add(1, "Print", jpeg)
+            // The service that keeps the process alive follows this.
+            assertEquals(true, queue.running.value)
+            advanceUntilIdle()
+            assertEquals(false, queue.running.value)
+            assertEquals(listOf(JobStatus.Waiting), queue.statuses())
+        }
+
+    @Test
     fun `queued jobs wait for resume`() =
         runTest {
             val queue = queue()

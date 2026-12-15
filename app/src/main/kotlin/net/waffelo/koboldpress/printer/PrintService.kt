@@ -54,6 +54,8 @@ class PrintService : Service() {
 
     private fun watch(manager: NotificationManager) {
         val queue = (application as KoboldPressApp).container.queue
+        // Saving sheets runs the service too; a failure from before it started was already reported.
+        val old = queue.state.value
         scope.launch {
             combine(queue.state, queue.copy, queue.running, ::Triple).collect { (seen, copy, running) ->
                 if (running) {
@@ -61,7 +63,7 @@ class PrintService : Service() {
                 } else {
                     // The end of the run may be seen before its last state.
                     val state = queue.state.value
-                    if (state is PrintState.Failed) manager.notify(RESULT_ID, failure(state))
+                    if (state is PrintState.Failed && state !== old) manager.notify(RESULT_ID, failure(state))
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
@@ -97,6 +99,7 @@ class PrintService : Service() {
             when (state) {
                 is PrintState.Sending -> getString(R.string.print_sending, done)
                 is PrintState.Printing -> getString(R.string.print_printing)
+                null -> null
                 else -> getString(R.string.print_checking)
             }
         val builder =
