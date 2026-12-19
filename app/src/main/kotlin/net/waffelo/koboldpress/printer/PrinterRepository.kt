@@ -104,6 +104,12 @@ interface PrinterRepository {
     /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
     suspend fun setSheets(sheets: Int?)
 
+    /** Saves how far this printer's sticker circles are shifted, in millimetres. */
+    suspend fun setStickerOffset(
+        x: Float,
+        y: Float,
+    )
+
     /** Disconnects and removes the default printer and its system association. */
     suspend fun forget()
 

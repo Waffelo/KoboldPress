@@ -73,6 +73,12 @@ data class PrinterBook(
     }
 
     /** The user loaded a pack of [sheets], or stopped counting (null). */
+    fun setStickerOffset(
+        address: String,
+        x: Float,
+        y: Float,
+    ): PrinterBook = change(address) { it.copy(stickerOffsetXmm = x, stickerOffsetYmm = y) }
+
     fun setSheets(
         address: String,
         sheets: Int?,
