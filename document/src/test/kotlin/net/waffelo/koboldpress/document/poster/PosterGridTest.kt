@@ -18,6 +18,13 @@ class PosterGridTest {
     }
 
     @Test
+    fun orNullRefusesBadGrids() {
+        assertEquals(PosterGrid(3, 3), PosterGrid.orNull(3, 3))
+        assertEquals(null, PosterGrid.orNull(4, 3))
+        assertEquals(null, PosterGrid.orNull(0, 3))
+    }
+
+    @Test
     fun canvasIsOnePageTimesTheGrid() {
         val grid = PosterGrid(2, 3)
         assertEquals(2560, grid.canvasWidth)

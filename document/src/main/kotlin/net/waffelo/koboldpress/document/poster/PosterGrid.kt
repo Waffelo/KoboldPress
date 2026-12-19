@@ -29,6 +29,20 @@ data class PosterGrid(
 
     companion object {
         const val MAX_SHEETS = 10
+
+        /** The grid, or null when it is empty or holds more than [MAX_SHEETS]. */
+        fun orNull(
+            columns: Int,
+            rows: Int,
+        ): PosterGrid? =
+            if (columns >= 1 && rows >= 1 &&
+                columns * rows <= MAX_SHEETS
+            ) {
+                PosterGrid(columns, rows)
+            } else {
+                null
+            }
+
         const val PAGE_WIDTH = 1280
         const val PAGE_HEIGHT = 1920
 

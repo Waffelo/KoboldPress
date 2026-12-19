@@ -293,6 +293,7 @@
     <string name="feature_poster_title">Poster</string>
     <string name="feature_poster_description">One big image over several sheets</string>
     <string name="poster_pick">Choose photo</string>
+    <string name="poster_resize">Drag the corner to add or remove sheets</string>
     <string name="poster_hint">Drag to move, pinch to zoom</string>
     <string name="poster_confirm_message">Each sheet uses one sheet of paper. Join them by their numbers.</string>
     <plurals name="poster_confirm_title">

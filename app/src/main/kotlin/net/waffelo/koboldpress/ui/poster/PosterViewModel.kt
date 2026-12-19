@@ -1,5 +1,6 @@
 package net.waffelo.koboldpress.ui.poster
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,6 +22,7 @@ import net.waffelo.koboldpress.printer.PrintQueue
 import net.waffelo.koboldpress.ui.editor.EditorPhotos
 
 private const val MAX_ZOOM = 8f
+private const val NANOS_PER_MS = 1_000_000
 
 data class PosterUiState(
     val photo: Photo? = null,
@@ -70,7 +72,15 @@ class PosterViewModel(
         }
     }
 
-    fun setGrid(grid: PosterGrid) = local.update { it.copy(grid = grid, zoom = 1f, panX = 0f, panY = 0f) }
+    /** Adds or removes whole columns and rows. False, and nothing changes, when the grid would be too big or empty. */
+    fun resize(
+        columns: Int,
+        rows: Int,
+    ): Boolean {
+        val next = local.value.grid.let { PosterGrid.orNull(it.columns + columns, it.rows + rows) } ?: return false
+        local.update { it.copy(grid = next, zoom = 1f, panX = 0f, panY = 0f) }
+        return true
+    }
 
     fun setFill(fill: Boolean) = local.update { it.copy(fill = fill, zoom = 1f, panX = 0f, panY = 0f) }
 
@@ -105,9 +115,12 @@ class PosterViewModel(
             "Poster",
             own.grid.tiles().map { tile ->
                 {
+                    val began = System.nanoTime()
                     val page = images.page(placement.tileDocument(own.grid, tile, photo.source))
                     val corrected = if (own.autoCorrect) ZinkProfile.Default.apply(page) else page
-                    JpegEncoder.encode(PrinterRaster.prepare(corrected))
+                    JpegEncoder.encode(PrinterRaster.prepare(corrected)).also {
+                        Log.d("Poster", "sheet ${tile.number} took ${(System.nanoTime() - began) / NANOS_PER_MS} ms")
+                    }
                 }
             },
             start,

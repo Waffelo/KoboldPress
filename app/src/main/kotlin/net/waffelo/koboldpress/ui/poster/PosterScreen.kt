@@ -5,20 +5,22 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -29,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +41,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -56,6 +63,8 @@ import net.waffelo.koboldpress.ui.jobs.JobScaffold
 
 private const val PREVIEW_SIDE = 1280
 private const val LINE = 2f
+private const val SNAP = 0.6f
+private val HANDLE = 48.dp
 
 /** @param onSubmitted the sheets are in the queue. */
 @Composable
@@ -88,6 +97,7 @@ fun PosterScreen(
             }
             if (state.photo != null) {
                 Text(stringResource(R.string.poster_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.poster_resize), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Settings(state, viewModel)
             }
             Submit(state, sheetsLeft, hasPrinter, onPrint = { confirm = true }) {
@@ -138,19 +148,79 @@ private fun Preview(
     val placement = state.placement() ?: return
     val at = placement.transform(grid)
     val lines = MaterialTheme.colorScheme.primary
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // The poster is as large as fits, so each added row or column makes the sheets smaller.
+        val fitted = minOf(maxWidth, maxHeight * (posterW / posterH))
+        val cell by rememberUpdatedState(
+            with(LocalDensity.current) {
+                (fitted / grid.columns).toPx() to
+                    (fitted * (posterH / posterW) / grid.rows).toPx()
+            },
+        )
+        Box(Modifier.size(fitted, fitted * (posterH / posterW))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.White)
+                    .pointerInput(grid, state.fill) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            val mmPerPx = posterW / size.width
+                            viewModel.transform(pan.x * mmPerPx, pan.y * mmPerPx, zoom)
+                        }
+                    },
+            ) {
+                PosterCanvas(image, grid, at, lines)
+                TileNumbers(grid, lines)
+            }
+            ResizeHandle(Modifier.align(Alignment.BottomEnd), { cell }, viewModel::resize)
+        }
+    }
+}
+
+/** Drag it outward to add a column or a row, inward to take one away; each step snaps and ticks. */
+@Composable
+private fun ResizeHandle(
+    modifier: Modifier,
+    cell: () -> Pair<Float, Float>,
+    resize: (columns: Int, rows: Int) -> Boolean,
+) {
+    val haptics = LocalHapticFeedback.current
     Box(
-        Modifier
-            .aspectRatio(posterW / posterH)
-            .background(Color.White)
-            .pointerInput(grid, state.fill) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    val mmPerPx = posterW / size.width
-                    viewModel.transform(pan.x * mmPerPx, pan.y * mmPerPx, zoom)
+        modifier
+            .size(HANDLE)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .pointerInput(Unit) {
+                var x = 0f
+                var y = 0f
+                detectDragGestures(onDragEnd = {
+                    x = 0f
+                    y = 0f
+                }, onDragCancel = {
+                    x = 0f
+                    y = 0f
+                }) { change, drag ->
+                    change.consume()
+                    x += drag.x
+                    y += drag.y
+                    val (w, h) = cell()
+                    val columns = (x / (w * SNAP)).toInt()
+                    val rows = (y / (h * SNAP)).toInt()
+                    if (columns != 0 || rows != 0) {
+                        if (resize(columns.coerceIn(-1, 1), rows.coerceIn(-1, 1))) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        }
+                        x = 0f
+                        y = 0f
+                    }
                 }
             },
+        contentAlignment = Alignment.Center,
     ) {
-        PosterCanvas(image, grid, at, lines)
-        TileNumbers(grid, lines)
+        Icon(
+            painterResource(R.drawable.ic_resize),
+            stringResource(R.string.poster_resize),
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 
@@ -213,11 +283,7 @@ private fun Settings(
     state: PosterUiState,
     viewModel: PosterViewModel,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(PosterGrid.ALL, key = { "${it.columns}x${it.rows}" }) { grid ->
-            FilterChip(state.grid == grid, { viewModel.setGrid(grid) }, { Text("${grid.columns} × ${grid.rows}") })
-        }
-    }
+    Text("${state.grid.columns} × ${state.grid.rows}", style = MaterialTheme.typography.titleMedium)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(state.fill, { viewModel.setFill(true) }, { Text(stringResource(R.string.print_fill)) })
         FilterChip(!state.fill, { viewModel.setFill(false) }, { Text(stringResource(R.string.print_fit)) })
