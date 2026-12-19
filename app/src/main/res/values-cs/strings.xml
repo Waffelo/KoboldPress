@@ -298,6 +298,7 @@
     <string name="feature_poster_description">Jeden velký obrázek na více listů</string>
     <string name="poster_pick">Vybrat fotku</string>
     <string name="poster_resize">Tažením rohu přidáte nebo ubere listy</string>
+    <string name="poster_part">List %1$d z %2$d</string>
     <string name="poster_hint">Tažením posunete, štípnutím přiblížíte</string>
     <string name="poster_confirm_message">Každý list spotřebuje jeden papír. Slepte je podle čísel.</string>
     <plurals name="poster_confirm_title">

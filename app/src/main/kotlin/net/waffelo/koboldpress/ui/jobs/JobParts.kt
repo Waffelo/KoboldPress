@@ -98,3 +98,24 @@ internal fun JobScaffold(
         content = content,
     )
 }
+
+private val POSTER_MODE = Regex("""Poster (\d+)/(\d+)""")
+
+/** The mode of a stored job as words: "Collage", or "Poster · Sheet 3 of 6". */
+@Composable
+internal fun modeLabel(mode: String): String {
+    val poster = POSTER_MODE.matchEntire(mode)
+    if (poster != null) {
+        val (number, total) = poster.destructured
+        return stringResource(R.string.feature_poster_title) + " · " +
+            stringResource(R.string.poster_part, number.toInt(), total.toInt())
+    }
+    return stringResource(
+        when (mode) {
+            "Collage" -> R.string.feature_collage_title
+            "Batch" -> R.string.feature_batch_print_title
+            "Poster" -> R.string.feature_poster_title
+            else -> R.string.feature_print_title
+        },
+    )
+}

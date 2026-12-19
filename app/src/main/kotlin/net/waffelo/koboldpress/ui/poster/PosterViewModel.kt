@@ -137,6 +137,14 @@ class PosterViewModel(
                 }
             },
             start,
-        )
+        ) { posterMode(it + 1, own.grid.sheets) }
     }
 }
+
+// shortcut: the part is parsed back from the mode text; give jobs their own field if another mode needs one.
+
+/** The mode stored with a poster sheet, e.g. "Poster 3/6". */
+fun posterMode(
+    number: Int,
+    total: Int,
+) = "Poster $number/$total"

@@ -126,6 +126,7 @@ private fun JobRow(
         }
     ListItem(
         leadingContent = { Thumbnail(queue.store.file(job.id), Modifier.width(48.dp)) },
+        supportingContent = { Text(modeLabel(job.mode)) },
         headlineContent = {
             val color =
                 if (job.status == JobStatus.Failed) {
