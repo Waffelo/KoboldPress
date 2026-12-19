@@ -302,7 +302,7 @@
         <item quantity="one">Print %d sheet?</item>
         <item quantity="other">Print %d sheets?</item>
     </plurals>
-    <string name="sticker_hint">Tap a circle, then drag or pinch to move its photo. The dashed lines are the cut.</string>
+    <string name="sticker_hint">Tap a circle to add a photo. Drag or pinch to move it, double tap to reset. Dashed lines are the cut.</string>
     <string name="sticker_circle">Circle %d</string>
     <string name="sticker_turn">Turn photo</string>
     <string name="sticker_use_both">Use this circle on both</string>

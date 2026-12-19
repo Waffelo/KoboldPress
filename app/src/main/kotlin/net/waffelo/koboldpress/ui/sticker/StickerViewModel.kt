@@ -124,6 +124,9 @@ class StickerViewModel(
         )
     }
 
+    /** Double tap: the photo back in its starting place. */
+    fun resetFraming() = edit { it.copy(zoom = 1f, panX = 0f, panY = 0f) }
+
     fun turn() = edit { it.copy(quarterTurns = (it.quarterTurns + 1) % 4, panX = 0f, panY = 0f) }
 
     fun useOnBoth() {

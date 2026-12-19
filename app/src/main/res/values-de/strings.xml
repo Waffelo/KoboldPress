@@ -297,7 +297,7 @@
         <item quantity="one">%d Blatt drucken?</item>
         <item quantity="other">%d Blätter drucken?</item>
     </plurals>
-    <string name="sticker_hint">Kreis antippen, dann das Foto ziehen oder zoomen. Die gestrichelten Linien sind der Schnitt.</string>
+    <string name="sticker_hint">Kreis antippen, um ein Foto hinzuzufügen. Ziehen oder zoomen zum Verschieben, Doppeltippen zum Zurücksetzen. Gestrichelt ist der Schnitt.</string>
     <string name="sticker_circle">Kreis %d</string>
     <string name="sticker_turn">Foto drehen</string>
     <string name="sticker_use_both">Diesen Kreis für beide nutzen</string>

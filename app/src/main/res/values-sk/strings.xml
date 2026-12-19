@@ -308,7 +308,7 @@
         <item quantity="many">Vytlačiť %d listu?</item>
         <item quantity="other">Vytlačiť %d listov?</item>
     </plurals>
-    <string name="sticker_hint">Ťuknite na kruh a ťahaním alebo štipnutím posuňte jeho fotku. Prerušované čiary sú rez.</string>
+    <string name="sticker_hint">Ťuknutím na kruh pridáte fotku. Ťahaním alebo štipnutím ju posuniete, dvojitým ťuknutím vrátite. Prerušovane je rez.</string>
     <string name="sticker_circle">Kruh %d</string>
     <string name="sticker_turn">Otočiť fotku</string>
     <string name="sticker_use_both">Použiť tento kruh pre oba</string>

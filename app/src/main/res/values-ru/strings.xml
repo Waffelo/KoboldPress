@@ -307,7 +307,7 @@
         <item quantity="few">Напечатать %d листа?</item>
         <item quantity="many">Напечатать %d листов?</item>
     </plurals>
-    <string name="sticker_hint">Коснитесь круга, затем перетащите или масштабируйте его фото. Пунктир — линия реза.</string>
+    <string name="sticker_hint">Коснитесь круга, чтобы добавить фото. Перетащите или масштабируйте, двойное касание — сброс. Пунктир — линия реза.</string>
     <string name="sticker_circle">Круг %d</string>
     <string name="sticker_turn">Повернуть фото</string>
     <string name="sticker_use_both">Использовать этот круг для обоих</string>

@@ -101,6 +101,8 @@ fun StickerScreen(
                 viewModel.typeface(),
                 stringResource(R.string.print_preview),
                 viewModel::select,
+                { choosing = true },
+                viewModel::resetFraming,
                 viewModel::transform,
                 Modifier.height(420.dp).aspectRatio(SHEET_RATIO),
             )
@@ -166,7 +168,12 @@ private fun ColumnScope.OffsetControls(
     viewModel: StickerViewModel,
 ) {
     var confirm by remember { mutableStateOf(false) }
-    Text(stringResource(R.string.sticker_offset_title), style = MaterialTheme.typography.titleSmall)
+    var open by rememberSaveable { mutableStateOf(false) }
+    // Rarely needed, so it stays folded until asked for.
+    TextButton({ open = !open }) {
+        Text(stringResource(R.string.sticker_offset_title), style = MaterialTheme.typography.titleSmall)
+    }
+    if (!open) return
     Text(stringResource(R.string.sticker_offset_hint), style = MaterialTheme.typography.bodySmall)
     OffsetRow(R.string.sticker_offset_x, state.offsetX, state.printer != null) { viewModel.nudge(it, 0) }
     OffsetRow(R.string.sticker_offset_y, state.offsetY, state.printer != null) { viewModel.nudge(0, it) }
