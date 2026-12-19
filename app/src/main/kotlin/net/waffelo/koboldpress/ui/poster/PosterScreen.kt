@@ -171,9 +171,11 @@ private fun Preview(
                     .background(Color.White)
                     .pointerInput(Unit) { detectTapGestures(onDoubleTap = { viewModel.resetFraming() }) }
                     .pointerInput(grid, state.fill) {
-                        detectTransformGestures { _, pan, zoom, _ ->
+                        detectTransformGestures { centroid, pan, zoom, _ ->
                             val mmPerPx = posterW / size.width
-                            viewModel.transform(pan.x * mmPerPx, pan.y * mmPerPx, zoom)
+                            val aboutX = (centroid.x - size.width / 2f) * mmPerPx
+                            val aboutY = (centroid.y - size.height / 2f) * mmPerPx
+                            viewModel.transform(pan.x * mmPerPx, pan.y * mmPerPx, zoom, aboutX, aboutY)
                         }
                     },
             ) {

@@ -62,6 +62,9 @@ class PosterViewModel(
 
     fun bitmap(photo: Photo) = images.bitmap(photo.source)
 
+    /** Photos shared from another app: the first one becomes the poster. */
+    fun add(uris: List<String>) = uris.firstOrNull()?.let(::pick)
+
     fun pick(uri: String) {
         if (local.value.busy) return
         local.update { it.copy(busy = true, loadFailed = false) }
@@ -101,15 +104,31 @@ class PosterViewModel(
 
     fun setAutoCorrect(on: Boolean) = local.update { it.copy(autoCorrect = on) }
 
-    /** Moves the photo by ([dx], [dy]) millimetres and scales it by [zoomBy]; the result stays on the poster. */
+    /**
+     * Moves the photo by ([dx], [dy]) millimetres and scales it by [zoomBy] about the point ([aboutX], [aboutY]),
+     * in millimetres from the poster's centre. The result stays on the poster.
+     */
     fun transform(
         dx: Float,
         dy: Float,
         zoomBy: Float,
+        aboutX: Float = 0f,
+        aboutY: Float = 0f,
     ) = local.update {
         val photo = it.photo ?: return@update it
         val zoom = (it.zoom * zoomBy).coerceIn(1f, MAX_ZOOM)
-        val wanted = PosterPlacement(photo.width, photo.height, it.fill, zoom, it.panX + dx, it.panY + dy)
+        val ratio = zoom / it.zoom
+        val x = it.panX + dx
+        val y = it.panY + dy
+        val wanted =
+            PosterPlacement(
+                photo.width,
+                photo.height,
+                it.fill,
+                zoom,
+                aboutX + (x - aboutX) * ratio,
+                aboutY + (y - aboutY) * ratio,
+            )
         val at = wanted.transform(it.grid)
         it.copy(
             zoom = zoom,

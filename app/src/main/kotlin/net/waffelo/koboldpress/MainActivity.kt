@@ -172,6 +172,7 @@ private fun Poster(
 ) {
     val context = LocalContext.current.applicationContext
     val poster = viewModel { PosterViewModel(container.queue, AndroidEditorPhotos(context, maxSide = POSTER_SIDE)) }
+    TakeShared(container, poster::add)
     PosterScreen(poster, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
 }
 

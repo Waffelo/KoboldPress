@@ -63,7 +63,11 @@ fun KoboldPressNavDisplay(
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
     if (sharePending) {
         // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
-        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute || it == BatchRoute }
+        val taker =
+            backStack.lastOrNull {
+                it == PrintRoute || it == CollageRoute || it == BatchRoute ||
+                    it == PosterRoute
+            }
         if (taker == null) {
             ShareSheet(onDropShare) { backStack.add(it) }
         } else if (taker != backStack.last()) {
@@ -125,6 +129,7 @@ private fun ShareSheet(
                 PrintRoute to R.string.feature_print_title,
                 CollageRoute to R.string.feature_collage_title,
                 BatchRoute to R.string.feature_batch_print_title,
+                PosterRoute to R.string.feature_poster_title,
             )
         choices.forEach { (route, name) ->
             ListItem(
