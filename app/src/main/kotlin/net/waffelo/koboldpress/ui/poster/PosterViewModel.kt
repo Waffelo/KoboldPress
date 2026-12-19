@@ -38,6 +38,16 @@ data class PosterUiState(
 ) {
     val sheets: Int get() = if (photo == null) 0 else grid.sheets
 
+    /** A new grid keeps the zoom and moves the photo only as far as the new poster needs. */
+    fun withGrid(next: PosterGrid): PosterUiState {
+        val at = copy(grid = next).placement()?.transform(next) ?: return copy(grid = next)
+        return copy(
+            grid = next,
+            panX = at.cx - next.columns * PageSize.WIDTH_MM.toFloat() / 2,
+            panY = at.cy - next.rows * PageSize.HEIGHT_MM.toFloat() / 2,
+        )
+    }
+
     fun placement(): PosterPlacement? = photo?.let { PosterPlacement(it.width, it.height, fill, zoom, panX, panY) }
 }
 
@@ -78,9 +88,12 @@ class PosterViewModel(
         rows: Int,
     ): Boolean {
         val next = local.value.grid.let { PosterGrid.orNull(it.columns + columns, it.rows + rows) } ?: return false
-        local.update { it.copy(grid = next, zoom = 1f, panX = 0f, panY = 0f) }
+        local.update { it.withGrid(next) }
         return true
     }
+
+    /** Double tap: the photo back in its starting place. */
+    fun resetFraming() = local.update { it.copy(zoom = 1f, panX = 0f, panY = 0f) }
 
     fun setFill(fill: Boolean) = local.update { it.copy(fill = fill, zoom = 1f, panX = 0f, panY = 0f) }
 

@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import net.waffelo.koboldpress.ui.jobs.JobScaffold
 private const val PREVIEW_SIDE = 1280
 private const val LINE = 2f
 private const val SNAP = 0.6f
+private const val BADGE_ALPHA = 0.6f
 private val HANDLE = 48.dp
 
 /** @param onSubmitted the sheets are in the queue. */
@@ -84,16 +86,21 @@ fun PosterScreen(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedButton(
-                onClick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.poster_pick)) }
+            val pick = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+            if (state.photo != null) {
+                OutlinedButton(pick, Modifier.fillMaxWidth(), enabled = !state.busy) {
+                    Text(stringResource(R.string.poster_pick))
+                }
+            }
             if (state.loadFailed) {
                 Text(stringResource(R.string.editor_load_failed), color = MaterialTheme.colorScheme.error)
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                if (state.photo != null) Preview(state, viewModel)
+                if (state.photo != null) {
+                    Preview(state, viewModel)
+                } else {
+                    Button(pick, enabled = !state.busy) { Text(stringResource(R.string.poster_pick)) }
+                }
             }
             if (state.photo != null) {
                 Text(stringResource(R.string.poster_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -162,6 +169,7 @@ private fun Preview(
                 Modifier
                     .fillMaxSize()
                     .background(Color.White)
+                    .pointerInput(Unit) { detectTapGestures(onDoubleTap = { viewModel.resetFraming() }) }
                     .pointerInput(grid, state.fill) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             val mmPerPx = posterW / size.width
@@ -268,8 +276,8 @@ private fun TileNumbers(
                         Text(
                             (row * grid.columns + col + 1).toString(),
                             color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.background(color).padding(horizontal = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.background(color.copy(alpha = BADGE_ALPHA)).padding(horizontal = 4.dp),
                         )
                     }
                 }
