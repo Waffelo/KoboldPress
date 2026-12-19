@@ -294,4 +294,15 @@
         <item quantity="many">Vytisknout %d listu</item>
         <item quantity="other">Vytisknout %d listů</item>
     </plurals>
+    <string name="feature_poster_title">Plakát</string>
+    <string name="feature_poster_description">Jeden velký obrázek na více listů</string>
+    <string name="poster_pick">Vybrat fotku</string>
+    <string name="poster_hint">Tažením posunete, štípnutím přiblížíte</string>
+    <string name="poster_confirm_message">Každý list spotřebuje jeden papír. Slepte je podle čísel.</string>
+    <plurals name="poster_confirm_title">
+        <item quantity="one">Vytisknout %d list?</item>
+        <item quantity="few">Vytisknout %d listy?</item>
+        <item quantity="many">Vytisknout %d listu?</item>
+        <item quantity="other">Vytisknout %d listů?</item>
+    </plurals>
 </resources>

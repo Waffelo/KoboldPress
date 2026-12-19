@@ -294,4 +294,14 @@
         <item quantity="many">Напечатать %d листов</item>
         <item quantity="other">Напечатать %d листа</item>
     </plurals>
+    <string name="feature_poster_title">Постер</string>
+    <string name="feature_poster_description">Одно большое фото на нескольких листах</string>
+    <string name="poster_pick">Выбрать фото</string>
+    <string name="poster_hint">Перетащите, чтобы сдвинуть; щипком — масштаб</string>
+    <string name="poster_confirm_message">Каждый лист расходует один лист бумаги. Склейте их по номерам.</string>
+    <plurals name="poster_confirm_title">
+        <item quantity="one">Напечатать %d лист?</item>
+        <item quantity="few">Напечатать %d листа?</item>
+        <item quantity="many">Напечатать %d листов?</item>
+    </plurals>
 </resources>

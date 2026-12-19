@@ -10,7 +10,7 @@ data class PosterTile(
     val y: Int,
 )
 
-/** A poster of [columns] x [rows] portrait sheets, at most [MAX_SHEETS]. Pixels are the 1280x1920 square pixels of §6. */
+/** A poster of [columns] x [rows] portrait sheets, at most [MAX_SHEETS], in the 1280x1920 square pixels of §6. */
 data class PosterGrid(
     val columns: Int,
     val rows: Int,

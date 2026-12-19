@@ -37,6 +37,8 @@ import net.waffelo.koboldpress.ui.home.PrinterChipState
 import net.waffelo.koboldpress.ui.jobs.HistoryScreen
 import net.waffelo.koboldpress.ui.jobs.QueueScreen
 import net.waffelo.koboldpress.ui.label.LabelScreen
+import net.waffelo.koboldpress.ui.poster.PosterScreen
+import net.waffelo.koboldpress.ui.poster.PosterViewModel
 import net.waffelo.koboldpress.ui.print.isRunning
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
@@ -45,6 +47,9 @@ import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
 /** A batch holds many photos at once, so each is read no larger than the sheet is high. */
 private const val BATCH_SIDE = 1920
+
+/** A poster is one photo, so it is read large: up to 10 sheets across it. */
+private const val POSTER_SIDE = 4096
 
 class MainActivity : ComponentActivity() {
     /** The printer takes one connection at a time, so it is given up when the app is left. */
@@ -82,6 +87,7 @@ class MainActivity : ComponentActivity() {
                 KoboldPressNavDisplay(
                     homeState = homeState(container.queue, chip),
                     batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
+                    posterContent = { onBack, onOpenQueue -> Poster(container, saved, onBack, onOpenQueue) },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
                     sharePending = shared.isNotEmpty(),
@@ -155,6 +161,18 @@ private fun Batch(
     val batch = viewModel { BatchViewModel(container.queue, AndroidEditorPhotos(context, maxSide = BATCH_SIDE)) }
     TakeShared(container, batch::add)
     BatchScreen(batch, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
+}
+
+@Composable
+private fun Poster(
+    container: AppContainer,
+    printer: SavedPrinter?,
+    onBack: () -> Unit,
+    onOpenQueue: () -> Unit,
+) {
+    val context = LocalContext.current.applicationContext
+    val poster = viewModel { PosterViewModel(container.queue, AndroidEditorPhotos(context, maxSide = POSTER_SIDE)) }
+    PosterScreen(poster, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
 }
 
 private fun Intent.fromRecents() = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0

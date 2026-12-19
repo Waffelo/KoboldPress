@@ -290,4 +290,13 @@
         <item quantity="one">Print %d sheet</item>
         <item quantity="other">Print %d sheets</item>
     </plurals>
+    <string name="feature_poster_title">Poster</string>
+    <string name="feature_poster_description">One big image over several sheets</string>
+    <string name="poster_pick">Choose photo</string>
+    <string name="poster_hint">Drag to move, pinch to zoom</string>
+    <string name="poster_confirm_message">Each sheet uses one sheet of paper. Join them by their numbers.</string>
+    <plurals name="poster_confirm_title">
+        <item quantity="one">Print %d sheet?</item>
+        <item quantity="other">Print %d sheets?</item>
+    </plurals>
 </resources>

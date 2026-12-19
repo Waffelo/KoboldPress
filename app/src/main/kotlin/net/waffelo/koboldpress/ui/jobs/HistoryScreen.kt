@@ -152,6 +152,7 @@ private fun SheetRow(
             when (job.mode) {
                 "Collage" -> R.string.feature_collage_title
                 "Batch" -> R.string.feature_batch_print_title
+                "Poster" -> R.string.feature_poster_title
                 else -> R.string.feature_print_title
             },
         )

@@ -38,6 +38,7 @@ import net.waffelo.koboldpress.ui.jobs.QueueLink
  * @param collageContent the collage screen.
  * @param labelContent the label form.
  * @param batchContent the batch print screen; it opens the queue when done.
+ * @param posterContent the poster screen; it opens the queue when done.
  * @param queueContent the print queue.
  * @param historyContent the printed sheets.
  * @param sharePending photos from another app are waiting; asks where to put them.
@@ -51,6 +52,7 @@ fun KoboldPressNavDisplay(
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     labelContent: @Composable (onBack: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     batchContent: @Composable (onBack: () -> Unit, onOpenQueue: () -> Unit) -> Unit,
+    posterContent: @Composable (onBack: () -> Unit, onOpenQueue: () -> Unit) -> Unit,
     queueContent: @Composable (onBack: () -> Unit) -> Unit,
     historyContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -101,13 +103,8 @@ fun KoboldPressNavDisplay(
                             if (backStack.lastOrNull() == LabelRoute) backStack.add(PrintRoute)
                         }
                     }
-                    entry<BatchRoute> {
-                        batchContent(goBack) {
-                            if (backStack.lastOrNull() == BatchRoute) {
-                                backStack[backStack.lastIndex] = QueueRoute
-                            }
-                        }
-                    }
+                    entry<BatchRoute> { batchContent(goBack) { backStack.swapForQueue(BatchRoute) } }
+                    entry<PosterRoute> { posterContent(goBack) { backStack.swapForQueue(PosterRoute) } }
                     entry<QueueRoute> { queueContent(goBack) }
                     entry<HistoryRoute> { historyContent(goBack) }
                     entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
@@ -159,6 +156,7 @@ private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
                     Feature.LabelMaker -> LabelRoute
                     Feature.History -> HistoryRoute
                     Feature.BatchPrint -> BatchRoute
+                    Feature.Poster -> PosterRoute
                     else -> ComingSoonRoute(action.feature)
                 },
             )
@@ -172,6 +170,11 @@ private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
             add(PrinterRoute)
         }
     }
+}
+
+/** Replaces [route] with the queue once its sheets are added; a repeat call does nothing. */
+private fun NavBackStack<NavKey>.swapForQueue(route: NavKey) {
+    if (lastOrNull() == route) this[lastIndex] = QueueRoute
 }
 
 private fun NavBackStack<NavKey>.popUnlessRoot() {

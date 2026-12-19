@@ -1,0 +1,116 @@
+package net.waffelo.koboldpress.ui.poster
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.waffelo.koboldpress.document.PageSize
+import net.waffelo.koboldpress.document.editor.Photo
+import net.waffelo.koboldpress.document.jpeg.JpegEncoder
+import net.waffelo.koboldpress.document.poster.PosterGrid
+import net.waffelo.koboldpress.document.poster.PosterPlacement
+import net.waffelo.koboldpress.document.raster.PrinterRaster
+import net.waffelo.koboldpress.document.raster.ZinkProfile
+import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.ui.editor.EditorPhotos
+
+private const val MAX_ZOOM = 8f
+
+data class PosterUiState(
+    val photo: Photo? = null,
+    val grid: PosterGrid = PosterGrid(1, 1),
+    val fill: Boolean = true,
+    val zoom: Float = 1f,
+    /** Photo centre minus poster centre, in millimetres. */
+    val panX: Float = 0f,
+    val panY: Float = 0f,
+    val autoCorrect: Boolean = true,
+    val busy: Boolean = false,
+    val loadFailed: Boolean = false,
+) {
+    val sheets: Int get() = if (photo == null) 0 else grid.sheets
+
+    fun placement(): PosterPlacement? = photo?.let { PosterPlacement(it.width, it.height, fill, zoom, panX, panY) }
+}
+
+/** One photo spread over a grid of sheets; each sheet is a queue job. */
+class PosterViewModel(
+    private val queue: PrintQueue,
+    private val images: EditorPhotos,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    private val local = MutableStateFlow(PosterUiState())
+    val state: StateFlow<PosterUiState> = local.asStateFlow()
+
+    fun bitmap(photo: Photo) = images.bitmap(photo.source)
+
+    fun pick(uri: String) {
+        if (local.value.busy) return
+        local.update { it.copy(busy = true, loadFailed = false) }
+        viewModelScope.launch {
+            val photo = withContext(worker) { runCatching { images.load(uri) }.getOrNull() }
+            local.update {
+                if (photo == null) {
+                    it.copy(busy = false, loadFailed = true)
+                } else {
+                    PosterUiState(
+                        photo = photo,
+                        grid = PosterGrid.suggest(photo.width, photo.height),
+                        fill = it.fill,
+                        autoCorrect = it.autoCorrect,
+                    )
+                }
+            }
+        }
+    }
+
+    fun setGrid(grid: PosterGrid) = local.update { it.copy(grid = grid, zoom = 1f, panX = 0f, panY = 0f) }
+
+    fun setFill(fill: Boolean) = local.update { it.copy(fill = fill, zoom = 1f, panX = 0f, panY = 0f) }
+
+    fun setAutoCorrect(on: Boolean) = local.update { it.copy(autoCorrect = on) }
+
+    /** Moves the photo by ([dx], [dy]) millimetres and scales it by [zoomBy]; the result stays on the poster. */
+    fun transform(
+        dx: Float,
+        dy: Float,
+        zoomBy: Float,
+    ) = local.update {
+        val photo = it.photo ?: return@update it
+        val zoom = (it.zoom * zoomBy).coerceIn(1f, MAX_ZOOM)
+        val wanted = PosterPlacement(photo.width, photo.height, it.fill, zoom, it.panX + dx, it.panY + dy)
+        val at = wanted.transform(it.grid)
+        it.copy(
+            zoom = zoom,
+            panX = at.cx - it.grid.columns * PageSize.WIDTH_MM.toFloat() / 2,
+            panY = at.cy - it.grid.rows * PageSize.HEIGHT_MM.toFloat() / 2,
+        )
+    }
+
+    /** Queues a sheet per tile and, with [start], prints them. The photo is cleared, so a double tap adds once. */
+    fun submit(start: Boolean) {
+        val own = local.value
+        val photo = own.photo
+        val placement = own.placement()
+        if (photo == null || placement == null || own.busy) return
+        local.update { PosterUiState(fill = it.fill, autoCorrect = it.autoCorrect) }
+        queue.addAll(
+            1,
+            "Poster",
+            own.grid.tiles().map { tile ->
+                {
+                    val page = images.page(placement.tileDocument(own.grid, tile, photo.source))
+                    val corrected = if (own.autoCorrect) ZinkProfile.Default.apply(page) else page
+                    JpegEncoder.encode(PrinterRaster.prepare(corrected))
+                }
+            },
+            start,
+        )
+    }
+}
