@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                     homeState = homeState(container.queue, chip),
                     batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
                     posterContent = { onBack, onOpenQueue -> Poster(container, saved, onBack, onOpenQueue) },
-                    queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
+                    queueContent = { onBack -> QueueScreen(container.queue, connection, onBack, saved?.printSeconds) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
                     sharePending = shared.isNotEmpty(),
                     onDropShare = { container.shared.value = emptyList() },
