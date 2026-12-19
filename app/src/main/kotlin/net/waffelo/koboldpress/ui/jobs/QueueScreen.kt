@@ -1,20 +1,32 @@
 package net.waffelo.koboldpress.ui.jobs
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,16 +36,25 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.printer.Connection
@@ -45,6 +66,9 @@ import net.waffelo.koboldpress.ui.print.PrintAnimation
 import net.waffelo.koboldpress.ui.print.PrintProgress
 
 private const val PICTURE_SHRINK = 4
+private const val PERCENT = 100
+private const val HALF = 0.5f
+private val CARD_CORNER = 28.dp
 private val ANIMATION_HEIGHT = 240.dp
 
 /** The sheets still to print, oldest first. */
@@ -149,10 +173,89 @@ private fun LiveSheet(
                         .asImageBitmap()
                 }
         }
-        picture?.let {
-            Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                PrintAnimation(it, print, Modifier.height(ANIMATION_HEIGHT), printSeconds)
+        picture?.let { LiveDock(it, print, printSeconds) }
+    }
+}
+
+/**
+ * The animation on a card. Drag the card down to tuck the picture away, leaving the handle and the status line;
+ * drag it up, or tap the handle, to bring it back.
+ */
+@Composable
+private fun LiveDock(
+    picture: ImageBitmap,
+    print: PrintState,
+    printSeconds: Float?,
+) {
+    val open = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val range = with(LocalDensity.current) { ANIMATION_HEIGHT.toPx() }
+
+    fun settle(to: Float) =
+        scope.launch {
+            open.animateTo(to, spring(Spring.DampingRatioMediumBouncy))
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    val status =
+        when (print) {
+            is PrintState.Sending -> {
+                stringResource(
+                    R.string.print_sending,
+                    print.sentBytes * PERCENT / print.totalBytes,
+                )
             }
+
+            is PrintState.Printing -> {
+                stringResource(R.string.print_printing)
+            }
+
+            else -> {
+                stringResource(R.string.print_done)
+            }
+        }
+    Surface(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragEnd = { settle(if (open.value > HALF) 1f else 0f) },
+                ) { change, drag ->
+                    change.consume()
+                    scope.launch { open.snapTo((open.value - drag / range).coerceIn(0f, 1f)) }
+                }
+            },
+        shape = RoundedCornerShape(CARD_CORNER),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 2.dp,
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier
+                    .padding(top = 10.dp, bottom = 6.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.outline)
+                    .clickable { settle(if (open.value > HALF) 0f else 1f) },
+            )
+            Text(status, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(ANIMATION_HEIGHT * open.value)
+                    .clipToBounds()
+                    .alpha(open.value),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                PrintAnimation(
+                    picture,
+                    print,
+                    Modifier.requiredHeight(ANIMATION_HEIGHT).padding(vertical = 8.dp),
+                    printSeconds,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
