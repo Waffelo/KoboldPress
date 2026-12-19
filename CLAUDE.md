@@ -26,6 +26,18 @@ This file holds the working rules: **Part A** is how to work, **Part B** points 
 - Lint: `./gradlew lint`
 - Logs: `adb logcat --pid=$(adb shell pidof net.waffelo.koboldpress)`
 
+- One module's tests: `./gradlew :protocol:test --tests "net.waffelo.koboldpress.protocol.SomeTest"`.
+- Run `lint` and `ktlintCheck` as separate Gradle calls; together they can race.
+- `-PfastDebug` makes the debug build non-debuggable, for real image-processing speed on the phone (a debuggable app is ~40x slower per pixel). Image code must avoid per-pixel method calls.
+
+## A2b. Architecture (big picture)
+- Module graph: `protocol` and `document` (pure Kotlin, no deps) ← `render` (`api`s `document`; fonts, raster) ; `bluetooth` → `protocol` ; `app` → all four.
+- `protocol`: Zoemini 2 framing and `PrinterClient` over a `PrinterTransport` interface. `bluetooth` provides the real transport (`RfcommTransport`), pairing (`PrinterAssociation`, companion device) and `SavedPrinterStore`.
+- `app/printer/PrinterRepository` is the seam the UI uses; `BluetoothPrinterRepository` is real, `FakePrinterTransport` (in `app/src/debug`) replaces the transport in debug builds. DI is manual: `di/AppContainer`.
+- `document` holds the editor model (commands, undo/redo), label sheets and the raster type; screens in `app/ui/*` each have a ViewModel (`EditorViewModel`, `CollageViewModel`, `PrinterViewModel`).
+- Everything is drawn at 1280×1920 square pixels and converted to the printer raster only at the end (§6).
+- Milestone work lives in git worktrees under `.worktrees/<branch>`; plans in `docs/plans/M<n>.md`, QA reports in `docs/qa/`, session state in `handoff.md`.
+
 ## A3. Hard rules
 - **Never send a print job to the real printer without asking me first.** Each print uses a paid ZINK sheet. Connecting, status queries, the fake transport and the Linux emulator are fine any time.
 - Protocol reference: m4mmon/canon_zoemini2 (`protocol.md` + source, MIT). Port it and credit it. **Don't copy code from MichaelSchuldes/zoemini-ivy2-print** (no license).
