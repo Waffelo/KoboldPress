@@ -87,7 +87,9 @@ class PosterViewModel(
         columns: Int,
         rows: Int,
     ): Boolean {
-        val next = local.value.grid.let { PosterGrid.orNull(it.columns + columns, it.rows + rows) } ?: return false
+        val now = local.value.grid
+        val next = resized(now, columns, rows)
+        if (next == null || next == now) return false
         local.update { it.withGrid(next) }
         return true
     }
@@ -148,3 +150,19 @@ fun posterMode(
     number: Int,
     total: Int,
 ) = "Poster $number/$total"
+
+private val POSTER_MODE = Regex("""Poster (\d+)/(\d+)""")
+
+/** (number, total) from a [posterMode] text, or null for any other mode. */
+fun parsePosterMode(mode: String): Pair<Int, Int>? =
+    POSTER_MODE.matchEntire(mode)?.destructured?.let { (number, total) -> number.toInt() to total.toInt() }
+
+/** [grid] plus [columns] and [rows]. A diagonal step that is too big still adds the one side that fits. */
+private fun resized(
+    grid: PosterGrid,
+    columns: Int,
+    rows: Int,
+): PosterGrid? =
+    PosterGrid.orNull(grid.columns + columns, grid.rows + rows)
+        ?: PosterGrid.orNull(grid.columns + columns, grid.rows)?.takeIf { columns != 0 }
+        ?: PosterGrid.orNull(grid.columns, grid.rows + rows)?.takeIf { rows != 0 }

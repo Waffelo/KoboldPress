@@ -290,6 +290,7 @@
     <string name="poster_pick">Foto auswählen</string>
     <string name="poster_resize">Ecke ziehen, um Blätter hinzuzufügen oder zu entfernen</string>
     <string name="poster_part">Blatt %1$d von %2$d</string>
+    <string name="queue_card_toggle">Druckeranimation ein- oder ausblenden</string>
     <string name="poster_hint">Ziehen zum Verschieben, Zwei-Finger-Geste zum Zoomen</string>
     <string name="poster_confirm_message">Jedes Blatt verbraucht ein Blatt Papier. Anhand der Nummern zusammenkleben.</string>
     <plurals name="poster_confirm_title">

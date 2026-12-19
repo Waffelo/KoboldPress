@@ -2,6 +2,7 @@ package net.waffelo.koboldpress.ui.jobs
 
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -32,11 +33,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.scale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +65,7 @@ import net.waffelo.koboldpress.printer.PrintQueue
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.ui.print.PrintAnimation
 import net.waffelo.koboldpress.ui.print.PrintProgress
+import java.io.File
 
 private const val PICTURE_SHRINK = 4
 private const val PERCENT = 100
@@ -159,23 +161,25 @@ private fun LiveSheet(
 ) {
     var last by remember { mutableStateOf<PrintJob?>(null) }
     LaunchedEffect(printing) { if (printing != null) last = printing }
-    val job = last
-    val moving = print is PrintState.Sending || print is PrintState.Printing || print == PrintState.Done
-    if (job == null || print == null || !moving) return
-    key(job.id) {
-        val file = queue.store.file(job.id)
-        val picture by produceState<ImageBitmap?>(null, file) {
-            value =
-                withContext(Dispatchers.IO) {
-                    val page = uprightPage(file)
-                    Bitmap
-                        .createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888)
-                        .scale(page.width / PICTURE_SHRINK, page.height / PICTURE_SHRINK)
-                        .asImageBitmap()
-                }
-        }
-        picture?.let { LiveDock(it, print, printSeconds) }
+    // Kept above the early return, so a tucked-away card stays tucked for the next sheet.
+    val open = remember { Animatable(1f) }
+    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    val file = last?.let { queue.store.file(it.id) }
+    LaunchedEffect(file) {
+        if (file != null) picture = withContext(Dispatchers.IO) { decodePicture(file) }
     }
+    val moving = print is PrintState.Sending || print is PrintState.Printing || print == PrintState.Done
+    val shown = picture
+    if (print == null || !moving || shown == null) return
+    LiveDock(shown, print, open, printSeconds)
+}
+
+private fun decodePicture(file: File): ImageBitmap {
+    val page = uprightPage(file)
+    return Bitmap
+        .createBitmap(page.argb, page.width, page.height, Bitmap.Config.ARGB_8888)
+        .scale(page.width / PICTURE_SHRINK, page.height / PICTURE_SHRINK)
+        .asImageBitmap()
 }
 
 /**
@@ -186,12 +190,12 @@ private fun LiveSheet(
 private fun LiveDock(
     picture: ImageBitmap,
     print: PrintState,
+    open: Animatable<Float, AnimationVector1D>,
     printSeconds: Float?,
 ) {
-    val open = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val range = with(LocalDensity.current) { ANIMATION_HEIGHT.toPx() }
+    val range by rememberUpdatedState(with(LocalDensity.current) { ANIMATION_HEIGHT.toPx() })
 
     fun settle(to: Float) =
         scope.launch {
@@ -222,6 +226,7 @@ private fun LiveDock(
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
                     onDragEnd = { settle(if (open.value > HALF) 1f else 0f) },
+                    onDragCancel = { settle(if (open.value > HALF) 1f else 0f) },
                 ) { change, drag ->
                     change.consume()
                     scope.launch { open.snapTo((open.value - drag / range).coerceIn(0f, 1f)) }
@@ -258,10 +263,19 @@ private fun LiveDock(
 private fun Handle(onClick: () -> Unit) {
     Box(
         Modifier
-            .padding(top = 10.dp, bottom = 6.dp)
-            .size(width = 36.dp, height = 4.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.outline)
-            .clickable(onClick = onClick),
-    )
+            .size(width = 96.dp, height = 40.dp)
+            .clickable(
+                onClickLabel = stringResource(R.string.queue_card_toggle),
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = 36.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outline),
+        )
+    }
 }

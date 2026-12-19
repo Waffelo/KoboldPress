@@ -299,6 +299,7 @@
     <string name="poster_pick">Vybrat fotku</string>
     <string name="poster_resize">Tažením rohu přidáte nebo ubere listy</string>
     <string name="poster_part">List %1$d z %2$d</string>
+    <string name="queue_card_toggle">Zobrazit nebo skrýt animaci tiskárny</string>
     <string name="poster_hint">Tažením posunete, štípnutím přiblížíte</string>
     <string name="poster_confirm_message">Každý list spotřebuje jeden papír. Slepte je podle čísel.</string>
     <plurals name="poster_confirm_title">

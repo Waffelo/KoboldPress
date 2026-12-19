@@ -295,6 +295,7 @@
     <string name="poster_pick">Choose photo</string>
     <string name="poster_resize">Drag the corner to add or remove sheets</string>
     <string name="poster_part">Sheet %1$d of %2$d</string>
+    <string name="queue_card_toggle">Show or hide the printer animation</string>
     <string name="poster_hint">Drag to move, pinch to zoom</string>
     <string name="poster_confirm_message">Each sheet uses one sheet of paper. Join them by their numbers.</string>
     <plurals name="poster_confirm_title">

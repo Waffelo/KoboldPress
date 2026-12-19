@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
+import net.waffelo.koboldpress.ui.poster.parsePosterMode
 import java.io.File
 import java.io.IOException
 
@@ -99,16 +100,13 @@ internal fun JobScaffold(
     )
 }
 
-private val POSTER_MODE = Regex("""Poster (\d+)/(\d+)""")
-
 /** The mode of a stored job as words: "Collage", or "Poster · Sheet 3 of 6". */
 @Composable
 internal fun modeLabel(mode: String): String {
-    val poster = POSTER_MODE.matchEntire(mode)
-    if (poster != null) {
-        val (number, total) = poster.destructured
+    val part = parsePosterMode(mode)
+    if (part != null) {
         return stringResource(R.string.feature_poster_title) + " · " +
-            stringResource(R.string.poster_part, number.toInt(), total.toInt())
+            stringResource(R.string.poster_part, part.first, part.second)
     }
     return stringResource(
         when (mode) {
