@@ -231,14 +231,7 @@ private fun LiveDock(
         tonalElevation = 2.dp,
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 6.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outline)
-                    .clickable { settle(if (open.value > HALF) 0f else 1f) },
-            )
+            Handle { settle(if (open.value > HALF) 0f else 1f) }
             Text(status, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Box(
                 Modifier
@@ -258,4 +251,16 @@ private fun LiveDock(
             Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+@Composable
+private fun Handle(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .padding(top = 10.dp, bottom = 6.dp)
+            .size(width = 36.dp, height = 4.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.outline)
+            .clickable(onClick = onClick),
+    )
 }
