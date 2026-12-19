@@ -43,6 +43,9 @@ import net.waffelo.koboldpress.ui.print.isRunning
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
+import net.waffelo.koboldpress.ui.sticker.AndroidStickerPhotos
+import net.waffelo.koboldpress.ui.sticker.StickerScreen
+import net.waffelo.koboldpress.ui.sticker.StickerViewModel
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
 /** A batch holds many photos at once, so each is read no larger than the sheet is high. */
@@ -87,6 +90,7 @@ class MainActivity : ComponentActivity() {
                 KoboldPressNavDisplay(
                     homeState = homeState(container.queue, chip),
                     batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
+                    stickerContent = { onBack, onOpenPrinter -> Sticker(container, onBack, onOpenPrinter) },
                     posterContent = { onBack, onOpenQueue -> Poster(container, saved, onBack, onOpenQueue) },
                     queueContent = { onBack -> QueueScreen(container.queue, connection, onBack, saved?.printSeconds) },
                     historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
@@ -161,6 +165,18 @@ private fun Batch(
     val batch = viewModel { BatchViewModel(container.queue, AndroidEditorPhotos(context, maxSide = BATCH_SIDE)) }
     TakeShared(container, batch::add)
     BatchScreen(batch, printer?.sheetsLeft, printer != null, onBack, onOpenQueue)
+}
+
+@Composable
+private fun Sticker(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onOpenPrinter: () -> Unit,
+) {
+    val context = LocalContext.current.applicationContext
+    val sticker: StickerViewModel =
+        viewModel(factory = StickerViewModel.factory(container.printers, AndroidStickerPhotos(context)))
+    StickerScreen(sticker, onBack, onOpenPrinter)
 }
 
 @Composable

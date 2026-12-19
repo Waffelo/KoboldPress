@@ -48,6 +48,10 @@ data object LabelRoute : NavKey
 @Serializable
 data object BatchRoute : NavKey
 
+/** Two circles for the pre-cut sticker paper. */
+@Serializable
+data object StickerRoute : NavKey
+
 /** One big photo over several sheets. */
 @Serializable
 data object PosterRoute : NavKey

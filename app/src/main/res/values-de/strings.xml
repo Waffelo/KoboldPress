@@ -297,4 +297,22 @@
         <item quantity="one">%d Blatt drucken?</item>
         <item quantity="other">%d Blätter drucken?</item>
     </plurals>
+    <string name="sticker_hint">Kreis antippen, dann das Foto ziehen oder zoomen. Die gestrichelten Linien sind der Schnitt.</string>
+    <string name="sticker_circle">Kreis %d</string>
+    <string name="sticker_turn">Foto drehen</string>
+    <string name="sticker_use_both">Diesen Kreis für beide nutzen</string>
+    <string name="sticker_text">Gebogener Text</string>
+    <string name="sticker_arc_top">Oben</string>
+    <string name="sticker_arc_bottom">Unten</string>
+    <string name="sticker_text_light">Hell</string>
+    <string name="sticker_text_dark">Dunkel</string>
+    <string name="sticker_offset_title">Druckerversatz</string>
+    <string name="sticker_offset_hint">Verschiebt beide Kreise. Kalibrierblatt drucken und mit einem echten Stickerbogen vergleichen.</string>
+    <string name="sticker_offset_x">Seitlich</string>
+    <string name="sticker_offset_y">Vertikal</string>
+    <string name="sticker_offset_value">%.1f mm</string>
+    <string name="sticker_calibrate">Kalibrierblatt drucken</string>
+    <string name="sticker_calibrate_title">Kalibrierblatt drucken?</string>
+    <string name="sticker_calibrate_message">Es verbraucht einen Bogen Stickerpapier. Messen Sie, wie weit die ausgestanzten Kreise von den gedruckten Linien liegen, und stellen Sie den Versatz oben ein.</string>
+    <string name="sticker_empty">Fügen Sie einem Kreis ein Foto oder Text hinzu.</string>
 </resources>

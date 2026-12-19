@@ -52,6 +52,7 @@ data class StickerUiState(
 }
 
 /** Two circles of artwork for the pre-cut sticker paper. */
+@Suppress("TooManyFunctions") // one per control on the screen
 class StickerViewModel(
     private val repo: PrinterRepository,
     private val photos: StickerPhotos,

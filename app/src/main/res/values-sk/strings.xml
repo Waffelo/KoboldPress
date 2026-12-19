@@ -308,4 +308,22 @@
         <item quantity="many">Vytlačiť %d listu?</item>
         <item quantity="other">Vytlačiť %d listov?</item>
     </plurals>
+    <string name="sticker_hint">Ťuknite na kruh a ťahaním alebo štipnutím posuňte jeho fotku. Prerušované čiary sú rez.</string>
+    <string name="sticker_circle">Kruh %d</string>
+    <string name="sticker_turn">Otočiť fotku</string>
+    <string name="sticker_use_both">Použiť tento kruh pre oba</string>
+    <string name="sticker_text">Zakrivený text</string>
+    <string name="sticker_arc_top">Hore</string>
+    <string name="sticker_arc_bottom">Dole</string>
+    <string name="sticker_text_light">Svetlý</string>
+    <string name="sticker_text_dark">Tmavý</string>
+    <string name="sticker_offset_title">Posun tlačiarne</string>
+    <string name="sticker_offset_hint">Posunie oba kruhy. Vytlačte kalibračný list a porovnajte ho so skutočným listom nálepiek.</string>
+    <string name="sticker_offset_x">Vodorovne</string>
+    <string name="sticker_offset_y">Zvisle</string>
+    <string name="sticker_offset_value">%.1f mm</string>
+    <string name="sticker_calibrate">Vytlačiť kalibračný list</string>
+    <string name="sticker_calibrate_title">Vytlačiť kalibračný list?</string>
+    <string name="sticker_calibrate_message">Spotrebuje jeden list samolepiaceho papiera. Zmerajte, ako ďaleko sú vyrezané kruhy od vytlačených čiar, a nastavte posun vyššie.</string>
+    <string name="sticker_empty">Pridajte do kruhu fotku alebo text.</string>
 </resources>

@@ -113,6 +113,7 @@ internal fun modeLabel(mode: String): String {
             "Collage" -> R.string.feature_collage_title
             "Batch" -> R.string.feature_batch_print_title
             "Poster" -> R.string.feature_poster_title
+            "Sticker" -> R.string.feature_round_sticker_title
             else -> R.string.feature_print_title
         },
     )

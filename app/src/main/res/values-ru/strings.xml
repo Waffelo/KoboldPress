@@ -307,4 +307,22 @@
         <item quantity="few">Напечатать %d листа?</item>
         <item quantity="many">Напечатать %d листов?</item>
     </plurals>
+    <string name="sticker_hint">Коснитесь круга, затем перетащите или масштабируйте его фото. Пунктир — линия реза.</string>
+    <string name="sticker_circle">Круг %d</string>
+    <string name="sticker_turn">Повернуть фото</string>
+    <string name="sticker_use_both">Использовать этот круг для обоих</string>
+    <string name="sticker_text">Изогнутый текст</string>
+    <string name="sticker_arc_top">Сверху</string>
+    <string name="sticker_arc_bottom">Снизу</string>
+    <string name="sticker_text_light">Светлый</string>
+    <string name="sticker_text_dark">Тёмный</string>
+    <string name="sticker_offset_title">Смещение принтера</string>
+    <string name="sticker_offset_hint">Сдвигает оба круга. Напечатайте калибровочный лист и сравните с настоящим листом наклеек.</string>
+    <string name="sticker_offset_x">По горизонтали</string>
+    <string name="sticker_offset_y">По вертикали</string>
+    <string name="sticker_offset_value">%.1f мм</string>
+    <string name="sticker_calibrate">Напечатать калибровочный лист</string>
+    <string name="sticker_calibrate_title">Напечатать калибровочный лист?</string>
+    <string name="sticker_calibrate_message">Расходуется один лист бумаги для наклеек. Измерьте, насколько вырезанные круги смещены от напечатанных линий, и задайте смещение выше.</string>
+    <string name="sticker_empty">Добавьте в круг фото или текст.</string>
 </resources>

@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withSave
 import net.waffelo.koboldpress.document.PageSize
 import net.waffelo.koboldpress.document.collage.fitPhoto
 import net.waffelo.koboldpress.document.raster.PrinterRaster
@@ -48,12 +49,12 @@ fun <P> drawSticker(
     bitmapOf: (P) -> Bitmap,
 ) {
     StickerSheet.circles(offsetX, offsetY).zip(sticker.faces).forEach { (circle, face) ->
-        canvas.save()
         val reach = (circle.radius + StickerSheet.BLEED_MM) * scale
-        canvas.clipPath(Path().apply { addCircle(circle.cx * scale, circle.cy * scale, reach, Path.Direction.CW) })
-        face.photo?.let { drawFacePhoto(canvas, bitmapOf(it), face, circle, scale) }
-        if (face.text.isNotBlank()) drawArcText(canvas, face, circle, scale, typeface)
-        canvas.restore()
+        canvas.withSave {
+            clipPath(Path().apply { addCircle(circle.cx * scale, circle.cy * scale, reach, Path.Direction.CW) })
+            face.photo?.let { drawFacePhoto(canvas, bitmapOf(it), face, circle, scale) }
+            if (face.text.isNotBlank()) drawArcText(canvas, face, circle, scale, typeface)
+        }
     }
 }
 

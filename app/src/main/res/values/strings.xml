@@ -302,4 +302,22 @@
         <item quantity="one">Print %d sheet?</item>
         <item quantity="other">Print %d sheets?</item>
     </plurals>
+    <string name="sticker_hint">Tap a circle, then drag or pinch to move its photo. The dashed lines are the cut.</string>
+    <string name="sticker_circle">Circle %d</string>
+    <string name="sticker_turn">Turn photo</string>
+    <string name="sticker_use_both">Use this circle on both</string>
+    <string name="sticker_text">Curved text</string>
+    <string name="sticker_arc_top">Top</string>
+    <string name="sticker_arc_bottom">Bottom</string>
+    <string name="sticker_text_light">Light</string>
+    <string name="sticker_text_dark">Dark</string>
+    <string name="sticker_offset_title">Printer offset</string>
+    <string name="sticker_offset_hint">Shifts both circles. Print the calibration sheet, then compare it with a real sticker sheet.</string>
+    <string name="sticker_offset_x">Across</string>
+    <string name="sticker_offset_y">Down</string>
+    <string name="sticker_offset_value">%.1f mm</string>
+    <string name="sticker_calibrate">Print calibration sheet</string>
+    <string name="sticker_calibrate_title">Print the calibration sheet?</string>
+    <string name="sticker_calibrate_message">It uses one sheet of sticker paper. Measure how far the cut circles sit from the printed lines, then set the offset above.</string>
+    <string name="sticker_empty">Add a photo or text to a circle.</string>
 </resources>
