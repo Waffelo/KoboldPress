@@ -49,4 +49,7 @@ class PosterGridTest {
     }
 }
 
-private data class TileRect(val x: Int, val y: Int)
+private data class TileRect(
+    val x: Int,
+    val y: Int,
+)
