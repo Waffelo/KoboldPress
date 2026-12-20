@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +29,7 @@ import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.ui.batch.BatchScreen
 import net.waffelo.koboldpress.ui.batch.BatchViewModel
 import net.waffelo.koboldpress.ui.collage.CollageScreen
@@ -86,11 +88,7 @@ class MainActivity : ComponentActivity() {
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 AskForNotifications(container.queue)
-                val all by printers.printers.collectAsStateWithLifecycle(initialValue = emptyList())
-                val choice =
-                    remember(all, saved) {
-                        PrinterChoice(all, saved?.address) { lifecycleScope.launch { printers.setDefault(it) } }
-                    }
+                val choice = rememberPrinterChoice(printers, saved)
                 CompositionLocalProvider(LocalPrinterChoice provides choice) {
                     KoboldPressNavDisplay(
                         homeState = homeState(container.queue, chip),
@@ -201,6 +199,18 @@ private fun Context.editorViewModel(container: AppContainer): EditorViewModel {
         initial = handOff?.document ?: Document(),
         autoCorrect = handOff?.autoCorrect ?: true,
     )
+}
+
+@Composable
+private fun rememberPrinterChoice(
+    printers: PrinterRepository,
+    saved: SavedPrinter?,
+): PrinterChoice {
+    val all by printers.printers.collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    return remember(all, saved) {
+        PrinterChoice(all, saved?.address) { scope.launch { printers.setDefault(it) } }
+    }
 }
 
 /** Home chip from the saved printer and the live link; falls back to the last battery level the store knows. */

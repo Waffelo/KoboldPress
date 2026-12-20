@@ -61,17 +61,7 @@ fun KoboldPressNavDisplay(
 ) {
     val backStack = rememberNavBackStack(HomeRoute)
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
-    if (sharePending) {
-        // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
-        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute || it == BatchRoute }
-        if (taker == null) {
-            ShareSheet(onDropShare) { backStack.add(it) }
-        } else if (taker != backStack.last()) {
-            LaunchedEffect(Unit) {
-                while (backStack.last() != taker) backStack.removeAt(backStack.lastIndex)
-            }
-        }
-    }
+    if (sharePending) SharedPhotosRouting(backStack, onDropShare)
     CompositionLocalProvider(LocalQueueLink provides backStack.queueLink(homeState.queued, homeState.saving)) {
         NavDisplay(
             backStack = backStack,
@@ -124,6 +114,23 @@ fun KoboldPressNavDisplay(
                     entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
                 },
         )
+    }
+}
+
+/** Photos from another app wait: the open screen that takes them is returned to, else the user chooses one. */
+@Composable
+private fun SharedPhotosRouting(
+    backStack: NavBackStack<NavKey>,
+    onDropShare: () -> Unit,
+) {
+    // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
+    val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute || it == BatchRoute }
+    if (taker == null) {
+        ShareSheet(onDropShare) { backStack.add(it) }
+    } else if (taker != backStack.last()) {
+        LaunchedEffect(Unit) {
+            while (backStack.last() != taker) backStack.removeAt(backStack.lastIndex)
+        }
     }
 }
 

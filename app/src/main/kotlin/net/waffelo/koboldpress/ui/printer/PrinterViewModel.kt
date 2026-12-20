@@ -53,6 +53,7 @@ private data class Local(
  * Drives the printer screen. The screen calls [onStart] / [onStop] with its lifecycle: the link is opened
  * and polled only while visible, and closed when it stops.
  */
+@Suppress("TooManyFunctions") // one per thing the screen can do
 class PrinterViewModel(
     private val repo: PrinterRepository,
     private val pollInterval: Duration = POLL_INTERVAL,
