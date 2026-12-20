@@ -11,6 +11,7 @@ enum class Feature {
     RoundSticker,
     LabelMaker,
     BatchPrint,
+    Poster,
     History,
     ;
 
@@ -19,7 +20,7 @@ enum class Feature {
         val modes: List<Feature> = listOf(Print, Collage, RoundSticker, LabelMaker)
 
         /** The secondary row under the mode cards. */
-        val tools: List<Feature> = listOf(BatchPrint, History)
+        val tools: List<Feature> = listOf(BatchPrint, Poster, History)
     }
 }
 
@@ -42,6 +43,26 @@ data object CollageRoute : NavKey
 /** The label form, which hands a finished sheet to the editor. */
 @Serializable
 data object LabelRoute : NavKey
+
+/** Several photos, a sheet each. */
+@Serializable
+data object BatchRoute : NavKey
+
+/** Two circles for the pre-cut sticker paper. */
+@Serializable
+data object StickerRoute : NavKey
+
+/** One big photo over several sheets. */
+@Serializable
+data object PosterRoute : NavKey
+
+/** Sheets waiting to print. */
+@Serializable
+data object QueueRoute : NavKey
+
+/** Sheets already printed. */
+@Serializable
+data object HistoryRoute : NavKey
 
 /** Placeholder for a [Feature] that arrives in a later milestone. */
 @Serializable

@@ -252,4 +252,67 @@
         <item quantity="one">%d Blatt übrig</item>
         <item quantity="other">%d Blatt übrig</item>
     </plurals>
+    <string name="queue_title">Druckwarteschlange</string>
+    <string name="queue_start">Druck starten</string>
+    <string name="queue_pause">Nach diesem Blatt pausieren</string>
+    <string name="queue_empty">Die Warteschlange ist leer.</string>
+    <string name="queue_waiting">Wartet</string>
+    <string name="queue_failed">Fehlgeschlagen. Ein Blatt wurde evtl. verbraucht.</string>
+    <string name="queue_retry">Wiederholen</string>
+    <string name="queue_remove">Entfernen</string>
+    <string name="queue_add">Zur Warteschlange</string>
+    <string name="history_empty">Noch keine Drucke.</string>
+    <string name="history_reprint">Erneut drucken</string>
+    <string name="history_delete">Löschen</string>
+    <string name="history_options">Optionen</string>
+    <string name="history_keep_last">Die letzten %d behalten</string>
+    <string name="history_keep_all">Alles behalten</string>
+    <string name="history_clear">Verlauf leeren</string>
+    <string name="history_clear_confirm">Alle Blätter im Verlauf löschen?</string>
+    <string name="history_delete_confirm">Dieses Blatt aus dem Verlauf löschen?</string>
+    <string name="history_cancel">Abbrechen</string>
+    <plurals name="queue_waiting_count">
+        <item quantity="one">%d Blatt in der Warteschlange</item>
+        <item quantity="other">%d Blätter in der Warteschlange</item>
+    </plurals>
+    <string name="notification_channel">Drucken</string>
+    <string name="notification_stopped">Druck angehalten</string>
+    <string name="notification_load_paper">Papier einlegen und fortsetzen.</string>
+    <string name="notification_check">Zum Wiederholen die Warteschlange öffnen.</string>
+    <string name="queue_saving">Wird gespeichert…</string>
+    <string name="batch_add">Fotos hinzufügen</string>
+    <plurals name="batch_print_sheets">
+        <item quantity="one">%d Blatt drucken</item>
+        <item quantity="other">%d Blätter drucken</item>
+    </plurals>
+    <string name="feature_poster_title">Poster</string>
+    <string name="feature_poster_description">Ein großes Bild auf mehreren Blättern</string>
+    <string name="poster_pick">Foto auswählen</string>
+    <string name="poster_resize">Ecke ziehen, um Blätter hinzuzufügen oder zu entfernen</string>
+    <string name="poster_part">Blatt %1$d von %2$d</string>
+    <string name="queue_card_toggle">Druckeranimation ein- oder ausblenden</string>
+    <string name="poster_hint">Ziehen zum Verschieben, Zwei-Finger-Geste zum Zoomen</string>
+    <string name="poster_confirm_message">Jedes Blatt verbraucht ein Blatt Papier. Anhand der Nummern zusammenkleben.</string>
+    <plurals name="poster_confirm_title">
+        <item quantity="one">%d Blatt drucken?</item>
+        <item quantity="other">%d Blätter drucken?</item>
+    </plurals>
+    <string name="sticker_hint">Kreis antippen, um ein Foto hinzuzufügen. Ziehen oder zoomen zum Verschieben, Doppeltippen zum Zurücksetzen. Gestrichelt ist der Schnitt.</string>
+    <string name="sticker_circle">Kreis %d</string>
+    <string name="sticker_turn">Foto drehen</string>
+    <string name="sticker_use_both">Diesen Kreis für beide nutzen</string>
+    <string name="sticker_text">Gebogener Text</string>
+    <string name="sticker_arc_top">Oben</string>
+    <string name="sticker_arc_bottom">Unten</string>
+    <string name="sticker_text_light">Hell</string>
+    <string name="sticker_text_dark">Dunkel</string>
+    <string name="sticker_offset_title">Druckerversatz</string>
+    <string name="sticker_offset_hint">Verschiebt beide Kreise. Kalibrierblatt drucken und mit einem echten Stickerbogen vergleichen.</string>
+    <string name="sticker_offset_x">Seitlich</string>
+    <string name="sticker_offset_y">Vertikal</string>
+    <string name="sticker_offset_value">%.1f mm</string>
+    <string name="sticker_calibrate">Kalibrierblatt drucken</string>
+    <string name="sticker_calibrate_title">Kalibrierblatt drucken?</string>
+    <string name="sticker_calibrate_message">Es verbraucht einen Bogen Stickerpapier. Messen Sie, wie weit die ausgestanzten Kreise von den gedruckten Linien liegen, und stellen Sie den Versatz oben ein.</string>
+    <string name="sticker_empty">Fügen Sie einem Kreis ein Foto oder Text hinzu.</string>
 </resources>

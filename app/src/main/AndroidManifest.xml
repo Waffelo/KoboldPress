@@ -5,6 +5,11 @@
     <!-- KoboldPress needs no network access; block it even if a dependency asks for it. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
+    <!-- Printing keeps going, with its progress shown, after the app is left. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- enableOnBackInvokedCallback (predictive back) is API 33+; older versions ignore it safely. -->
     <application
         android:name=".KoboldPressApp"
@@ -33,6 +38,10 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".printer.PrintService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

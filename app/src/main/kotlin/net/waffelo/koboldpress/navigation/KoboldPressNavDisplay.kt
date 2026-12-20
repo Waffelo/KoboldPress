@@ -7,6 +7,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,6 +24,8 @@ import net.waffelo.koboldpress.ui.components.FeatureComingSoonScreen
 import net.waffelo.koboldpress.ui.home.HomeAction
 import net.waffelo.koboldpress.ui.home.HomeScreen
 import net.waffelo.koboldpress.ui.home.HomeUiState
+import net.waffelo.koboldpress.ui.jobs.LocalQueueLink
+import net.waffelo.koboldpress.ui.jobs.QueueLink
 
 /**
  * The app's navigation host. The back stack is saveable (it survives rotation and process death);
@@ -34,16 +37,27 @@ import net.waffelo.koboldpress.ui.home.HomeUiState
  * @param printContent the editor.
  * @param collageContent the collage screen.
  * @param labelContent the label form.
+ * @param batchContent the batch print screen; it opens the queue when done.
+ * @param stickerContent the round sticker screen.
+ * @param posterContent the poster screen; it opens the queue when done.
+ * @param queueContent the print queue.
+ * @param historyContent the printed sheets.
  * @param sharePending photos from another app are waiting; asks where to put them.
  * @param onDropShare the user declined.
  */
 @Composable
+@Suppress("LongMethod") // one entry per screen
 fun KoboldPressNavDisplay(
     homeState: HomeUiState,
     printerContent: @Composable (onBack: () -> Unit) -> Unit,
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     labelContent: @Composable (onBack: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
+    batchContent: @Composable (onBack: () -> Unit, onOpenQueue: () -> Unit) -> Unit,
+    stickerContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
+    posterContent: @Composable (onBack: () -> Unit, onOpenQueue: () -> Unit) -> Unit,
+    queueContent: @Composable (onBack: () -> Unit) -> Unit,
+    historyContent: @Composable (onBack: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     sharePending: Boolean = false,
     onDropShare: () -> Unit = {},
@@ -52,7 +66,11 @@ fun KoboldPressNavDisplay(
     val goBack: () -> Unit = { backStack.popUnlessRoot() }
     if (sharePending) {
         // The editor and the collage take the photos themselves. An open one is returned to, never replaced.
-        val taker = backStack.lastOrNull { it == PrintRoute || it == CollageRoute }
+        val taker =
+            backStack.lastOrNull {
+                it == PrintRoute || it == CollageRoute || it == BatchRoute ||
+                    it == PosterRoute
+            }
         if (taker == null) {
             ShareSheet(onDropShare) { backStack.add(it) }
         } else if (taker != backStack.last()) {
@@ -61,39 +79,54 @@ fun KoboldPressNavDisplay(
             }
         }
     }
-    NavDisplay(
-        backStack = backStack,
-        modifier = modifier,
-        onBack = goBack,
-        entryDecorators =
-            listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-        entryProvider =
-            entryProvider {
-                entry<HomeRoute> {
-                    HomeScreen(
-                        state = homeState,
-                        onAction = { action -> backStack.navigateFromHome(action) },
-                    )
-                }
-                entry<PrinterRoute> { printerContent(goBack) }
-                entry<PrintRoute> { printContent(goBack) { backStack.add(PrinterRoute) } }
-                entry<CollageRoute> {
-                    collageContent(goBack, { backStack.add(PrinterRoute) }) {
-                        // A double tap must not push the editor twice.
-                        if (backStack.lastOrNull() == CollageRoute) backStack.add(PrintRoute)
+    CompositionLocalProvider(LocalQueueLink provides backStack.queueLink(homeState.queued, homeState.saving)) {
+        NavDisplay(
+            backStack = backStack,
+            modifier = modifier,
+            onBack = goBack,
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            entryProvider =
+                entryProvider {
+                    entry<HomeRoute> {
+                        HomeScreen(
+                            state = homeState,
+                            onAction = { action -> backStack.navigateFromHome(action) },
+                        )
                     }
-                }
-                entry<LabelRoute> {
-                    labelContent(goBack) {
-                        if (backStack.lastOrNull() == LabelRoute) backStack.add(PrintRoute)
+                    entry<PrinterRoute> { printerContent(goBack) }
+                    entry<PrintRoute> { printContent(goBack) { backStack.add(PrinterRoute) } }
+                    entry<CollageRoute> {
+                        collageContent(goBack, { backStack.add(PrinterRoute) }) {
+                            // A double tap must not push the editor twice.
+                            if (backStack.lastOrNull() == CollageRoute) backStack.add(PrintRoute)
+                        }
                     }
-                }
-                entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
-            },
-    )
+                    entry<LabelRoute> {
+                        labelContent(goBack) {
+                            if (backStack.lastOrNull() == LabelRoute) backStack.add(PrintRoute)
+                        }
+                    }
+                    entry<BatchRoute> { batchContent(goBack) { backStack.swapForQueue(BatchRoute) } }
+                    entry<PosterRoute> { posterContent(goBack) { backStack.swapForQueue(PosterRoute) } }
+                    entry<StickerRoute> {
+                        stickerContent(goBack) {
+                            if (backStack.lastOrNull() ==
+                                StickerRoute
+                            ) {
+                                backStack.add(PrinterRoute)
+                            }
+                        }
+                    }
+                    entry<QueueRoute> { queueContent(goBack) }
+                    entry<HistoryRoute> { historyContent(goBack) }
+                    entry<ComingSoonRoute> { key -> FeatureComingSoonScreen(key.feature, onBack = goBack) }
+                },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,7 +137,12 @@ private fun ShareSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         val choices =
-            listOf(PrintRoute to R.string.feature_print_title, CollageRoute to R.string.feature_collage_title)
+            listOf(
+                PrintRoute to R.string.feature_print_title,
+                CollageRoute to R.string.feature_collage_title,
+                BatchRoute to R.string.feature_batch_print_title,
+                PosterRoute to R.string.feature_poster_title,
+            )
         choices.forEach { (route, name) ->
             ListItem(
                 headlineContent = { Text(stringResource(name)) },
@@ -113,6 +151,14 @@ private fun ShareSheet(
             )
         }
     }
+}
+
+/** For the print buttons, to say what is queued and lead there. */
+private fun NavBackStack<NavKey>.queueLink(
+    waiting: Int,
+    saving: Boolean,
+) = QueueLink(waiting, saving) {
+    if (lastOrNull() != QueueRoute) add(QueueRoute)
 }
 
 /** Navigates only while Home is on top, so a quick double tap can't push the same screen twice. */
@@ -125,15 +171,28 @@ private fun NavBackStack<NavKey>.navigateFromHome(action: HomeAction) {
                     Feature.Print -> PrintRoute
                     Feature.Collage -> CollageRoute
                     Feature.LabelMaker -> LabelRoute
+                    Feature.History -> HistoryRoute
+                    Feature.BatchPrint -> BatchRoute
+                    Feature.Poster -> PosterRoute
+                    Feature.RoundSticker -> StickerRoute
                     else -> ComingSoonRoute(action.feature)
                 },
             )
+        }
+
+        HomeAction.OpenQueue -> {
+            add(QueueRoute)
         }
 
         HomeAction.OpenPrinter -> {
             add(PrinterRoute)
         }
     }
+}
+
+/** Replaces [route] with the queue once its sheets are added; a repeat call does nothing. */
+private fun NavBackStack<NavKey>.swapForQueue(route: NavKey) {
+    if (lastOrNull() == route) this[lastIndex] = QueueRoute
 }
 
 private fun NavBackStack<NavKey>.popUnlessRoot() {

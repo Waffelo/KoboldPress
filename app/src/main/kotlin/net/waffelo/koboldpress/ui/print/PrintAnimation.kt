@@ -68,6 +68,8 @@ internal fun PrintAnimation(
     picture: ImageBitmap,
     print: PrintState,
     modifier: Modifier = Modifier,
+    /** How long this printer takes, null if not measured yet. */
+    printSeconds: Float? = null,
 ) {
     val reported by rememberUpdatedState(
         when (print) {
@@ -82,7 +84,7 @@ internal fun PrintAnimation(
         var last = withFrameNanos { it }
         while (moving) {
             withFrameNanos {
-                shown = advance(shown, reported, (it - last) / NANOS)
+                shown = advance(shown, reported, (it - last) / NANOS, printSeconds ?: PRINT_SECONDS)
                 last = it
             }
         }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,8 +21,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
@@ -43,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,11 +55,19 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.navigation.Feature
+import net.waffelo.koboldpress.protocol.PrintState
+import net.waffelo.koboldpress.ui.jobs.QueueButton
+import net.waffelo.koboldpress.ui.print.isRunning
 
 /** Everything the home screen shows. Stateless: the caller owns it (Task 5 feeds the printer state). */
 @Immutable
 data class HomeUiState(
     val printer: PrinterChipState = PrinterChipState.NoPrinter,
+    /** Sheets waiting in the queue. */
+    val queued: Int = 0,
+    /** The print that is running, or the last one. */
+    val print: PrintState? = null,
+    val saving: Boolean = false,
 )
 
 /** What the user can do on the home screen. */
@@ -65,11 +77,15 @@ sealed interface HomeAction {
     ) : HomeAction
 
     data object OpenPrinter : HomeAction
+
+    data object OpenQueue : HomeAction
 }
 
 private val ContentMaxWidth = 1040.dp
 private val GridSpacing = 12.dp
 private val EdgePadding = 16.dp
+private val FabRing = 32.dp
+private val FabSpace = 96.dp
 
 /** Below this width (after dividing by the font scale) two mode cards side by side get too cramped. */
 private val SingleColumnBelow = 300.dp
@@ -82,6 +98,7 @@ private val FourColumnsFrom = 840.dp
 
 /** Delay between the cards' staggered entrance, in milliseconds. */
 private const val ENTRANCE_STAGGER_MS = 45L
+private const val PERCENT = 100f
 private val EntranceOffset = 32.dp
 
 /**
@@ -119,6 +136,9 @@ fun HomeScreen(
                     scrollBehavior = scrollBehavior,
                 )
             },
+            floatingActionButton = {
+                if (state.print.isRunning()) PrintingButton(state.print) { onAction(HomeAction.OpenQueue) }
+            },
         ) { innerPadding ->
             // Scaffold ignores Box parent data, so centre the width-capped grid in its own Box.
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -134,14 +154,40 @@ fun HomeScreen(
                             start = EdgePadding,
                             end = EdgePadding,
                             top = innerPadding.calculateTopPadding() + 8.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                            // Room to scroll the last cards out from under the progress button.
+                            bottom =
+                                innerPadding.calculateBottomPadding() +
+                                    if (state.print.isRunning()) FabSpace else 24.dp,
                         ),
                     horizontalArrangement = Arrangement.spacedBy(GridSpacing),
                     verticalArrangement = Arrangement.spacedBy(GridSpacing),
                 ) {
-                    homeContent(columns, onAction)
+                    homeContent(columns, state, onAction)
                 }
             }
+        }
+    }
+}
+
+/** How far the running print is, and the way to the queue. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PrintingButton(
+    print: PrintState?,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(R.string.print_printing)
+    val fraction =
+        when (print) {
+            is PrintState.Sending -> print.sentBytes.toFloat() / print.totalBytes
+            is PrintState.Printing -> print.percent / PERCENT
+            else -> null
+        }
+    FloatingActionButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        if (fraction == null) {
+            CircularWavyProgressIndicator(Modifier.size(FabRing))
+        } else {
+            CircularWavyProgressIndicator(progress = { fraction }, modifier = Modifier.size(FabRing))
         }
     }
 }
@@ -188,8 +234,15 @@ private fun HomeTopBar(
 
 private fun LazyGridScope.homeContent(
     columns: Int,
+    state: HomeUiState,
     onAction: (HomeAction) -> Unit,
 ) {
+    item(key = "queue", span = { GridItemSpan(maxLineSpan) }) {
+        // The item stays while empty: one inserted above the first visible item would be scrolled out of view.
+        if (state.queued > 0 || state.saving) {
+            QueueButton(state.queued, { onAction(HomeAction.OpenQueue) }, Modifier.fillMaxWidth(), state.saving)
+        }
+    }
     sectionHeader(R.string.home_section_create)
     itemsIndexed(Feature.modes, key = { _, feature -> feature.name }) { index, feature ->
         ModeCard(

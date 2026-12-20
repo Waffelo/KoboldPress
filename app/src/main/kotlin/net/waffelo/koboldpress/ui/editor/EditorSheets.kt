@@ -236,7 +236,9 @@ internal fun PrintSheet(
                                 .asImageBitmap()
                         }
                     if (animate && print != null) {
-                        key(state.copy?.number) { PrintAnimation(image, print, Modifier.fillMaxHeight()) }
+                        key(state.copy?.number) {
+                            PrintAnimation(image, print, Modifier.fillMaxHeight(), state.printer?.printSeconds)
+                        }
                     } else {
                         Image(image, stringResource(R.string.print_preview), Modifier.fillMaxSize())
                     }
@@ -256,14 +258,14 @@ internal fun PrintSheet(
             }
             PrinterLine(state.printer, state.connection, onOpenPrinter)
             PrintProgress(state.print, state.connection, state.copy, viewModel::stopCopies)
-            if (!state.printing) {
-                PrintButton(
-                    state.canPrint,
-                    state.print == PrintState.Done,
-                    state.printer?.sheetsLeft,
-                    viewModel::print,
-                )
-            }
+            PrintButton(
+                state.canPrint && !state.printing,
+                state.print == PrintState.Done,
+                state.printer?.sheetsLeft,
+                viewModel::print,
+                state.preview != null && state.printer != null && !state.busy && !state.rendering,
+                viewModel::addToQueue,
+            )
             // The preview is gone if the activity was recreated behind the file picker.
             ExportButtons(state.preview != null) { state.preview ?: viewModel.exportPage() }
         }

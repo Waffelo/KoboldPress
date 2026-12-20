@@ -25,6 +25,13 @@ class SheetCountTest {
     }
 
     @Test
+    fun `print times are averaged`() {
+        val twice = book.timed(address, 40f).timed(address, 50f)
+
+        assertEquals(43f, twice.printers.single().printSeconds)
+    }
+
+    @Test
     fun `an empty printer empties the count`() {
         assertEquals(0, book.setSheets(address, 10).paperEmpty(address).left)
     }

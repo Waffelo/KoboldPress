@@ -58,8 +58,16 @@ interface PrinterRepository {
      */
     fun startPrint(
         copies: Int = 1,
+        mode: String = "Print",
         prepare: () -> ByteArray,
     ): Boolean
+
+    /** Puts sheets in the queue; they print once the queue is resumed. */
+    fun addToQueue(
+        copies: Int = 1,
+        mode: String = "Print",
+        prepare: () -> ByteArray,
+    )
 
     /** Lets the sheet in the printer finish and prints no further copies. */
     fun stopCopies()
@@ -95,6 +103,12 @@ interface PrinterRepository {
 
     /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
     suspend fun setSheets(sheets: Int?)
+
+    /** Saves how far this printer's sticker circles are shifted, in millimetres. */
+    suspend fun setStickerOffset(
+        x: Float,
+        y: Float,
+    )
 
     /** Disconnects and removes the default printer and its system association. */
     suspend fun forget()
