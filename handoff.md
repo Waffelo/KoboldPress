@@ -1,21 +1,25 @@
-# KoboldPress — handoff (2026-12-20, M8b built, waiting for the phone test)
+# KoboldPress — handoff (2026-12-20, all milestones merged into main)
 
 ## State
-- `m8-queue` (M8a, f6b2c61): gate passes, not merged, not tested on the phone. Worktree `.worktrees/m8-queue`.
-- `m8b-printers` (M8b, branched from m8-queue, worktree `.worktrees/m8b-printers`): gate passes, sonnet review done
-  (`docs/qa/M8b.md`), findings 1-4 fixed in 960a3d2. Cannot merge before M8a.
-- M8b adds: printer list (default, nickname, forget), printer chips on the print sheet, "Print test pattern"
-  (confirm dialog, uses a sheet), protocol log screen (opened from the printer screen).
-- Phone not connected this session (`adb` is at `~/Android/Sdk/platform-tools/adb`). Test with the fake printer on.
-- Never tested: test pattern on real paper (ask the owner first). The pattern's edge frame may be clipped.
+- M0-M8, M10 (poster), M7 (round stickers) and the M9 polish that needs no paper are in `main`. Gate passes
+  (`test lint ktlintCheck detekt checkNoProprietaryDeps verifyNoAndroidImports`).
+- The Pixel runs a `-PfastDebug` build of main with the real printer (no fake printer file).
+- README has the mascot and four screenshots; store screenshots and metadata are in `fastlane/metadata/android/`.
 
-## Known gaps
-- Test pattern shows as "Print" in History (mode string is not translated).
-- Protocol log has no printer tag; no new status fields were added.
-- `rememberPrinterChoice` runs in a composition scope; the repo wraps the change in NonCancellable.
-- Worktrees m1-*..m4-*, m7-stickers, m10-poster lost their git admin entries (my `git worktree prune`); branches are intact.
-  `.worktrees/m8-queue.old` is a leftover copy; delete it.
+## Still open (needs the owner or paper)
+- Real sticker circle centres: measure with the calibration sheet, then fill `docs/calibration.md` and the constants.
+  Until then the circles are placeholders; a real sticker print can waste a sheet.
+- ZINK colour tuning (warmth 0.08 and others) and several copies: judge on paper.
+- Test pattern on real paper (ask before printing). Its edge frame may be clipped by the printer.
+- Release: signing key, version (now 0.1.0, versionCode 1), changelog files, TalkBack pass.
+- cs/sk/de/ru strings and fastlane texts are not checked by a native speaker.
+- `companion_device_setup` is `required="true"`: confirm.
+- Test pattern shows as "Print" in History; the protocol log has no printer tag.
+- Editor work is lost when leaving the screen; the collage is lost if Android kills the app.
 
-## Next
-- Phone test M8a then M8b, merge m8-queue then m8b-printers.
-- M7 (round stickers), M10 (poster, plan in `docs/plans/M10.md`), M9 (polish, release).
+## Notes
+- Run `lint` and `ktlintCheck` as separate Gradle calls; together they can race.
+- Image code must stay free of per-pixel method calls (a debuggable app is ~40x slower).
+- `adb` is at `~/Android/Sdk/platform-tools/adb`. A `-PfastDebug` build is not debuggable, so the fake printer
+  file cannot be created on it; use a normal `installDebug` for fake-printer testing.
+- Old worktree folders under `.worktrees/` (m1-*..m4-*, m7, m8, m8b, m10, m9) can be deleted; all branches are merged.
