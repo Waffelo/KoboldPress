@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
         if (photos.isNotEmpty()) (application as KoboldPressApp).container.shared.value = photos
     }
 
+    @Suppress("LongMethod") // wires every screen of the app
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
