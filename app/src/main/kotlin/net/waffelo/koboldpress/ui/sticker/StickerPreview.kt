@@ -34,6 +34,7 @@ private const val DASH = 8f
 private const val PLUS_SHARE = 0.25f
 private const val PLUS_STROKE = 6f
 private const val SELECTED_STROKE = 5f
+private val CUT_COLOR = Color(0xFF1E6FD9)
 private const val CUT_STROKE = 2f
 
 /**
@@ -53,7 +54,8 @@ internal fun StickerPreview(
 ) {
     val face by rememberUpdatedState(state.face)
     val circles = StickerSheet.circles(state.offsetX, state.offsetY)
-    val cutColor = MaterialTheme.colorScheme.primary
+    // The page is always white, so a theme colour would vanish in dark mode.
+    val cutColor = CUT_COLOR
     Box(modifier.background(Color.White).semantics { contentDescription = description }) {
         Canvas(
             Modifier

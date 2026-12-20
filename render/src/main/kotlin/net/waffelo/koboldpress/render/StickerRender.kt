@@ -98,7 +98,6 @@ private fun drawArcText(
     val paint =
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             this.typeface = typeface
-            textAlign = Paint.Align.CENTER
             strokeJoin = Paint.Join.ROUND
             textSize = 1f
         }
@@ -117,7 +116,8 @@ private fun drawArcText(
             circle.cy * scale + radius,
         )
     val path = Path().apply { addArc(box, HALF_TURN, if (top) HALF_TURN else -HALF_TURN) }
-    val along = PI.toFloat() * radius / 2
+    // Start so the text is centred on the arc; drawTextOnPath does not centre a text that is wider than a point.
+    val along = (PI.toFloat() * radius - paint.measureText(face.text)) / 2
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = paint.textSize * OUTLINE_SHARE
     paint.color = if (face.light) DARK else LIGHT
