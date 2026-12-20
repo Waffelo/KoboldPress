@@ -144,10 +144,15 @@ class StickerViewModel(
         y: Int,
     ) {
         val own = state.value
-        viewModelScope.launch {
-            repo.setStickerOffset(StickerSheet.nudge(own.offsetX, x), StickerSheet.nudge(own.offsetY, y))
-        }
+        // Taps come faster than the store answers; build on the last value asked for, not on the stored one.
+        val (baseX, baseY) = asked ?: (own.offsetX to own.offsetY)
+        val next = StickerSheet.nudge(baseX, x) to StickerSheet.nudge(baseY, y)
+        asked = next
+        viewModelScope.launch { repo.setStickerOffset(next.first, next.second) }
     }
+
+    // shortcut: not cleared when the printer changes; a stale base only lasts until the next nudge after a restart
+    private var asked: Pair<Float, Float>? = null
 
     /** The repository refuses a second job, so a double tap prints once. */
     fun print(copies: Int = 1) {
