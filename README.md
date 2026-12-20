@@ -24,6 +24,15 @@ An open-source Android app for designing and printing photos, collages, round st
 - Import via the system photo and file pickers, and share to the app.
 - Material 3 Expressive UI with dynamic colors; English, Czech, Slovak, German and Russian.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/screenshots/home.png" alt="Home" width="22%">
+  <img src="docs/images/screenshots/collage.png" alt="Collage" width="22%">
+  <img src="docs/images/screenshots/label.png" alt="Label maker" width="22%">
+  <img src="docs/images/screenshots/sticker.png" alt="Round sticker" width="22%">
+</p>
+
 ## Privacy
 
 - No `INTERNET` permission, no accounts, no analytics, no tracking.
