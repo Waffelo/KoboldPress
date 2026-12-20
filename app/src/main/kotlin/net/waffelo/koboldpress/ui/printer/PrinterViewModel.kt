@@ -20,6 +20,9 @@ import net.waffelo.koboldpress.bluetooth.pairing.AssociationException
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationResult
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.document.jpeg.JpegEncoder
+import net.waffelo.koboldpress.document.raster.PrinterRaster
+import net.waffelo.koboldpress.document.raster.TestPattern
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.PairOutcome
 import net.waffelo.koboldpress.printer.PrinterRepository
@@ -196,6 +199,11 @@ class PrinterViewModel(
         nickname: String,
     ) {
         viewModelScope.launch { repo.rename(address, nickname) }
+    }
+
+    /** Prints the test page. **Uses a sheet**: the screen asks first. */
+    fun printTestPattern() {
+        repo.startPrint(1, "Test pattern") { JpegEncoder.encode(PrinterRaster.prepare(TestPattern.page())) }
     }
 
     fun resetSavedPrinters() {

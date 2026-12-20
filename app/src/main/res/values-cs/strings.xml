@@ -304,4 +304,7 @@
     <string name="protocol_share">Sdílet</string>
     <string name="protocol_clear">Vymazat</string>
     <string name="printer_open_log">Protokol komunikace</string>
+    <string name="printer_test_pattern">Vytisknout testovací stránku</string>
+    <string name="printer_test_pattern_warning">Vytiskne jednu testovací stránku a spotřebuje jeden papír.</string>
+    <string name="printer_test_pattern_print">Vytisknout</string>
 </resources>

@@ -295,4 +295,7 @@
     <string name="protocol_share">Teilen</string>
     <string name="protocol_clear">Leeren</string>
     <string name="printer_open_log">Protokoll anzeigen</string>
+    <string name="printer_test_pattern">Testseite drucken</string>
+    <string name="printer_test_pattern_warning">Druckt eine Testseite und verbraucht ein Blatt Papier.</string>
+    <string name="printer_test_pattern_print">Ein Blatt drucken</string>
 </resources>

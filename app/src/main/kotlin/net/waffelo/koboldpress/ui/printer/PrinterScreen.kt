@@ -287,6 +287,7 @@ private fun ColumnScope.StatusContent(
     onReconnect: () -> Unit,
     onDisconnect: () -> Unit,
     onAutoOff: (Int) -> Unit,
+    onTestPattern: () -> Unit,
     onEnableBluetooth: () -> Unit,
 ) {
     Text(name, style = MaterialTheme.typography.headlineSmall)
@@ -325,6 +326,24 @@ private fun ColumnScope.StatusContent(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onReconnect) { Text(stringResource(R.string.printer_refresh)) }
                 OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.printer_disconnect)) }
+            }
+            var confirmTest by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { confirmTest = true }) { Text(stringResource(R.string.printer_test_pattern)) }
+            if (confirmTest) {
+                AlertDialog(
+                    onDismissRequest = { confirmTest = false },
+                    title = { Text(stringResource(R.string.printer_test_pattern)) },
+                    text = { Text(stringResource(R.string.printer_test_pattern_warning)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmTest = false
+                            onTestPattern()
+                        }) { Text(stringResource(R.string.printer_test_pattern_print)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmTest = false }) { Text(stringResource(R.string.action_cancel)) }
+                    },
+                )
             }
         }
     }
@@ -365,6 +384,7 @@ private fun ColumnScope.PrinterBody(
                 onReconnect = viewModel::onStart,
                 onDisconnect = viewModel::onStop,
                 onAutoOff = viewModel::setAutoOff,
+                onTestPattern = viewModel::printTestPattern,
                 onEnableBluetooth = onEnableBluetooth,
             )
             SavedPrintersCard(

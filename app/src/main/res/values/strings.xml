@@ -300,4 +300,7 @@
     <string name="protocol_share">Share</string>
     <string name="protocol_clear">Clear</string>
     <string name="printer_open_log">Protocol log</string>
+    <string name="printer_test_pattern">Print test pattern</string>
+    <string name="printer_test_pattern_warning">This prints one test page and uses one sheet of paper.</string>
+    <string name="printer_test_pattern_print">Print one sheet</string>
 </resources>

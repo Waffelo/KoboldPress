@@ -304,4 +304,7 @@
     <string name="protocol_share">Поделиться</string>
     <string name="protocol_clear">Очистить</string>
     <string name="printer_open_log">Журнал протокола</string>
+    <string name="printer_test_pattern">Напечатать тестовую страницу</string>
+    <string name="printer_test_pattern_warning">Будет напечатана одна тестовая страница, расходуется один лист бумаги.</string>
+    <string name="printer_test_pattern_print">Напечатать</string>
 </resources>

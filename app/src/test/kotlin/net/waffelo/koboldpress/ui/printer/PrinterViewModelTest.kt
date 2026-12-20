@@ -324,6 +324,16 @@ class PrinterViewModelTest {
         }
 
     @Test
+    fun `test pattern prints one jpeg sheet`() =
+        runTest {
+            val repo = FakeRepository()
+            PrinterViewModel(repo).printTestPattern()
+            assertEquals(1, repo.printed.size)
+            assertEquals(1, repo.copies)
+            assertEquals(0xFF, repo.printed[0][0].toInt() and 0xFF)
+        }
+
+    @Test
     fun `default and nickname changes reach the repository`() =
         runTest {
             val repo = FakeRepository()
