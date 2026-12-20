@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/KoboldPress-Mascot.png" alt="KoboldPress" width="420">
+</p>
+
 # KoboldPress
 
 An open-source Android app for designing and printing photos, collages, round stickers and labels on the **Canon Zoemini 2 / Canon Ivy 2 (PV-223)** ZINK pocket printer over Bluetooth. No Canon app and no account needed.
