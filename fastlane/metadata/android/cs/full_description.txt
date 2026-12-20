@@ -1,0 +1,5 @@
+KoboldPress je svobodná aplikace s otevřeným kódem pro kapesní fototiskárnu Canon Zoemini 2. S tiskárnou komunikuje přes Bluetooth, bez účtu, bez internetu a bez sledování.
+
+Vytiskněte fotku, vytvořte koláž, štítek, plakát z více listů nebo kulaté samolepky. Listy lze řadit do fronty, tisknout znovu z historie a spravovat více tiskáren.
+
+KoboldPress nemá žádnou souvislost se společností Canon.
