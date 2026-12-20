@@ -1,0 +1,5 @@
+KoboldPress ist eine freie Open-Source-App für den Taschen-Fotodrucker Canon Zoemini 2. Sie spricht per Bluetooth mit dem Drucker, ohne Konto, ohne Internet und ohne Tracking.
+
+Drucke ein Foto, baue eine Collage, erstelle eine Etikette, ein Poster über mehrere Blätter oder runde Sticker. Blätter lassen sich in eine Warteschlange legen, aus dem Verlauf erneut drucken, und mehrere Drucker können verwaltet werden.
+
+KoboldPress steht in keiner Verbindung zu Canon.
