@@ -40,6 +40,8 @@ import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.raster.Raster
 import net.waffelo.koboldpress.ui.jobs.LocalQueueLink
 import net.waffelo.koboldpress.ui.jobs.QueueButton
+import net.waffelo.koboldpress.ui.printer.LocalPrinterChoice
+import net.waffelo.koboldpress.ui.printer.PrinterChoiceRow
 import java.io.File
 import java.io.IOException
 
@@ -62,6 +64,7 @@ internal fun PrintButton(
     onQueue: (copies: Int) -> Unit,
 ) {
     var copies by rememberSaveable { mutableIntStateOf(1) }
+    PrinterChoiceRow(LocalPrinterChoice.current)
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.print_copies))

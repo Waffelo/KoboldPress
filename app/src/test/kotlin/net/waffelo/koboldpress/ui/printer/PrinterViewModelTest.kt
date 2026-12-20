@@ -59,6 +59,10 @@ private val snapshot =
 internal class FakeRepository : PrinterRepository {
     val saved = MutableStateFlow<SavedPrinter?>(SavedPrinter("AA:BB:CC:DD:EE:FF", "Canon Mini Printer"))
     override val printer get() = saved
+    val all = MutableStateFlow(listOfNotNull(saved.value))
+    override val printers get() = all
+    var defaultSet: String? = null
+    var renamed: Pair<String, String>? = null
     val conn = MutableStateFlow<Connection>(Connection.Disconnected)
     override val connection: StateFlow<Connection> get() = conn
     override val storeCorrupt = MutableStateFlow(false)
@@ -150,8 +154,26 @@ internal class FakeRepository : PrinterRepository {
         return Job().apply { complete() }
     }
 
-    override suspend fun forget() {
+    var refuse = false
+
+    override suspend fun forget(address: String): Boolean {
+        if (refuse) return false
         saved.value = null
+        all.value = emptyList()
+        return true
+    }
+
+    override suspend fun setDefault(address: String): Boolean {
+        if (refuse) return false
+        defaultSet = address
+        return true
+    }
+
+    override suspend fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        renamed = address to nickname
     }
 
     override suspend fun resetSavedPrinters() {
@@ -308,9 +330,42 @@ class PrinterViewModelTest {
     fun `forget removes the printer`() =
         runTest {
             val vm = vm()
-            vm.forget()
+            vm.forget("AA:BB:CC:DD:EE:FF")
             runCurrent()
             assertNull(vm.state.value.printer)
+            assertEquals(emptyList<SavedPrinter>(), vm.state.value.printers)
+        }
+
+    @Test
+    fun `test pattern prints one jpeg sheet`() =
+        runTest {
+            val repo = FakeRepository()
+            PrinterViewModel(repo).printTestPattern()
+            assertEquals(1, repo.printed.size)
+            assertEquals(1, repo.copies)
+            assertEquals(0xFF, repo.printed[0][0].toInt() and 0xFF)
+        }
+
+    @Test
+    fun `a refused switch is reported and keeps the link polling`() =
+        runTest {
+            val repo = FakeRepository().apply { refuse = true }
+            val vm = PrinterViewModel(repo).also { backgroundScope.launch { it.state.collect {} } }
+            vm.setDefault("BB")
+            runCurrent()
+            assertTrue(vm.state.value.busy)
+        }
+
+    @Test
+    fun `default and nickname changes reach the repository`() =
+        runTest {
+            val repo = FakeRepository()
+            val vm = PrinterViewModel(repo)
+            vm.setDefault("BB")
+            vm.rename("BB", "Kitchen")
+            runCurrent()
+            assertEquals("BB", repo.defaultSet)
+            assertEquals("BB" to "Kitchen", repo.renamed)
         }
 
     @Test

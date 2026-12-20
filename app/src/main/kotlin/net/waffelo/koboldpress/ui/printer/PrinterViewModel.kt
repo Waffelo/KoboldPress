@@ -20,6 +20,9 @@ import net.waffelo.koboldpress.bluetooth.pairing.AssociationException
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationResult
 import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
+import net.waffelo.koboldpress.document.jpeg.JpegEncoder
+import net.waffelo.koboldpress.document.raster.PrinterRaster
+import net.waffelo.koboldpress.document.raster.TestPattern
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.PairOutcome
 import net.waffelo.koboldpress.printer.PrinterRepository
@@ -32,10 +35,13 @@ enum class PairFailure { Rejected, TimedOut, Failed }
 data class PrinterUiState(
     val loaded: Boolean = false,
     val printer: SavedPrinter? = null,
+    val printers: List<SavedPrinter> = emptyList(),
     val connection: Connection = Connection.Disconnected,
     val pairing: Boolean = false,
     val pairFailure: PairFailure? = null,
     val autoOffFailed: Boolean = false,
+    /** A change was refused because a print runs. */
+    val busy: Boolean = false,
     val storeCorrupt: Boolean = false,
     /** Launch once with StartIntentSenderForResult, then call [PrinterViewModel.associationLaunched]. */
     val pendingAssociation: IntentSender? = null,
@@ -45,6 +51,7 @@ private data class Local(
     val pairing: Boolean = false,
     val pairFailure: PairFailure? = null,
     val autoOffFailed: Boolean = false,
+    val busy: Boolean = false,
     val pendingAssociation: IntentSender? = null,
 )
 
@@ -52,6 +59,7 @@ private data class Local(
  * Drives the printer screen. The screen calls [onStart] / [onStop] with its lifecycle: the link is opened
  * and polled only while visible, and closed when it stops.
  */
+@Suppress("TooManyFunctions") // one per thing the screen can do
 class PrinterViewModel(
     private val repo: PrinterRepository,
     private val pollInterval: Duration = POLL_INTERVAL,
@@ -61,14 +69,21 @@ class PrinterViewModel(
     private var disconnectJob: Job? = null
 
     val state: StateFlow<PrinterUiState> =
-        combine(repo.printer, repo.connection, repo.storeCorrupt, local) { printer, connection, corrupt, l ->
+        combine(
+            combine(repo.printer, repo.printers, ::Pair),
+            repo.connection,
+            repo.storeCorrupt,
+            local,
+        ) { (printer, printers), connection, corrupt, l ->
             PrinterUiState(
                 loaded = true,
                 printer = printer,
+                printers = printers,
                 connection = connection,
                 pairing = l.pairing,
                 pairFailure = l.pairFailure,
                 autoOffFailed = l.autoOffFailed,
+                busy = l.busy,
                 storeCorrupt = corrupt,
                 pendingAssociation = l.pendingAssociation,
             )
@@ -170,10 +185,41 @@ class PrinterViewModel(
         viewModelScope.launch { repo.setSheets(sheets) }
     }
 
-    fun forget() {
-        sessionJob?.cancel()
-        sessionJob = null
-        viewModelScope.launch { repo.forget() }
+    fun forget(address: String) {
+        viewModelScope.launch {
+            val done = repo.forget(address)
+            local.update { it.copy(busy = !done) }
+            if (done) {
+                sessionJob?.cancel()
+                sessionJob = null
+            }
+        }
+    }
+
+    /** Makes [address] the default printer; the screen reconnects because the address it watches changes. */
+    fun setDefault(address: String) {
+        viewModelScope.launch {
+            val done = repo.setDefault(address)
+            local.update { it.copy(busy = !done) }
+            if (done) {
+                sessionJob?.cancel()
+                sessionJob = null
+            }
+        }
+    }
+
+    fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        viewModelScope.launch { repo.rename(address, nickname) }
+    }
+
+    /** Prints the test page. **Uses a sheet**: the screen asks first. */
+    fun printTestPattern() {
+        val started =
+            repo.startPrint(1, "Test pattern") { JpegEncoder.encode(PrinterRaster.prepare(TestPattern.page())) }
+        local.update { it.copy(busy = !started) }
     }
 
     fun resetSavedPrinters() {

@@ -11,12 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.di.AppContainer
 import net.waffelo.koboldpress.document.editor.Document
@@ -24,6 +28,7 @@ import net.waffelo.koboldpress.navigation.KoboldPressNavDisplay
 import net.waffelo.koboldpress.printer.Connection
 import net.waffelo.koboldpress.printer.JobStatus
 import net.waffelo.koboldpress.printer.PrintQueue
+import net.waffelo.koboldpress.printer.PrinterRepository
 import net.waffelo.koboldpress.ui.batch.BatchScreen
 import net.waffelo.koboldpress.ui.batch.BatchViewModel
 import net.waffelo.koboldpress.ui.collage.CollageScreen
@@ -40,8 +45,11 @@ import net.waffelo.koboldpress.ui.label.LabelScreen
 import net.waffelo.koboldpress.ui.poster.PosterScreen
 import net.waffelo.koboldpress.ui.poster.PosterViewModel
 import net.waffelo.koboldpress.ui.print.isRunning
+import net.waffelo.koboldpress.ui.printer.LocalPrinterChoice
+import net.waffelo.koboldpress.ui.printer.PrinterChoice
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
+import net.waffelo.koboldpress.ui.printer.ProtocolScreen
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.sticker.AndroidStickerPhotos
 import net.waffelo.koboldpress.ui.sticker.StickerScreen
@@ -71,6 +79,7 @@ class MainActivity : ComponentActivity() {
         if (photos.isNotEmpty()) (application as KoboldPressApp).container.shared.value = photos
     }
 
+    @Suppress("LongMethod") // wires every screen of the app
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -87,44 +96,50 @@ class MainActivity : ComponentActivity() {
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 AskForNotifications(container.queue)
-                KoboldPressNavDisplay(
-                    homeState = homeState(container.queue, chip),
-                    batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
-                    stickerContent = { onBack, onOpenPrinter -> Sticker(container, onBack, onOpenPrinter) },
-                    posterContent = { onBack, onOpenQueue -> Poster(container, saved, onBack, onOpenQueue) },
-                    queueContent = { onBack -> QueueScreen(container.queue, connection, onBack, saved?.printSeconds) },
-                    historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
-                    sharePending = shared.isNotEmpty(),
-                    onDropShare = { container.shared.value = emptyList() },
-                    printContent = { onBack, onOpenPrinter ->
-                        val editor = viewModel { application.editorViewModel(container) }
-                        TakeShared(container, editor::add)
-                        EditorScreen(editor, onBack, onOpenPrinter, sharePending = shared.isNotEmpty())
-                    },
-                    collageContent = { onBack, onOpenPrinter, onOpenEditor ->
-                        val collage: CollageViewModel =
-                            viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos))
-                        TakeShared(container, collage::add)
-                        CollageScreen(
-                            collage,
-                            onBack,
-                            onOpenPrinter,
-                            onEdit = {
-                                container.handOff = handOff(it)
+                val choice = rememberPrinterChoice(printers, saved)
+                CompositionLocalProvider(LocalPrinterChoice provides choice) {
+                    KoboldPressNavDisplay(
+                        homeState = homeState(container.queue, chip),
+                        batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
+                        stickerContent = { onBack, onOpenPrinter -> Sticker(container, onBack, onOpenPrinter) },
+                        posterContent = { onBack, onOpenQueue -> Poster(container, saved, onBack, onOpenQueue) },
+                        queueContent = { onBack ->
+                            QueueScreen(container.queue, connection, onBack, saved?.printSeconds)
+                        },
+                        historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
+                        sharePending = shared.isNotEmpty(),
+                        onDropShare = { container.shared.value = emptyList() },
+                        printContent = { onBack, onOpenPrinter ->
+                            val editor = viewModel { application.editorViewModel(container) }
+                            TakeShared(container, editor::add)
+                            EditorScreen(editor, onBack, onOpenPrinter, sharePending = shared.isNotEmpty())
+                        },
+                        collageContent = { onBack, onOpenPrinter, onOpenEditor ->
+                            val collage: CollageViewModel =
+                                viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos))
+                            TakeShared(container, collage::add)
+                            CollageScreen(
+                                collage,
+                                onBack,
+                                onOpenPrinter,
+                                onEdit = {
+                                    container.handOff = handOff(it)
+                                    onOpenEditor()
+                                },
+                            )
+                        },
+                        labelContent = { onBack, onOpenEditor ->
+                            LabelScreen(onBack) {
+                                container.handOff = it
                                 onOpenEditor()
-                            },
-                        )
-                    },
-                    labelContent = { onBack, onOpenEditor ->
-                        LabelScreen(onBack) {
-                            container.handOff = it
-                            onOpenEditor()
-                        }
-                    },
-                    printerContent = { onBack ->
-                        PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
-                    },
-                )
+                            }
+                        },
+                        printerContent = { onBack, onOpenLog ->
+                            PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack, onOpenLog)
+                        },
+                        protocolContent = { onBack -> ProtocolScreen(container.protocolLog, onBack) },
+                    )
+                }
             }
         }
     }
@@ -221,6 +236,18 @@ private fun Context.editorViewModel(container: AppContainer): EditorViewModel {
         initial = handOff?.document ?: Document(),
         autoCorrect = handOff?.autoCorrect ?: true,
     )
+}
+
+@Composable
+private fun rememberPrinterChoice(
+    printers: PrinterRepository,
+    saved: SavedPrinter?,
+): PrinterChoice {
+    val all by printers.printers.collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    return remember(all, saved) {
+        PrinterChoice(all, saved?.address) { scope.launch { printers.setDefault(it) } }
+    }
 }
 
 /** Home chip from the saved printer and the live link; falls back to the last battery level the store knows. */

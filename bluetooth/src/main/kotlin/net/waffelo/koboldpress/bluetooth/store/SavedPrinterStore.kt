@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 /** Persists [PrinterBook] in a Preferences DataStore (JSON list + default address). */
+@Suppress("TooManyFunctions") // one per PrinterBook change
 class SavedPrinterStore(
     private val dataStore: DataStore<Preferences>,
 ) {
@@ -37,6 +38,11 @@ class SavedPrinterStore(
     suspend fun remove(address: String) = update { it.remove(address) }
 
     suspend fun setDefault(address: String) = update { it.setDefault(address) }
+
+    suspend fun rename(
+        address: String,
+        nickname: String,
+    ) = update { it.rename(address, nickname) }
 
     suspend fun updateLastSeen(
         address: String,

@@ -40,6 +40,7 @@ import net.waffelo.koboldpress.ui.jobs.QueueLink
  * @param batchContent the batch print screen; it opens the queue when done.
  * @param stickerContent the round sticker screen.
  * @param posterContent the poster screen; it opens the queue when done.
+ * @param protocolContent the protocol log.
  * @param queueContent the print queue.
  * @param historyContent the printed sheets.
  * @param sharePending photos from another app are waiting; asks where to put them.
@@ -49,7 +50,8 @@ import net.waffelo.koboldpress.ui.jobs.QueueLink
 @Suppress("LongMethod") // one entry per screen
 fun KoboldPressNavDisplay(
     homeState: HomeUiState,
-    printerContent: @Composable (onBack: () -> Unit) -> Unit,
+    printerContent: @Composable (onBack: () -> Unit, onOpenLog: () -> Unit) -> Unit,
+    protocolContent: @Composable (onBack: () -> Unit) -> Unit,
     printContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit) -> Unit,
     collageContent: @Composable (onBack: () -> Unit, onOpenPrinter: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
     labelContent: @Composable (onBack: () -> Unit, onOpenEditor: () -> Unit) -> Unit,
@@ -97,7 +99,16 @@ fun KoboldPressNavDisplay(
                             onAction = { action -> backStack.navigateFromHome(action) },
                         )
                     }
-                    entry<PrinterRoute> { printerContent(goBack) }
+                    entry<PrinterRoute> {
+                        printerContent(goBack) {
+                            if (backStack.lastOrNull() ==
+                                PrinterRoute
+                            ) {
+                                backStack.add(ProtocolRoute)
+                            }
+                        }
+                    }
+                    entry<ProtocolRoute> { protocolContent(goBack) }
                     entry<PrintRoute> { printContent(goBack) { backStack.add(PrinterRoute) } }
                     entry<CollageRoute> {
                         collageContent(goBack, { backStack.add(PrinterRoute) }) {

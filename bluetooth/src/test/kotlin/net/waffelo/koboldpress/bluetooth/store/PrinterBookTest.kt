@@ -101,4 +101,13 @@ class PrinterBookTest {
         assertNull(PrinterBook.parsePrinters("""{"a":1}"""))
         assertEquals(emptyList<SavedPrinter>(), PrinterBook.parsePrinters(""))
     }
+
+    @Test
+    fun renameSetsAndClearsNickname() {
+        val b = PrinterBook().upsert(p("AA:AA")).upsert(p("BB:BB"))
+        val named = b.rename("bb:bb", "  Kitchen ")
+        assertEquals("Kitchen", named.printers[1].displayName)
+        assertEquals("Canon (AB:CD) Mini Printer", named.printers[0].displayName)
+        assertNull(named.rename("BB:BB", "   ").printers[1].nickname)
+    }
 }

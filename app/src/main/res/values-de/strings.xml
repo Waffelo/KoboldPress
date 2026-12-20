@@ -315,4 +315,18 @@
     <string name="sticker_calibrate_title">Kalibrierblatt drucken?</string>
     <string name="sticker_calibrate_message">Es verbraucht einen Bogen Stickerpapier. Messen Sie, wie weit die ausgestanzten Kreise von den gedruckten Linien liegen, und stellen Sie den Versatz oben ein.</string>
     <string name="sticker_empty">Fügen Sie einem Kreis ein Foto oder Text hinzu.</string>
+    <string name="printer_saved_title">Gespeicherte Drucker</string>
+    <string name="printer_is_default">Standarddrucker</string>
+    <string name="printer_make_default">Als Standard festlegen</string>
+    <string name="printer_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
+    <string name="protocol_title">Protokoll</string>
+    <string name="protocol_empty">Noch nichts aufgezeichnet. Frames erscheinen, sobald der Drucker verbunden ist.</string>
+    <string name="protocol_share">Teilen</string>
+    <string name="protocol_clear">Leeren</string>
+    <string name="printer_open_log">Protokoll anzeigen</string>
+    <string name="printer_test_pattern">Testseite drucken</string>
+    <string name="printer_test_pattern_warning">Druckt eine Testseite und verbraucht ein Blatt Papier.</string>
+    <string name="printer_test_pattern_print">Ein Blatt drucken</string>
+    <string name="printer_busy">Es wird gerade gedruckt. Versuche es nach dem Druck erneut.</string>
 </resources>
