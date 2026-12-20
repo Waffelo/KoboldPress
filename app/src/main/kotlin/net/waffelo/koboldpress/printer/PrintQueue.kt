@@ -113,6 +113,7 @@ class PrintQueue(
         mode: String,
         sheets: List<() -> ByteArray>,
         start: Boolean,
+        modeOf: (index: Int) -> String = { mode },
     ) {
         // Running while the sheets are made, so the service keeps the process alive until they are stored.
         synchronized(this) {
@@ -122,7 +123,7 @@ class PrintQueue(
             mutableSaving.value++
         }
         scope.launch {
-            sheets.forEach { add(it(), mode, queued = true, copies = copies) }
+            sheets.forEachIndexed { i, sheet -> add(sheet(), modeOf(i), queued = true, copies = copies) }
             synchronized(this@PrintQueue) {
                 preparing--
                 mutableSaving.value--

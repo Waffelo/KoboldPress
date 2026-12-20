@@ -20,6 +20,7 @@ val Feature.titleRes: Int
             Feature.RoundSticker -> R.string.feature_round_sticker_title
             Feature.LabelMaker -> R.string.feature_label_maker_title
             Feature.BatchPrint -> R.string.feature_batch_print_title
+            Feature.Poster -> R.string.feature_poster_title
             Feature.History -> R.string.feature_history_title
         }
 
@@ -32,6 +33,7 @@ val Feature.descriptionRes: Int
             Feature.RoundSticker -> R.string.feature_round_sticker_description
             Feature.LabelMaker -> R.string.feature_label_maker_description
             Feature.BatchPrint -> R.string.feature_batch_print_description
+            Feature.Poster -> R.string.feature_poster_description
             Feature.History -> R.string.feature_history_description
         }
 
@@ -44,6 +46,7 @@ val Feature.iconRes: Int
             Feature.RoundSticker -> R.drawable.ic_sticker
             Feature.LabelMaker -> R.drawable.ic_label
             Feature.BatchPrint -> R.drawable.ic_burst_mode
+            Feature.Poster -> R.drawable.ic_grid_on
             Feature.History -> R.drawable.ic_history
         }
 
@@ -61,6 +64,7 @@ val Feature.badgeShape: RoundedPolygon
             Feature.RoundSticker -> MaterialShapes.Cookie12Sided
             Feature.LabelMaker -> MaterialShapes.Slanted
             Feature.BatchPrint -> MaterialShapes.Cookie6Sided
+            Feature.Poster -> MaterialShapes.Cookie4Sided
             Feature.History -> MaterialShapes.Circle
         }
 
@@ -101,7 +105,7 @@ val Feature.colors: FeatureColors
                 )
             }
 
-            Feature.BatchPrint, Feature.History -> {
+            Feature.BatchPrint, Feature.Poster, Feature.History -> {
                 FeatureColors(
                     scheme.surfaceContainerHigh,
                     scheme.onSurface,

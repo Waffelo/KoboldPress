@@ -50,6 +50,12 @@ class SavedPrinterStore(
         epochMs: Long,
     ) = update { it.updateLastSeen(address, battery, firmware, epochMs) }
 
+    suspend fun setStickerOffset(
+        address: String,
+        x: Float,
+        y: Float,
+    ) = update { it.setStickerOffset(address, x, y) }
+
     suspend fun setSheets(
         address: String,
         sheets: Int?,

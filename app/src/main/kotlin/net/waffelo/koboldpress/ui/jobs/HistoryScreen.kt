@@ -147,14 +147,7 @@ private fun SheetRow(
                 DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
             )
         }
-    val mode =
-        stringResource(
-            when (job.mode) {
-                "Collage" -> R.string.feature_collage_title
-                "Batch" -> R.string.feature_batch_print_title
-                else -> R.string.feature_print_title
-            },
-        )
+    val mode = modeLabel(job.mode)
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { Thumbnail(queue.store.file(job.id), Modifier.width(48.dp)) },

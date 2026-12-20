@@ -27,6 +27,7 @@ import kotlinx.coroutines.withContext
 import net.waffelo.koboldpress.R
 import net.waffelo.koboldpress.document.raster.PrinterRaster
 import net.waffelo.koboldpress.document.raster.Raster
+import net.waffelo.koboldpress.ui.poster.parsePosterMode
 import java.io.File
 import java.io.IOException
 
@@ -96,5 +97,24 @@ internal fun JobScaffold(
             )
         },
         content = content,
+    )
+}
+
+/** The mode of a stored job as words: "Collage", or "Poster · Sheet 3 of 6". */
+@Composable
+internal fun modeLabel(mode: String): String {
+    val part = parsePosterMode(mode)
+    if (part != null) {
+        return stringResource(R.string.feature_poster_title) + " · " +
+            stringResource(R.string.poster_part, part.first, part.second)
+    }
+    return stringResource(
+        when (mode) {
+            "Collage" -> R.string.feature_collage_title
+            "Batch" -> R.string.feature_batch_print_title
+            "Poster" -> R.string.feature_poster_title
+            "Sticker" -> R.string.feature_round_sticker_title
+            else -> R.string.feature_print_title
+        },
     )
 }

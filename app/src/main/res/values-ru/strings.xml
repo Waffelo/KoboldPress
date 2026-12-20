@@ -294,6 +294,37 @@
         <item quantity="many">Напечатать %d листов</item>
         <item quantity="other">Напечатать %d листа</item>
     </plurals>
+    <string name="feature_poster_title">Постер</string>
+    <string name="feature_poster_description">Одно большое фото на нескольких листах</string>
+    <string name="poster_pick">Выбрать фото</string>
+    <string name="poster_resize">Потяните за угол, чтобы добавить или убрать листы</string>
+    <string name="poster_part">Лист %1$d из %2$d</string>
+    <string name="queue_card_toggle">Показать или скрыть анимацию принтера</string>
+    <string name="poster_hint">Перетащите, чтобы сдвинуть; щипком — масштаб</string>
+    <string name="poster_confirm_message">Каждый лист расходует один лист бумаги. Склейте их по номерам.</string>
+    <plurals name="poster_confirm_title">
+        <item quantity="one">Напечатать %d лист?</item>
+        <item quantity="few">Напечатать %d листа?</item>
+        <item quantity="many">Напечатать %d листов?</item>
+    </plurals>
+    <string name="sticker_hint">Коснитесь круга, чтобы добавить фото. Перетащите или масштабируйте, двойное касание — сброс. Пунктир — линия реза.</string>
+    <string name="sticker_circle">Круг %d</string>
+    <string name="sticker_turn">Повернуть фото</string>
+    <string name="sticker_use_both">Использовать этот круг для обоих</string>
+    <string name="sticker_text">Изогнутый текст</string>
+    <string name="sticker_arc_top">Сверху</string>
+    <string name="sticker_arc_bottom">Снизу</string>
+    <string name="sticker_text_light">Светлый</string>
+    <string name="sticker_text_dark">Тёмный</string>
+    <string name="sticker_offset_title">Смещение принтера</string>
+    <string name="sticker_offset_hint">Сдвигает оба круга. Напечатайте калибровочный лист и сравните с настоящим листом наклеек.</string>
+    <string name="sticker_offset_x">По горизонтали</string>
+    <string name="sticker_offset_y">По вертикали</string>
+    <string name="sticker_offset_value">%.1f мм</string>
+    <string name="sticker_calibrate">Напечатать калибровочный лист</string>
+    <string name="sticker_calibrate_title">Напечатать калибровочный лист?</string>
+    <string name="sticker_calibrate_message">Расходуется один лист бумаги для наклеек. Измерьте, насколько вырезанные круги смещены от напечатанных линий, и задайте смещение выше.</string>
+    <string name="sticker_empty">Добавьте в круг фото или текст.</string>
     <string name="printer_saved_title">Сохранённые принтеры</string>
     <string name="printer_is_default">Принтер по умолчанию</string>
     <string name="printer_make_default">Сделать основным</string>

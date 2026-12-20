@@ -330,6 +330,14 @@ class BluetoothPrinterRepository(
             }
         }
 
+    override suspend fun setStickerOffset(
+        x: Float,
+        y: Float,
+    ) {
+        val saved = printer.first() ?: return
+        guardedStore { store.setStickerOffset(saved.address, x, y) }
+    }
+
     override suspend fun setSheets(sheets: Int?) {
         val saved = printer.first() ?: return
         guardedStore { store.setSheets(saved.address, sheets) }

@@ -117,6 +117,24 @@ class PrintQueueTest {
         }
 
     @Test
+    fun `each sheet of a batch can carry its own mode`() =
+        runTest {
+            val queue = queue()
+            queue.addAll(
+                1,
+                "Poster",
+                listOf({ byteArrayOf(1) }, { byteArrayOf(2) }),
+                start = false,
+            ) { "Poster ${it + 1}/2" }
+            advanceUntilIdle()
+            assertEquals(
+                listOf("Poster 1/2", "Poster 2/2"),
+                queue.store.index.value.jobs
+                    .map { it.mode },
+            )
+        }
+
+    @Test
     fun `an emptied queue pauses again, so later sheets wait`() =
         runTest {
             val queue = queue()
