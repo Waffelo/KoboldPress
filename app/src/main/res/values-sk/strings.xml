@@ -299,4 +299,9 @@
     <string name="printer_make_default">Nastaviť ako predvolenú</string>
     <string name="printer_rename">Premenovať</string>
     <string name="action_save">Uložiť</string>
+    <string name="protocol_title">Protokol komunikácie</string>
+    <string name="protocol_empty">Zatiaľ nič nezaznamenané. Rámce sa objavia po pripojení tlačiarne.</string>
+    <string name="protocol_share">Zdieľať</string>
+    <string name="protocol_clear">Vymazať</string>
+    <string name="printer_open_log">Protokol komunikácie</string>
 </resources>

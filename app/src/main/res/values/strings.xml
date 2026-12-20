@@ -295,4 +295,9 @@
     <string name="printer_make_default">Make default</string>
     <string name="printer_rename">Rename</string>
     <string name="action_save">Save</string>
+    <string name="protocol_title">Protocol log</string>
+    <string name="protocol_empty">Nothing logged yet. Frames appear while the printer is connected.</string>
+    <string name="protocol_share">Share</string>
+    <string name="protocol_clear">Clear</string>
+    <string name="printer_open_log">Protocol log</string>
 </resources>

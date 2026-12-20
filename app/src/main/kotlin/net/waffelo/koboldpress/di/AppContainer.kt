@@ -16,6 +16,7 @@ import net.waffelo.koboldpress.printer.JobStore
 import net.waffelo.koboldpress.printer.PrintQueue
 import net.waffelo.koboldpress.printer.PrintService
 import net.waffelo.koboldpress.printer.PrinterRepository
+import net.waffelo.koboldpress.printer.ProtocolLog
 import net.waffelo.koboldpress.ui.collage.AndroidCollagePhotos
 import net.waffelo.koboldpress.ui.collage.CollagePhotos
 import net.waffelo.koboldpress.ui.editor.HandOff
@@ -47,6 +48,8 @@ class AppContainer(
     val printers: PrinterRepository = bluetooth
 
     val queue: PrintQueue = bluetooth.queue
+
+    val protocolLog: ProtocolLog = bluetooth.protocolLog
 
     init {
         appScope.launch {

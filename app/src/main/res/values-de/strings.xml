@@ -290,4 +290,9 @@
     <string name="printer_make_default">Als Standard festlegen</string>
     <string name="printer_rename">Umbenennen</string>
     <string name="action_save">Speichern</string>
+    <string name="protocol_title">Protokoll</string>
+    <string name="protocol_empty">Noch nichts aufgezeichnet. Frames erscheinen, sobald der Drucker verbunden ist.</string>
+    <string name="protocol_share">Teilen</string>
+    <string name="protocol_clear">Leeren</string>
+    <string name="printer_open_log">Protokoll anzeigen</string>
 </resources>

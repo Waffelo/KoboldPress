@@ -55,6 +55,10 @@ data object QueueRoute : NavKey
 @Serializable
 data object HistoryRoute : NavKey
 
+/** The frames exchanged with the printer. */
+@Serializable
+data object ProtocolRoute : NavKey
+
 /** Placeholder for a [Feature] that arrives in a later milestone. */
 @Serializable
 data class ComingSoonRoute(

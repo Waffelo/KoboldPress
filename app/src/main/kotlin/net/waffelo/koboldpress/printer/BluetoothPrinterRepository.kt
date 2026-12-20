@@ -33,6 +33,7 @@ import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
 import net.waffelo.koboldpress.protocol.BlockingReason
+import net.waffelo.koboldpress.protocol.FrameLogListener
 import net.waffelo.koboldpress.protocol.PrintFailure
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterClient
@@ -58,6 +59,7 @@ class BluetoothPrinterRepository(
     private val bondMonitor: BondMonitor,
     private val scope: CoroutineScope,
     jobs: JobStore,
+    val protocolLog: ProtocolLog = ProtocolLog(),
 ) : PrinterRepository {
     private class Session(
         val client: PrinterClient,
@@ -66,6 +68,11 @@ class BluetoothPrinterRepository(
     )
 
     private val appContext = context.applicationContext
+    private val bothLogs =
+        FrameLogListener { direction, frame ->
+            protocolLog.onFrame(direction, frame)
+            frameLog?.onFrame(direction, frame)
+        }
     private val mutex = Mutex()
     private var session: Session? = null
     private val _connection = MutableStateFlow<Connection>(Connection.Disconnected)
@@ -227,7 +234,7 @@ class BluetoothPrinterRepository(
         try {
             val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
             val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
-            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = frameLog)
+            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = bothLogs)
             client.connect()
             val snapshot = client.snapshot()
             session = Session(client, sessionScope, saved.address)

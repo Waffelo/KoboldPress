@@ -81,6 +81,7 @@ private fun hasPermission(context: Context) =
 fun PrinterScreen(
     viewModel: PrinterViewModel,
     onBack: () -> Unit,
+    onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -171,6 +172,7 @@ fun PrinterScreen(
                 onForget = { confirmForget = it },
                 onEnableBluetooth = { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
             )
+            TextButton(onClick = onOpenLog) { Text(stringResource(R.string.printer_open_log)) }
         }
     }
     confirmForget?.let { target ->

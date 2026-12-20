@@ -299,4 +299,9 @@
     <string name="printer_make_default">Сделать основным</string>
     <string name="printer_rename">Переименовать</string>
     <string name="action_save">Сохранить</string>
+    <string name="protocol_title">Журнал протокола</string>
+    <string name="protocol_empty">Пока пусто. Кадры появятся после подключения принтера.</string>
+    <string name="protocol_share">Поделиться</string>
+    <string name="protocol_clear">Очистить</string>
+    <string name="printer_open_log">Журнал протокола</string>
 </resources>

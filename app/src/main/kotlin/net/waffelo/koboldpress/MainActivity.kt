@@ -46,6 +46,7 @@ import net.waffelo.koboldpress.ui.printer.LocalPrinterChoice
 import net.waffelo.koboldpress.ui.printer.PrinterChoice
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
+import net.waffelo.koboldpress.ui.printer.ProtocolScreen
 import net.waffelo.koboldpress.ui.printer.messageRes
 import net.waffelo.koboldpress.ui.theme.KoboldPressTheme
 
@@ -123,9 +124,10 @@ class MainActivity : ComponentActivity() {
                                 onOpenEditor()
                             }
                         },
-                        printerContent = { onBack ->
-                            PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
+                        printerContent = { onBack, onOpenLog ->
+                            PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack, onOpenLog)
                         },
+                        protocolContent = { onBack -> ProtocolScreen(container.protocolLog, onBack) },
                     )
                 }
             }
