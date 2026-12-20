@@ -128,7 +128,7 @@ fun PrinterScreen(
         )
     }
     val openBluetoothSettings = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-    var confirmForget by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -168,16 +168,16 @@ fun PrinterScreen(
                 onAllow = { permissionLauncher.launch(PERMISSION) },
                 onOpenAppSettings = openAppSettings,
                 onOpenBluetoothSettings = openBluetoothSettings,
-                onForget = { confirmForget = true },
+                onForget = { confirmForget = it },
                 onEnableBluetooth = { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
             )
         }
     }
-    if (confirmForget) {
+    confirmForget?.let { target ->
         ForgetDialog(onConfirm = {
-            confirmForget = false
-            viewModel.forget()
-        }, onDismiss = { confirmForget = false })
+            confirmForget = null
+            viewModel.forget(target)
+        }, onDismiss = { confirmForget = null })
     }
 }
 
@@ -285,7 +285,6 @@ private fun ColumnScope.StatusContent(
     onReconnect: () -> Unit,
     onDisconnect: () -> Unit,
     onAutoOff: (Int) -> Unit,
-    onForget: () -> Unit,
     onEnableBluetooth: () -> Unit,
 ) {
     Text(name, style = MaterialTheme.typography.headlineSmall)
@@ -327,7 +326,6 @@ private fun ColumnScope.StatusContent(
             }
         }
     }
-    TextButton(onClick = onForget) { Text(stringResource(R.string.printer_forget)) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -340,7 +338,7 @@ private fun ColumnScope.PrinterBody(
     onAllow: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
-    onForget: () -> Unit,
+    onForget: (String) -> Unit,
     onEnableBluetooth: () -> Unit,
 ) {
     when {
@@ -365,8 +363,16 @@ private fun ColumnScope.PrinterBody(
                 onReconnect = viewModel::onStart,
                 onDisconnect = viewModel::onStop,
                 onAutoOff = viewModel::setAutoOff,
-                onForget = onForget,
                 onEnableBluetooth = onEnableBluetooth,
+            )
+            SavedPrintersCard(
+                printers = state.printers,
+                defaultAddress = state.printer.address,
+                adding = state.pairing,
+                onAdd = viewModel::addPrinter,
+                onSetDefault = viewModel::setDefault,
+                onRename = viewModel::rename,
+                onForget = onForget,
             )
         }
     }

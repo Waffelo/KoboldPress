@@ -290,4 +290,9 @@
         <item quantity="one">Print %d sheet</item>
         <item quantity="other">Print %d sheets</item>
     </plurals>
+    <string name="printer_saved_title">Saved printers</string>
+    <string name="printer_is_default">Default printer</string>
+    <string name="printer_make_default">Make default</string>
+    <string name="printer_rename">Rename</string>
+    <string name="action_save">Save</string>
 </resources>

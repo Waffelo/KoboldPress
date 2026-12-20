@@ -59,6 +59,10 @@ private val snapshot =
 internal class FakeRepository : PrinterRepository {
     val saved = MutableStateFlow<SavedPrinter?>(SavedPrinter("AA:BB:CC:DD:EE:FF", "Canon Mini Printer"))
     override val printer get() = saved
+    val all = MutableStateFlow(listOfNotNull(saved.value))
+    override val printers get() = all
+    var defaultSet: String? = null
+    var renamed: Pair<String, String>? = null
     val conn = MutableStateFlow<Connection>(Connection.Disconnected)
     override val connection: StateFlow<Connection> get() = conn
     override val storeCorrupt = MutableStateFlow(false)
@@ -143,8 +147,20 @@ internal class FakeRepository : PrinterRepository {
         return Job().apply { complete() }
     }
 
-    override suspend fun forget() {
+    override suspend fun forget(address: String) {
         saved.value = null
+        all.value = emptyList()
+    }
+
+    override suspend fun setDefault(address: String) {
+        defaultSet = address
+    }
+
+    override suspend fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        renamed = address to nickname
     }
 
     override suspend fun resetSavedPrinters() {
@@ -301,9 +317,22 @@ class PrinterViewModelTest {
     fun `forget removes the printer`() =
         runTest {
             val vm = vm()
-            vm.forget()
+            vm.forget("AA:BB:CC:DD:EE:FF")
             runCurrent()
             assertNull(vm.state.value.printer)
+            assertEquals(emptyList<SavedPrinter>(), vm.state.value.printers)
+        }
+
+    @Test
+    fun `default and nickname changes reach the repository`() =
+        runTest {
+            val repo = FakeRepository()
+            val vm = PrinterViewModel(repo)
+            vm.setDefault("BB")
+            vm.rename("BB", "Kitchen")
+            runCurrent()
+            assertEquals("BB", repo.defaultSet)
+            assertEquals("BB" to "Kitchen", repo.renamed)
         }
 
     @Test

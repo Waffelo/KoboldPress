@@ -38,6 +38,11 @@ class SavedPrinterStore(
 
     suspend fun setDefault(address: String) = update { it.setDefault(address) }
 
+    suspend fun rename(
+        address: String,
+        nickname: String,
+    ) = update { it.rename(address, nickname) }
+
     suspend fun updateLastSeen(
         address: String,
         battery: Int?,

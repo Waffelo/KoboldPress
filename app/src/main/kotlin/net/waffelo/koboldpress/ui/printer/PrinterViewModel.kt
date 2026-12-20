@@ -32,6 +32,7 @@ enum class PairFailure { Rejected, TimedOut, Failed }
 data class PrinterUiState(
     val loaded: Boolean = false,
     val printer: SavedPrinter? = null,
+    val printers: List<SavedPrinter> = emptyList(),
     val connection: Connection = Connection.Disconnected,
     val pairing: Boolean = false,
     val pairFailure: PairFailure? = null,
@@ -61,10 +62,16 @@ class PrinterViewModel(
     private var disconnectJob: Job? = null
 
     val state: StateFlow<PrinterUiState> =
-        combine(repo.printer, repo.connection, repo.storeCorrupt, local) { printer, connection, corrupt, l ->
+        combine(
+            combine(repo.printer, repo.printers, ::Pair),
+            repo.connection,
+            repo.storeCorrupt,
+            local,
+        ) { (printer, printers), connection, corrupt, l ->
             PrinterUiState(
                 loaded = true,
                 printer = printer,
+                printers = printers,
                 connection = connection,
                 pairing = l.pairing,
                 pairFailure = l.pairFailure,
@@ -170,10 +177,24 @@ class PrinterViewModel(
         viewModelScope.launch { repo.setSheets(sheets) }
     }
 
-    fun forget() {
+    fun forget(address: String) {
         sessionJob?.cancel()
         sessionJob = null
-        viewModelScope.launch { repo.forget() }
+        viewModelScope.launch { repo.forget(address) }
+    }
+
+    /** Makes [address] the default printer; the screen reconnects because the address it watches changes. */
+    fun setDefault(address: String) {
+        sessionJob?.cancel()
+        sessionJob = null
+        viewModelScope.launch { repo.setDefault(address) }
+    }
+
+    fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        viewModelScope.launch { repo.rename(address, nickname) }
     }
 
     fun resetSavedPrinters() {

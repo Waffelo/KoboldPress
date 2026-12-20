@@ -294,4 +294,9 @@
         <item quantity="many">Vytlačiť %d listu</item>
         <item quantity="other">Vytlačiť %d listov</item>
     </plurals>
+    <string name="printer_saved_title">Uložené tlačiarne</string>
+    <string name="printer_is_default">Predvolená tlačiareň</string>
+    <string name="printer_make_default">Nastaviť ako predvolenú</string>
+    <string name="printer_rename">Premenovať</string>
+    <string name="action_save">Uložiť</string>
 </resources>

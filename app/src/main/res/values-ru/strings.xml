@@ -294,4 +294,9 @@
         <item quantity="many">Напечатать %d листов</item>
         <item quantity="other">Напечатать %d листа</item>
     </plurals>
+    <string name="printer_saved_title">Сохранённые принтеры</string>
+    <string name="printer_is_default">Принтер по умолчанию</string>
+    <string name="printer_make_default">Сделать основным</string>
+    <string name="printer_rename">Переименовать</string>
+    <string name="action_save">Сохранить</string>
 </resources>

@@ -28,6 +28,7 @@ import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
 import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
 import net.waffelo.koboldpress.bluetooth.pairing.BondResult
 import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
+import net.waffelo.koboldpress.bluetooth.store.PrinterBook
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
@@ -71,6 +72,7 @@ class BluetoothPrinterRepository(
     private val _storeCorrupt = MutableStateFlow(false)
 
     override val printer: Flow<SavedPrinter?> get() = store.defaultPrinter
+    override val printers: Flow<List<SavedPrinter>> get() = store.printers
     override val connection: StateFlow<Connection> = _connection.asStateFlow()
     override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
 
@@ -346,8 +348,21 @@ class BluetoothPrinterRepository(
         }
     }
 
-    override suspend fun forget() {
-        val saved = printer.first() ?: return
+    override suspend fun setDefault(address: String) {
+        disconnect().join()
+        guardedStore { store.setDefault(address) }
+    }
+
+    override suspend fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        guardedStore { store.rename(address, nickname) }
+    }
+
+    override suspend fun forget(address: String) {
+        val key = PrinterBook.normalizeAddress(address)
+        val saved = printers.first().firstOrNull { it.address == key } ?: return
         disconnect().join()
         guardedStore { store.remove(saved.address) }
         // The system association is cleaned up best effort; the store is the source of truth.

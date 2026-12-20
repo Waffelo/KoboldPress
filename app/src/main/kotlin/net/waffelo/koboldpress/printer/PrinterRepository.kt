@@ -40,6 +40,9 @@ enum class PairOutcome { Ok, Rejected, TimedOut, Failed }
 interface PrinterRepository {
     /** The default saved printer, or null. */
     val printer: Flow<SavedPrinter?>
+
+    /** Every saved printer, in the order they were added. */
+    val printers: Flow<List<SavedPrinter>>
     val connection: StateFlow<Connection>
 
     /** True when the stored printer list could not be read; fixed by [resetSavedPrinters]. */
@@ -104,8 +107,17 @@ interface PrinterRepository {
     /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
     suspend fun setSheets(sheets: Int?)
 
-    /** Disconnects and removes the default printer and its system association. */
-    suspend fun forget()
+    /** Disconnects, then removes the printer at [address] and its system association. */
+    suspend fun forget(address: String)
+
+    /** Makes the printer at [address] the default; the open link is closed so the next connect uses it. */
+    suspend fun setDefault(address: String)
+
+    /** Sets the nickname of the printer at [address]; blank clears it. */
+    suspend fun rename(
+        address: String,
+        nickname: String,
+    )
 
     suspend fun resetSavedPrinters()
 }

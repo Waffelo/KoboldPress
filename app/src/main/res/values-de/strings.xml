@@ -285,4 +285,9 @@
         <item quantity="one">%d Blatt drucken</item>
         <item quantity="other">%d Blätter drucken</item>
     </plurals>
+    <string name="printer_saved_title">Gespeicherte Drucker</string>
+    <string name="printer_is_default">Standarddrucker</string>
+    <string name="printer_make_default">Als Standard festlegen</string>
+    <string name="printer_rename">Umbenennen</string>
+    <string name="action_save">Speichern</string>
 </resources>

@@ -48,6 +48,12 @@ data class PrinterBook(
         return if (printers.any { it.address == key }) copy(defaultAddress = key) else this
     }
 
+    /** Sets the nickname; a blank one clears it. */
+    fun rename(
+        address: String,
+        nickname: String,
+    ): PrinterBook = change(address) { it.copy(nickname = nickname.trim().ifEmpty { null }) }
+
     /** Update the last-seen telemetry of a saved printer; null values keep the old ones. */
     fun updateLastSeen(
         address: String,
