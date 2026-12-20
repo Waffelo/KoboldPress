@@ -44,5 +44,6 @@ it here.
 
 ## App icon
 
-The launcher icon is drawn in `icons/koboldpress-launcher.svg`. `python3 icons/convert.py` turns it into
-the `ic_launcher_background`, `_foreground` and `_monochrome` drawables; don't edit those by hand.
+The launcher icon is `app/src/main/res/drawable-nodpi/kp_icon_art.png` (the colored mascot, on the yellow
+`ic_launcher_background`). The themed (monochrome) icon is the vector `drawable/kp_photo.xml`; Android
+supplies its colors. Both are wired together in `mipmap-anydpi/ic_launcher.xml`.
