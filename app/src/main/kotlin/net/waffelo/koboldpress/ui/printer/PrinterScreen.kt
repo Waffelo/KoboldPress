@@ -81,6 +81,7 @@ private fun hasPermission(context: Context) =
 fun PrinterScreen(
     viewModel: PrinterViewModel,
     onBack: () -> Unit,
+    onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -128,7 +129,7 @@ fun PrinterScreen(
         )
     }
     val openBluetoothSettings = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-    var confirmForget by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -168,16 +169,17 @@ fun PrinterScreen(
                 onAllow = { permissionLauncher.launch(PERMISSION) },
                 onOpenAppSettings = openAppSettings,
                 onOpenBluetoothSettings = openBluetoothSettings,
-                onForget = { confirmForget = true },
+                onForget = { confirmForget = it },
                 onEnableBluetooth = { enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) },
             )
+            TextButton(onClick = onOpenLog) { Text(stringResource(R.string.printer_open_log)) }
         }
     }
-    if (confirmForget) {
+    confirmForget?.let { target ->
         ForgetDialog(onConfirm = {
-            confirmForget = false
-            viewModel.forget()
-        }, onDismiss = { confirmForget = false })
+            confirmForget = null
+            viewModel.forget(target)
+        }, onDismiss = { confirmForget = null })
     }
 }
 
@@ -285,7 +287,7 @@ private fun ColumnScope.StatusContent(
     onReconnect: () -> Unit,
     onDisconnect: () -> Unit,
     onAutoOff: (Int) -> Unit,
-    onForget: () -> Unit,
+    onTestPattern: () -> Unit,
     onEnableBluetooth: () -> Unit,
 ) {
     Text(name, style = MaterialTheme.typography.headlineSmall)
@@ -325,9 +327,26 @@ private fun ColumnScope.StatusContent(
                 Button(onClick = onReconnect) { Text(stringResource(R.string.printer_refresh)) }
                 OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.printer_disconnect)) }
             }
+            var confirmTest by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { confirmTest = true }) { Text(stringResource(R.string.printer_test_pattern)) }
+            if (confirmTest) {
+                AlertDialog(
+                    onDismissRequest = { confirmTest = false },
+                    title = { Text(stringResource(R.string.printer_test_pattern)) },
+                    text = { Text(stringResource(R.string.printer_test_pattern_warning)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmTest = false
+                            onTestPattern()
+                        }) { Text(stringResource(R.string.printer_test_pattern_print)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmTest = false }) { Text(stringResource(R.string.action_cancel)) }
+                    },
+                )
+            }
         }
     }
-    TextButton(onClick = onForget) { Text(stringResource(R.string.printer_forget)) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -340,7 +359,7 @@ private fun ColumnScope.PrinterBody(
     onAllow: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenBluetoothSettings: () -> Unit,
-    onForget: () -> Unit,
+    onForget: (String) -> Unit,
     onEnableBluetooth: () -> Unit,
 ) {
     when {
@@ -365,8 +384,18 @@ private fun ColumnScope.PrinterBody(
                 onReconnect = viewModel::onStart,
                 onDisconnect = viewModel::onStop,
                 onAutoOff = viewModel::setAutoOff,
-                onForget = onForget,
+                onTestPattern = viewModel::printTestPattern,
                 onEnableBluetooth = onEnableBluetooth,
+            )
+            SavedPrintersCard(
+                printers = state.printers,
+                defaultAddress = state.printer.address,
+                adding = state.pairing,
+                busy = state.busy,
+                onAdd = viewModel::addPrinter,
+                onSetDefault = viewModel::setDefault,
+                onRename = viewModel::rename,
+                onForget = onForget,
             )
         }
     }

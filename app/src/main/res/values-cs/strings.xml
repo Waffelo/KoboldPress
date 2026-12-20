@@ -326,4 +326,18 @@
     <string name="sticker_calibrate_title">Vytisknout kalibrační list?</string>
     <string name="sticker_calibrate_message">Spotřebuje jeden list samolepicího papíru. Změřte, jak daleko jsou vyříznuté kruhy od vytištěných čar, a nastavte posun výše.</string>
     <string name="sticker_empty">Přidejte do kruhu fotku nebo text.</string>
+    <string name="printer_saved_title">Uložené tiskárny</string>
+    <string name="printer_is_default">Výchozí tiskárna</string>
+    <string name="printer_make_default">Nastavit jako výchozí</string>
+    <string name="printer_rename">Přejmenovat</string>
+    <string name="action_save">Uložit</string>
+    <string name="protocol_title">Protokol komunikace</string>
+    <string name="protocol_empty">Zatím nic nezaznamenáno. Rámce se objeví po připojení tiskárny.</string>
+    <string name="protocol_share">Sdílet</string>
+    <string name="protocol_clear">Vymazat</string>
+    <string name="printer_open_log">Protokol komunikace</string>
+    <string name="printer_test_pattern">Vytisknout testovací stránku</string>
+    <string name="printer_test_pattern_warning">Vytiskne jednu testovací stránku a spotřebuje jeden papír.</string>
+    <string name="printer_test_pattern_print">Vytisknout</string>
+    <string name="printer_busy">Právě se tiskne. Zkuste to znovu, až tisk skončí.</string>
 </resources>

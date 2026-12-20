@@ -320,4 +320,18 @@
     <string name="sticker_calibrate_title">Print the calibration sheet?</string>
     <string name="sticker_calibrate_message">It uses one sheet of sticker paper. Measure how far the cut circles sit from the printed lines, then set the offset above.</string>
     <string name="sticker_empty">Add a photo or text to a circle.</string>
+    <string name="printer_saved_title">Saved printers</string>
+    <string name="printer_is_default">Default printer</string>
+    <string name="printer_make_default">Make default</string>
+    <string name="printer_rename">Rename</string>
+    <string name="action_save">Save</string>
+    <string name="protocol_title">Protocol log</string>
+    <string name="protocol_empty">Nothing logged yet. Frames appear while the printer is connected.</string>
+    <string name="protocol_share">Share</string>
+    <string name="protocol_clear">Clear</string>
+    <string name="printer_open_log">Protocol log</string>
+    <string name="printer_test_pattern">Print test pattern</string>
+    <string name="printer_test_pattern_warning">This prints one test page and uses one sheet of paper.</string>
+    <string name="printer_test_pattern_print">Print one sheet</string>
+    <string name="printer_busy">A print is running. Try again when it is done.</string>
 </resources>

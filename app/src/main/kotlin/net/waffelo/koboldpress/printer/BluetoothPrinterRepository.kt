@@ -28,10 +28,12 @@ import net.waffelo.koboldpress.bluetooth.pairing.AssociationStart
 import net.waffelo.koboldpress.bluetooth.pairing.BondMonitor
 import net.waffelo.koboldpress.bluetooth.pairing.BondResult
 import net.waffelo.koboldpress.bluetooth.pairing.PrinterAssociation
+import net.waffelo.koboldpress.bluetooth.store.PrinterBook
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinterStore
 import net.waffelo.koboldpress.bluetooth.transport.BluetoothDisabledException
 import net.waffelo.koboldpress.protocol.BlockingReason
+import net.waffelo.koboldpress.protocol.FrameLogListener
 import net.waffelo.koboldpress.protocol.PrintFailure
 import net.waffelo.koboldpress.protocol.PrintState
 import net.waffelo.koboldpress.protocol.PrinterClient
@@ -57,6 +59,7 @@ class BluetoothPrinterRepository(
     private val bondMonitor: BondMonitor,
     private val scope: CoroutineScope,
     jobs: JobStore,
+    val protocolLog: ProtocolLog = ProtocolLog(),
 ) : PrinterRepository {
     private class Session(
         val client: PrinterClient,
@@ -65,12 +68,18 @@ class BluetoothPrinterRepository(
     )
 
     private val appContext = context.applicationContext
+    private val bothLogs =
+        FrameLogListener { direction, frame ->
+            protocolLog.onFrame(direction, frame)
+            frameLog?.onFrame(direction, frame)
+        }
     private val mutex = Mutex()
     private var session: Session? = null
     private val _connection = MutableStateFlow<Connection>(Connection.Disconnected)
     private val _storeCorrupt = MutableStateFlow(false)
 
     override val printer: Flow<SavedPrinter?> get() = store.defaultPrinter
+    override val printers: Flow<List<SavedPrinter>> get() = store.printers
     override val connection: StateFlow<Connection> = _connection.asStateFlow()
     override val storeCorrupt: StateFlow<Boolean> = _storeCorrupt.asStateFlow()
 
@@ -225,7 +234,7 @@ class BluetoothPrinterRepository(
         try {
             val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
             val device = adapter?.getRemoteDevice(saved.address) ?: throw BluetoothDisabledException()
-            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = frameLog)
+            client = PrinterClient(createTransport(appContext, device, adapter), sessionScope, frameLog = bothLogs)
             client.connect()
             val snapshot = client.snapshot()
             session = Session(client, sessionScope, saved.address)
@@ -354,16 +363,49 @@ class BluetoothPrinterRepository(
         }
     }
 
-    override suspend fun forget() {
-        val saved = printer.first() ?: return
-        disconnect().join()
-        guardedStore { store.remove(saved.address) }
-        // The system association is cleaned up best effort; the store is the source of truth.
-        try {
-            association.disassociate(AssociatedPrinter(saved.address, saved.name, saved.associationId))
-        } catch (_: IllegalArgumentException) {
-            // no such association (already removed in system settings)
+    override suspend fun setDefault(address: String): Boolean =
+        withContext(NonCancellable) {
+            mutex.withLock {
+                // Closing the link would cut a sheet that is printing.
+                if (queue.running.value) return@withLock false
+                closeSession()
+                _connection.value = Connection.Disconnected
+                guardedStore { store.setDefault(address) }
+                true
+            }
         }
+
+    override suspend fun rename(
+        address: String,
+        nickname: String,
+    ) {
+        guardedStore { store.rename(address, nickname) }
+    }
+
+    override suspend fun forget(address: String): Boolean {
+        val key = PrinterBook.normalizeAddress(address)
+        val saved = printers.first().firstOrNull { it.address == key } ?: return true
+        val done =
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    if (queue.running.value) return@withLock false
+                    if (session?.address == key) {
+                        closeSession()
+                        _connection.value = Connection.Disconnected
+                    }
+                    guardedStore { store.remove(saved.address) }
+                    true
+                }
+            }
+        if (done) {
+            // The system association is cleaned up best effort; the store is the source of truth.
+            try {
+                association.disassociate(AssociatedPrinter(saved.address, saved.name, saved.associationId))
+            } catch (_: IllegalArgumentException) {
+                // no such association (already removed in system settings)
+            }
+        }
+        return done
     }
 
     override suspend fun resetSavedPrinters() {
