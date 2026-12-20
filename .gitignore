@@ -21,3 +21,7 @@ keystore.properties
 .worktrees/
 .claude/worktrees/
 .claude/settings.local.json
+
+# Third-party skill copies (see docs/skills-setup.md)
+.claude/skills/
+docs/qa/screenshots/
