@@ -11,12 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import net.waffelo.koboldpress.bluetooth.store.SavedPrinter
 import net.waffelo.koboldpress.di.AppContainer
 import net.waffelo.koboldpress.document.editor.Document
@@ -38,6 +42,8 @@ import net.waffelo.koboldpress.ui.jobs.HistoryScreen
 import net.waffelo.koboldpress.ui.jobs.QueueScreen
 import net.waffelo.koboldpress.ui.label.LabelScreen
 import net.waffelo.koboldpress.ui.print.isRunning
+import net.waffelo.koboldpress.ui.printer.LocalPrinterChoice
+import net.waffelo.koboldpress.ui.printer.PrinterChoice
 import net.waffelo.koboldpress.ui.printer.PrinterScreen
 import net.waffelo.koboldpress.ui.printer.PrinterViewModel
 import net.waffelo.koboldpress.ui.printer.messageRes
@@ -79,42 +85,49 @@ class MainActivity : ComponentActivity() {
                 val chip =
                     chipState(saved, connection) { resources.getString(it.messageRes()) }
                 AskForNotifications(container.queue)
-                KoboldPressNavDisplay(
-                    homeState = homeState(container.queue, chip),
-                    batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
-                    queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
-                    historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
-                    sharePending = shared.isNotEmpty(),
-                    onDropShare = { container.shared.value = emptyList() },
-                    printContent = { onBack, onOpenPrinter ->
-                        val editor = viewModel { application.editorViewModel(container) }
-                        TakeShared(container, editor::add)
-                        EditorScreen(editor, onBack, onOpenPrinter, sharePending = shared.isNotEmpty())
-                    },
-                    collageContent = { onBack, onOpenPrinter, onOpenEditor ->
-                        val collage: CollageViewModel =
-                            viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos))
-                        TakeShared(container, collage::add)
-                        CollageScreen(
-                            collage,
-                            onBack,
-                            onOpenPrinter,
-                            onEdit = {
-                                container.handOff = handOff(it)
+                val all by printers.printers.collectAsStateWithLifecycle(initialValue = emptyList())
+                val choice =
+                    remember(all, saved) {
+                        PrinterChoice(all, saved?.address) { lifecycleScope.launch { printers.setDefault(it) } }
+                    }
+                CompositionLocalProvider(LocalPrinterChoice provides choice) {
+                    KoboldPressNavDisplay(
+                        homeState = homeState(container.queue, chip),
+                        batchContent = { onBack, onOpenQueue -> Batch(container, saved, onBack, onOpenQueue) },
+                        queueContent = { onBack -> QueueScreen(container.queue, connection, onBack) },
+                        historyContent = { onBack -> HistoryScreen(container.queue, connection, onBack) },
+                        sharePending = shared.isNotEmpty(),
+                        onDropShare = { container.shared.value = emptyList() },
+                        printContent = { onBack, onOpenPrinter ->
+                            val editor = viewModel { application.editorViewModel(container) }
+                            TakeShared(container, editor::add)
+                            EditorScreen(editor, onBack, onOpenPrinter, sharePending = shared.isNotEmpty())
+                        },
+                        collageContent = { onBack, onOpenPrinter, onOpenEditor ->
+                            val collage: CollageViewModel =
+                                viewModel(factory = CollageViewModel.factory(printers, container.collagePhotos))
+                            TakeShared(container, collage::add)
+                            CollageScreen(
+                                collage,
+                                onBack,
+                                onOpenPrinter,
+                                onEdit = {
+                                    container.handOff = handOff(it)
+                                    onOpenEditor()
+                                },
+                            )
+                        },
+                        labelContent = { onBack, onOpenEditor ->
+                            LabelScreen(onBack) {
+                                container.handOff = it
                                 onOpenEditor()
-                            },
-                        )
-                    },
-                    labelContent = { onBack, onOpenEditor ->
-                        LabelScreen(onBack) {
-                            container.handOff = it
-                            onOpenEditor()
-                        }
-                    },
-                    printerContent = { onBack ->
-                        PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
-                    },
-                )
+                            }
+                        },
+                        printerContent = { onBack ->
+                            PrinterScreen(viewModel(factory = PrinterViewModel.factory(printers)), onBack)
+                        },
+                    )
+                }
             }
         }
     }

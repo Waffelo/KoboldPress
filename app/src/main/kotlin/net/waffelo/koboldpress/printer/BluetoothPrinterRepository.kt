@@ -349,6 +349,8 @@ class BluetoothPrinterRepository(
     }
 
     override suspend fun setDefault(address: String) {
+        // Closing the link would cut a sheet that is printing.
+        if (queue.running.value) return
         disconnect().join()
         guardedStore { store.setDefault(address) }
     }
