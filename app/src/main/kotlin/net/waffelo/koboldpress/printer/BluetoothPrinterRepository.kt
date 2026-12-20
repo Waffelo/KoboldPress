@@ -355,12 +355,17 @@ class BluetoothPrinterRepository(
         }
     }
 
-    override suspend fun setDefault(address: String) {
-        // Closing the link would cut a sheet that is printing.
-        if (queue.running.value) return
-        disconnect().join()
-        guardedStore { store.setDefault(address) }
-    }
+    override suspend fun setDefault(address: String): Boolean =
+        withContext(NonCancellable) {
+            mutex.withLock {
+                // Closing the link would cut a sheet that is printing.
+                if (queue.running.value) return@withLock false
+                closeSession()
+                _connection.value = Connection.Disconnected
+                guardedStore { store.setDefault(address) }
+                true
+            }
+        }
 
     override suspend fun rename(
         address: String,
@@ -369,17 +374,30 @@ class BluetoothPrinterRepository(
         guardedStore { store.rename(address, nickname) }
     }
 
-    override suspend fun forget(address: String) {
+    override suspend fun forget(address: String): Boolean {
         val key = PrinterBook.normalizeAddress(address)
-        val saved = printers.first().firstOrNull { it.address == key } ?: return
-        disconnect().join()
-        guardedStore { store.remove(saved.address) }
-        // The system association is cleaned up best effort; the store is the source of truth.
-        try {
-            association.disassociate(AssociatedPrinter(saved.address, saved.name, saved.associationId))
-        } catch (_: IllegalArgumentException) {
-            // no such association (already removed in system settings)
+        val saved = printers.first().firstOrNull { it.address == key } ?: return true
+        val done =
+            withContext(NonCancellable) {
+                mutex.withLock {
+                    if (queue.running.value) return@withLock false
+                    if (session?.address == key) {
+                        closeSession()
+                        _connection.value = Connection.Disconnected
+                    }
+                    guardedStore { store.remove(saved.address) }
+                    true
+                }
+            }
+        if (done) {
+            // The system association is cleaned up best effort; the store is the source of truth.
+            try {
+                association.disassociate(AssociatedPrinter(saved.address, saved.name, saved.associationId))
+            } catch (_: IllegalArgumentException) {
+                // no such association (already removed in system settings)
+            }
         }
+        return done
     }
 
     override suspend fun resetSavedPrinters() {

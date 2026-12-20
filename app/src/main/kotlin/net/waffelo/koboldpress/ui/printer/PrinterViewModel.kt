@@ -40,6 +40,8 @@ data class PrinterUiState(
     val pairing: Boolean = false,
     val pairFailure: PairFailure? = null,
     val autoOffFailed: Boolean = false,
+    /** A change was refused because a print runs. */
+    val busy: Boolean = false,
     val storeCorrupt: Boolean = false,
     /** Launch once with StartIntentSenderForResult, then call [PrinterViewModel.associationLaunched]. */
     val pendingAssociation: IntentSender? = null,
@@ -49,6 +51,7 @@ private data class Local(
     val pairing: Boolean = false,
     val pairFailure: PairFailure? = null,
     val autoOffFailed: Boolean = false,
+    val busy: Boolean = false,
     val pendingAssociation: IntentSender? = null,
 )
 
@@ -80,6 +83,7 @@ class PrinterViewModel(
                 pairing = l.pairing,
                 pairFailure = l.pairFailure,
                 autoOffFailed = l.autoOffFailed,
+                busy = l.busy,
                 storeCorrupt = corrupt,
                 pendingAssociation = l.pendingAssociation,
             )
@@ -182,16 +186,26 @@ class PrinterViewModel(
     }
 
     fun forget(address: String) {
-        sessionJob?.cancel()
-        sessionJob = null
-        viewModelScope.launch { repo.forget(address) }
+        viewModelScope.launch {
+            val done = repo.forget(address)
+            local.update { it.copy(busy = !done) }
+            if (done) {
+                sessionJob?.cancel()
+                sessionJob = null
+            }
+        }
     }
 
     /** Makes [address] the default printer; the screen reconnects because the address it watches changes. */
     fun setDefault(address: String) {
-        sessionJob?.cancel()
-        sessionJob = null
-        viewModelScope.launch { repo.setDefault(address) }
+        viewModelScope.launch {
+            val done = repo.setDefault(address)
+            local.update { it.copy(busy = !done) }
+            if (done) {
+                sessionJob?.cancel()
+                sessionJob = null
+            }
+        }
     }
 
     fun rename(
@@ -203,7 +217,9 @@ class PrinterViewModel(
 
     /** Prints the test page. **Uses a sheet**: the screen asks first. */
     fun printTestPattern() {
-        repo.startPrint(1, "Test pattern") { JpegEncoder.encode(PrinterRaster.prepare(TestPattern.page())) }
+        val started =
+            repo.startPrint(1, "Test pattern") { JpegEncoder.encode(PrinterRaster.prepare(TestPattern.page())) }
+        local.update { it.copy(busy = !started) }
     }
 
     fun resetSavedPrinters() {

@@ -147,13 +147,19 @@ internal class FakeRepository : PrinterRepository {
         return Job().apply { complete() }
     }
 
-    override suspend fun forget(address: String) {
+    var refuse = false
+
+    override suspend fun forget(address: String): Boolean {
+        if (refuse) return false
         saved.value = null
         all.value = emptyList()
+        return true
     }
 
-    override suspend fun setDefault(address: String) {
+    override suspend fun setDefault(address: String): Boolean {
+        if (refuse) return false
         defaultSet = address
+        return true
     }
 
     override suspend fun rename(
@@ -331,6 +337,16 @@ class PrinterViewModelTest {
             assertEquals(1, repo.printed.size)
             assertEquals(1, repo.copies)
             assertEquals(0xFF, repo.printed[0][0].toInt() and 0xFF)
+        }
+
+    @Test
+    fun `a refused switch is reported and keeps the link polling`() =
+        runTest {
+            val repo = FakeRepository().apply { refuse = true }
+            val vm = PrinterViewModel(repo).also { backgroundScope.launch { it.state.collect {} } }
+            vm.setDefault("BB")
+            runCurrent()
+            assertTrue(vm.state.value.busy)
         }
 
     @Test

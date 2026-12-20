@@ -303,4 +303,5 @@
     <string name="printer_test_pattern">Print test pattern</string>
     <string name="printer_test_pattern_warning">This prints one test page and uses one sheet of paper.</string>
     <string name="printer_test_pattern_print">Print one sheet</string>
+    <string name="printer_busy">A print is running. Try again when it is done.</string>
 </resources>

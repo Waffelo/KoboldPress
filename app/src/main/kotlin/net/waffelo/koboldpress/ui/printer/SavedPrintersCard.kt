@@ -31,6 +31,7 @@ internal fun SavedPrintersCard(
     printers: List<SavedPrinter>,
     defaultAddress: String?,
     adding: Boolean,
+    busy: Boolean,
     onAdd: () -> Unit,
     onSetDefault: (String) -> Unit,
     onRename: (String, String) -> Unit,
@@ -63,6 +64,7 @@ internal fun SavedPrintersCard(
                     }
                 }
             }
+            if (busy) Text(stringResource(R.string.printer_busy), color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = onAdd, enabled = !adding) { Text(stringResource(R.string.printer_add)) }
         }
     }

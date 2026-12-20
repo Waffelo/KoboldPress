@@ -298,4 +298,5 @@
     <string name="printer_test_pattern">Testseite drucken</string>
     <string name="printer_test_pattern_warning">Druckt eine Testseite und verbraucht ein Blatt Papier.</string>
     <string name="printer_test_pattern_print">Ein Blatt drucken</string>
+    <string name="printer_busy">Es wird gerade gedruckt. Versuche es nach dem Druck erneut.</string>
 </resources>

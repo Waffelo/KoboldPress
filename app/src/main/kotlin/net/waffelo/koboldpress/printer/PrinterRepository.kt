@@ -107,11 +107,17 @@ interface PrinterRepository {
     /** Starts counting a loaded pack of [sheets] on the default printer, or stops counting (null). */
     suspend fun setSheets(sheets: Int?)
 
-    /** Disconnects, then removes the printer at [address] and its system association. */
-    suspend fun forget(address: String)
+    /**
+     * Removes the printer at [address] and its system association; closes the link if it was that printer's.
+     * @return false, and nothing changes, while a print runs.
+     */
+    suspend fun forget(address: String): Boolean
 
-    /** Makes the printer at [address] the default; the open link is closed so the next connect uses it. */
-    suspend fun setDefault(address: String)
+    /**
+     * Makes the printer at [address] the default; the open link is closed so the next connect uses it.
+     * @return false, and nothing changes, while a print runs.
+     */
+    suspend fun setDefault(address: String): Boolean
 
     /** Sets the nickname of the printer at [address]; blank clears it. */
     suspend fun rename(

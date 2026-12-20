@@ -307,4 +307,5 @@
     <string name="printer_test_pattern">Напечатать тестовую страницу</string>
     <string name="printer_test_pattern_warning">Будет напечатана одна тестовая страница, расходуется один лист бумаги.</string>
     <string name="printer_test_pattern_print">Напечатать</string>
+    <string name="printer_busy">Идёт печать. Повторите, когда она закончится.</string>
 </resources>

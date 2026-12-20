@@ -391,6 +391,7 @@ private fun ColumnScope.PrinterBody(
                 printers = state.printers,
                 defaultAddress = state.printer.address,
                 adding = state.pairing,
+                busy = state.busy,
                 onAdd = viewModel::addPrinter,
                 onSetDefault = viewModel::setDefault,
                 onRename = viewModel::rename,

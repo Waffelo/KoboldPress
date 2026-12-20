@@ -307,4 +307,5 @@
     <string name="printer_test_pattern">Vytlačiť testovaciu stránku</string>
     <string name="printer_test_pattern_warning">Vytlačí jednu testovaciu stránku a spotrebuje jeden papier.</string>
     <string name="printer_test_pattern_print">Vytlačiť</string>
+    <string name="printer_busy">Práve sa tlačí. Skúste to znova, keď tlač skončí.</string>
 </resources>
